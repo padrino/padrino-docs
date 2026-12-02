@@ -98,6 +98,11 @@ Note: Be careful with your naming when using generators and do not have your
 project name, or any models or controllers overlap. Avoid naming your app
 "Posts" and then your controller or subapp with the same name.
 
+`--server` only accepts Padrino's supported servers (`thin`, `puma`, `falcon`,
+`webrick`); an unknown server name stops with an error before any files are
+written. To use another Rack server, generate the project with a supported
+server and replace the server gem in its `Gemfile` afterwards.
+
 ## Examples
 
 **Generate a project with a different application name from the project path**
@@ -159,6 +164,18 @@ padrino g project your_project [--dev] # Use padrino from a git checkout
 
 Visit [The Bleeding Edge](/guides/introduction/the-bleeding-edge "The Bleeding Edge") for
 more info how to setup a **dev** environment.
+
+## API Projects
+
+`padrino g project my_api --api` generates a minimal project without views,
+sessions, or CSRF protection, and records `:api: true` in `.components`.
+Generators respect that setting: `padrino g app` generates API sub-apps, while
+`padrino g project --api` and `padrino g component` refuse view renderers other
+than `none`, `padrino g admin` refuses to run, and `padrino g mailer` stops
+until `padrino-mailer` and `padrino-helpers` are added to the `Gemfile`. To
+convert an API project into a full project later, set `:api: false` in
+`.components` and add the needed gems (`padrino-helpers`, `padrino-mailer`,
+`padrino-admin`) and `register` calls.
 
 ## Vite
 

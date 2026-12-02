@@ -16,7 +16,7 @@ javascript. An example of their uses would be on a simple view template:
 %head
   = stylesheet_link_tag 'layout'
   = javascript_include_tag 'application'
-  = favicon_tag 'images/favicon.png'
+  = favicon_tag 'favicon.png'
 %body
   ...
   = flash_tag :notice
@@ -59,14 +59,17 @@ and `button_to` do the same for the form's action.
   - Creates an image element with given url and options
   - `image_tag('icons/avatar.png')`
 - `stylesheet_link_tag(*sources)`
-  - Returns a stylesheet link tag for the sources specified as arguments
+  - Returns a stylesheet link tag for the sources specified as arguments (omits
+    the HTML5 default `type="text/css"` unless `type:` is passed)
   - `stylesheet_link_tag 'style', 'application', 'layout'`
 - `javascript_include_tag(*sources)`
-  - Returns an html script tag for each of the sources provided.
+  - Returns an html script tag for each of the sources provided (omits the
+    HTML5 default `type="text/javascript"` unless `type:` is passed, and keeps
+    `.mjs` or `.cjs` extensions instead of appending `.js`)
   - `javascript_include_tag 'application', 'special'`
 - `favicon_tag(source, options = {})`
   - Returns a favicon tag for the header for the source specified.
-  - `favicon_tag 'images/favicon.ico', type: 'image/ico'`
+  - `favicon_tag 'favicon.ico', type: 'image/ico'`
 - `feed_tag(mime, source, options = {})`
   - Returns a feed tag for the mime and source specified
   - `feed_tag :atom, url(:blog, :posts, format: :atom), title: 'ATOM'`
