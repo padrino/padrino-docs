@@ -19,7 +19,7 @@ relevant topics.
 There is also a screencast available for this tutorial. You can check it out by:
 <div class="flex-video widescreen" style="margin: 0 auto;text-align:center;">
 <iframe title="vimeo-player" src="https://player.vimeo.com/video/10522357?h=2baf45aa24" width="500" height="313" frameborder="0" referrerpolicy="strict-origin-when-cross-origin" allow="fullscreen; picture-in-picture; clipboard-write; encrypted-media; web-share" allowfullscreen></iframe>
-<p><a href="https://vimeo.com/10522357">Blog Tutorial</a> from <a href="https://vimeo.com/padrinocasts">PadrinoCasts</a> on <a href="https://vimeo.com">Vimeo</a>.</p>
+<p><a href="https://vimeo.com/10522357">Blog Tutorial</a> from <a href="https://vimeo.com/user3479413">Padrino Framework</a> on <a href="https://vimeo.com">Vimeo</a>.</p>
 </div>
 
 Please note that previous screencast, written for Padrino 0.12.2, is available under <http://vimeo.com/10522357>.
@@ -175,7 +175,6 @@ following routes:
 # app/app.rb
 module BlogTutorial
   class App < Padrino::Application
-    register ScssInitializer
     register Padrino::Mailer
     register Padrino::Helpers
 
@@ -255,10 +254,16 @@ You should see no errors, and the terminal should output:
 
 
 ```shell
-=> Padrino/0.18.1 has taken the stage development at http://127.0.0.1:3000
-[2026-10-31 01:57:31] INFO  WEBrick 1.9.2
-[2026-10-31 01:57:31] INFO  ruby 3.3.6 (2024-11-05) [x86_64-linux]
-[2026-10-31 01:57:31] INFO  Rackup::Handler::WEBrick::Server#start: pid=862 port=3000
+=> Padrino/0.18.6 has taken the stage development at http://127.0.0.1:3000
+Puma starting in single mode...
+* Puma version: 8.0.2 ("Into the Arena")
+* Ruby version: ruby 3.3.6 (2024-11-05 revision 75015d4c1f) [x86_64-linux]
+*  Min threads: 0
+*  Max threads: 5
+*  Environment: development
+*          PID: 862
+* Listening on http://127.0.0.1:3000
+Use Ctrl-C to stop
 ```
 
 
@@ -708,10 +713,12 @@ This layout creates a basic structure for the blog and requires the necessary
 stylesheets and javascript files for controlling the behavior and presentation
 of our site.
 
-Next, we adjust some styling for our blog in the `/public/stylesheets/application.css`:
+Next, we adjust some styling for our blog. The project uses SCSS, so the styles
+go in `app/stylesheets/application.scss`:
 
 
-```css
+```scss
+// app/stylesheets/application.scss
 .hero-body {
   background-image: url(https://farm3.staticflickr.com/2840/33942486610_e0c80a7999_o_d.jpg);
   background-position: center;
@@ -739,6 +746,21 @@ h3.has-text-centered {
   margin-top: -200px;
 }
 ```
+
+Dart Sass compiles each file in `app/stylesheets` to `public/stylesheets` when
+you run its rake task, not as pages are requested. Build the stylesheet once:
+
+
+```shell
+$ bundle exec rake sass:build
+```
+
+
+This writes `public/stylesheets/application.css`, the `application` stylesheet
+the layout links. To rebuild it whenever you change a file in `app/stylesheets`,
+keep `bundle exec rake sass:watch` running in a second terminal, or run
+`Procfile.dev` with a process manager such as foreman, which starts the server
+and the watcher together. Build the stylesheets again before you deploy.
 
 And to have a proper mobile burger navigation we need JavaScript in `public/javascripts/application.js`:
 

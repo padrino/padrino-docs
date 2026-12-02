@@ -25,7 +25,7 @@ default components.
 You can also define specific components to be used:
 
 ```shell
-$ padrino g project demo_project -t rspec -e haml -m rr -s jquery -d sequel -c sass
+$ padrino g project demo_project -t rspec -e haml -m mocha -s jquery -d sequel -c sass
 ```
 
 You can also instruct the generator to skip a certain component to avoid using
@@ -79,24 +79,29 @@ lean             | false   | -l      | generate a lean project without apps
 api              | false   | none    | generate a minimal project for APIs
 template         | nil     | -p      | generate the project from a template
 gem              | false   | -g      | generate the project as a gem
-adapter          | sqlite  | -a      | specify orm db adapter (sqlite, mysql, mysql2, mysql-gem, postgres)
+adapter          | sqlite  | -a      | specify orm db adapter (sqlite, mysql, mysql2, trilogy, postgres)
 migration\_format | number  | none    | format for migrations (number, timestamp)
 
 The available components and their default options are listed below:
 
 Component  | Default | Aliases | Options
 ---------- | ------- | ------- | ---------------------------------------------------------------------------------------
-server     | webrick | none    | thin, **puma** (recommended), falcon (fiber-based, Ruby 3.0+), spider-gazelle (unmaintained), mongrel (unmaintained), trinidad, webrick
+server     | puma    | none    | **puma** (recommended), webrick (no C compiler needed), thin, falcon (fiber-based, Ruby 3.0+)
 orm        | none    | -d      | mongoid, activerecord, sequel
-test       | none    | -t      | bacon, shoulda, cucumber, testunit, rspec, minitest
-script     | none    | -s      | prototype, jquery, mootools, dojo, vite
+test       | none    | -t      | cucumber, testunit, rspec, minitest
+script     | none    | -s      | jquery, vite, htmx, ujs
 renderer   | none    | -e      | erb, haml, slim, liquid
-stylesheet | none    | -c      | sass, scss, tailwind
-mock       | none    | -m      | rr, mocha
+stylesheet | none    | -c      | sass (Dart Sass), scss (Dart Sass), tailwind
+mock       | none    | -m      | mocha, rr (deprecated; use mocha)
 
 Note: Be careful with your naming when using generators and do not have your
 project name, or any models or controllers overlap. Avoid naming your app
 "Posts" and then your controller or subapp with the same name.
+
+`--server` only accepts Padrino's supported servers (`thin`, `puma`, `falcon`,
+`webrick`); an unknown server name stops with an error before any files are
+written. To use another Rack server, generate the project with a supported
+server and replace the server gem in its `Gemfile` afterwards.
 
 ## Examples
 
@@ -115,10 +120,10 @@ will be **Blog**.
 $ padrino g project your_project -d mongoid -b
 ```
 
-**Generate a project with shoulda test and rr mocking**
+**Generate a project with minitest and mocha mocking**
 
 ```shell
-$ padrino g project your_project -t shoulda -m rr
+$ padrino g project your_project -t minitest -m mocha
 ```
 
 **Generate a project with sequel with mysql**
@@ -159,6 +164,18 @@ padrino g project your_project [--dev] # Use padrino from a git checkout
 
 Visit [The Bleeding Edge](/guides/introduction/the-bleeding-edge "The Bleeding Edge") for
 more info how to setup a **dev** environment.
+
+## API Projects
+
+`padrino g project my_api --api` generates a minimal project without views,
+sessions, or CSRF protection, and records `:api: true` in `.components`.
+Generators respect that setting: `padrino g app` generates API sub-apps, while
+`padrino g project --api` and `padrino g component` refuse view renderers other
+than `none`, `padrino g admin` refuses to run, and `padrino g mailer` stops
+until `padrino-mailer` and `padrino-helpers` are added to the `Gemfile`. To
+convert an API project into a full project later, set `:api: false` in
+`.components` and add the needed gems (`padrino-helpers`, `padrino-mailer`,
+`padrino-admin`) and `register` calls.
 
 ## Vite
 
@@ -214,10 +231,14 @@ which is gitignored. Link it in your layout:
 
 When you add Tailwind to an existing project, a hand-written
 `public/stylesheets/application.css` is moved into the new source, with its
-`@charset` and `@import` lines kept at the top. If you switch from sass, scss
-or less, remove that engine's gems from the Gemfile, its
-`register ...Initializer` line from `app/app.rb` and
-`config/initializers/<engine>.rb`.
+`@charset` and `@import` lines kept at the top. If you switch from sass or
+scss, delete `tasks/sass.rake`, remove `gem 'sass-embedded'` from the Gemfile
+and make the `css:` line in `Procfile.dev`
+`css: bundle exec rake tailwind:watch`. A project that compiles its
+stylesheets with Ruby Sass or less instead has the engine's gems in the
+Gemfile, a `register ...Initializer` line in `app/app.rb` and
+`config/initializers/<engine>.rb` to remove. The generator lists what it
+finds.
 
 The binary comes in platform-specific gems. If you develop on macOS and deploy
 to Linux, add the platform to your lockfile:
@@ -229,3 +250,43 @@ $ bundle lock --add-platform x86_64-linux
 On platforms without a prebuilt binary, such as JRuby, download the
 standalone Tailwind executable for your OS, save it as `tailwindcss` (and make
 it executable), and point `TAILWINDCSS_INSTALL_DIR` at that directory.
+
+## Sass and SCSS
+
+`-c sass` and `-c scss` set up [Dart Sass](https://sass-lang.com/dart-sass)
+with the [sass-embedded](https://github.com/sass-contrib/sass-embedded-host-ruby)
+gem. The two components are the same: Dart Sass picks the syntax by file
+extension, so a project can have both `.sass` and `.scss` files.
+
+Put your stylesheets in `app/stylesheets`. Each one compiles to
+`public/stylesheets`, in the same folders:
+`app/stylesheets/application.scss` becomes
+`public/stylesheets/application.css`. Files whose names start with `_` are
+partials, compiled only into the stylesheets that `@use` them, and plain
+`.css` files are written out as plain CSS too. Link the result in your layout:
+
+```haml
+= stylesheet_link_tag 'application'
+```
+
+The tasks are in `tasks/sass.rake`:
+
+- `rake sass:build` compiles the stylesheets once. A stylesheet with an error
+  fails the task.
+- `rake sass:watch` rebuilds them whenever a file in `app/stylesheets`
+  changes, and shows an error at the top of the page. `Procfile.dev` gets a
+  `css: bundle exec rake sass:watch` process for it.
+- `rake assets:precompile` runs `sass:build`, so deploys that precompile
+  assets build the CSS too.
+
+Stylesheets aren't compiled on request, so build them before you deploy.
+Dart Sass writes expanded CSS without source maps, and warns about syntax it
+will remove, such as `@import` (use `@use` instead).
+
+A project whose stylesheets use Ruby Sass (the `sass` gem) keeps it. To
+switch it to Dart Sass, run `padrino g component -c sass` (or `-c scss`),
+which lists what the project still has of Ruby Sass: remove `gem 'sass'` from
+the Gemfile and `register SassInitializer` (or `ScssInitializer`) from
+`app/app.rb`, delete `config/initializers/sass.rb` (or `scss.rb`), then run
+`bundle install` and `bundle exec rake sass:build`. In a project that uses
+tailwind, it lists in the same way what to move, remove or change.

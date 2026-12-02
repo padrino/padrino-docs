@@ -28,9 +28,10 @@ Padrino::Logger::Config[:production][:stream] = :stdout
 
 ## Starting the server
 
-New projects use WEBrick unless you chose another server. For production, use
-Puma or Falcon. Add the gem to your `Gemfile` (`gem 'puma'`), or generate the
-project with `--server=puma` or `--server=falcon`.
+New projects use Puma unless you chose another server with `--server` (`webrick`,
+`thin` or `falcon`). Puma builds a native extension, so `bundle install` needs a C
+compiler; where there is none, generate the project with `--server=webrick`. For
+fiber-based concurrency, use `--server=falcon`.
 
 Start the app with `padrino start`:
 
@@ -51,6 +52,21 @@ $ RACK_ENV=production bundle exec falcon serve --bind http://0.0.0.0:3000
 For threads, workers and processes, see
 [Concurrency](/guides/advanced-usage/asynchronous-concurrency-with-padrino).
 
+## Health check
+
+New projects include a `GET /up` route (on the app mounted at `/`) that answers
+`200 OK` without setting a session cookie, suitable for load balancer and
+container health checks. It is omitted from `--lean` projects and apps created
+with `padrino g app`. Existing projects can add it to `app/app.rb` directly:
+
+```ruby
+get '/up' do
+  request.session_options[:skip] = true
+  content_type :text
+  'OK'
+end
+```
+
 ## Session secret
 
 Anyone with the session secret can forge session cookies, so production needs
@@ -62,7 +78,10 @@ its own. Projects generated with Padrino 0.18.0 or later read it from the
 set :session_secret, ENV.fetch('SESSION_SECRET') { '...' } # the generated value
 ```
 
-Set `SESSION_SECRET` on the server. If it is set but empty or shorter than 64
+Set `SESSION_SECRET` on the server. In Padrino 0.19, a production app whose
+session secret appears as a literal in `config/apps.rb` or the app file prints
+a warning at boot, and in Padrino 1.0 it will refuse to boot. If
+`SESSION_SECRET` is set but empty or shorter than 64
 bytes, every request fails. Older projects have only the random value in
 `config/apps.rb`, so don't use that committed value in production. Read it
 from the environment instead:
@@ -118,20 +137,24 @@ server, such as `SESSION_SECRET` and `DATABASE_URL`.
 
 ## Assets
 
-If the project uses the Vite script component or the Tailwind stylesheet
-component, build the assets on each deploy:
+If the project uses the Vite script component or the Tailwind, Sass or SCSS
+stylesheet component, build the assets on each deploy:
 
 ```bash
 $ RACK_ENV=production bundle exec rake assets:precompile
 ```
 
 - Tailwind writes a minified `public/stylesheets/application.css`.
+- Sass and SCSS compile each file in `app/stylesheets` to
+  `public/stylesheets` (`rake sass:build`). Padrino doesn't compile them on
+  request, so a deploy without this step serves the stylesheets last built
+  there, or none.
 - Vite runs `npm ci` and builds into `public/vite`. `npm ci` needs a
   `package-lock.json`, so run `npm install` once and commit the lock file. The
   build machine needs Node.js.
 
-The generators add these build outputs to `.gitignore`, so they have to be
-built where you deploy, not committed.
+The Tailwind and Vite generators add their build outputs to `.gitignore`, so
+they have to be built where you deploy, not committed.
 
 ## Static files
 

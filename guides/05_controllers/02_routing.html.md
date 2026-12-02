@@ -18,7 +18,7 @@ The routing system supports named aliases by using symbols instead of strings
 for your routes:
 
 ```ruby
-Demo::App.controllers :page do
+Demo::App.controllers do
   get :index do
     # url is generated as '/'
     # url_for(:index) => "/"
@@ -45,7 +45,7 @@ The routing plugin also supports inline route definitions in which the explicit
 URL and the named alias are both defined:
 
 ```ruby
-Demo::App.controllers :account do
+Demo::App.controllers do
   get :index, map: '/index/example' do
     # url_for(:index) => "/index/example"
   end
@@ -61,7 +61,7 @@ Routes defined inline this way can be accessed and treated the same way as tradi
 
 ```haml
 = link_to 'Index Page', url_for(:index)
-= link_to 'Account Page', url_for(:account, id: 1)
+= link_to 'Account Page', url_for(:account, name: 'John', id: 1)
 ```
 
 ## Namespaced Route Aliases
@@ -72,7 +72,7 @@ controller group:
 ```ruby
 Demo::App.controllers :admin do
   get :index do
-    # url is generated as '/admin/'
+    # url is generated as '/admin'
     # url_for(:admin, :index) => "/admin"
   end
 
@@ -86,21 +86,21 @@ end
 You can then reference these routes using the same `url_for` method:
 
 ```haml
-= link_to 'admin show page', url_for(:admin, :index)
-= link_to 'admin index page', url_for(:admin, :show, id: 25)
+= link_to 'admin index page', url_for(:admin, :index)
+= link_to 'admin show page', url_for(:admin, :show, id: 25)
 ```
 
 If you prefer explicit URLs to named aliases, that is also supported within a
 specified controller group:
 
 ```ruby
-Demo::App.controllers '/admin' do
+Demo::App.controllers :admin do
   get '/show', name: :show do
     # url is generated as "/admin/show"
   end
 
   get '/other/:id', name: :other do
-    # url is generated as "/admin/#{params[:id]}"
+    # url is generated as "/admin/other/#{params[:id]}"
   end
 end
 ```
@@ -132,9 +132,23 @@ end
 You can then reference the URLs using the same `url_for` method:
 
 ```haml
-= link_to 'admin show page', url_for(:admin_show, id: 25)
-= link_to 'admin other page', url_for(:admin_other, id: 25, name: :foo)
+= link_to 'admin show page', url_for(:admin, :show, id: 25)
+= link_to 'admin other page', url_for(:admin, :other, id: 25, name: :foo)
 ```
+
+### Percent-Decoding of Route Captures
+
+Route captures—named parameters (`:id`), `with:`, `parent:`, block arguments,
+unnamed and named splats (`*`, `*path`), `provides:`/`:format`, and
+`recognize_path`—are percent-decoded once, matching Sinatra 4:
+
+- `/files/a%2Fb` matches `get '/files/:name'` with `params[:name] == 'a/b'`.
+- `/files/a%252Fb` gives `params[:name] == 'a%2Fb'` (not `'a/b'`), and
+  `/files/%2525` gives `'%25'`.
+- Double-encoded extensions such as `/doc.%256Ason` do not match
+  `provides: [:json]`.
+- Unlike Sinatra, paths that decode to invalid UTF-8 (such as `/files/%FF`)
+  do not match any route (`404`), while `/files/%25FF` decodes once to valid UTF-8 `'%FF'`.
 
 ### Nested Routes
 
@@ -165,4 +179,46 @@ Demo::App.controllers :product, parent: :user do
     # url(:product, :index, user_id: 5, project_id: 8) => "/user/5/project/8/product"
   end
 end
+```
+
+## Current Controller and Action
+
+In a route, its filters and the views it renders, `request.controller` and
+`request.action` tell you which route is handling the request:
+
+```ruby
+Demo::App.controllers :posts do
+  before do
+    @section = request.controller # => "posts"
+  end
+
+  get :show, with: :id do
+    request.action # => :show
+  end
+end
+```
+
+- `request.controller` is the controller's name as a string: `"posts"` here,
+  and `"admin/users"` for `controllers :admin, :users`. It is `nil` for a route
+  defined outside a controller.
+- `request.action` is the route's first argument as you wrote it: a symbol for
+  a named route (`:show`), or the path string for a route such as
+  `get '/about'` (`"/about"`).
+- Both are `nil` when no route matched, for example in a `not_found` block
+  reached that way. A route that halts with 404 or passes leaves them set to
+  that route.
+- App-level `before` filters without conditions run once per request, so when a route passes to
+  another one they keep the first route's values; controller-level filters and
+  the route see the route that answers.
+
+`route` returns the matched route itself: `route.controller` and `route.action`
+hold the same values, and `route.name` is the route's name (`:"posts show"`).
+`route` is `nil` when no route matched, so a layout that a `not_found` block
+renders should use `request.controller`, which is safe.
+
+Since the controller is a string, compare it with a string, for example to
+mark the current section in a layout:
+
+```haml
+%li{ class: ('active' if request.controller == 'posts') }= link_to 'Posts', url(:posts, :index)
 ```
