@@ -247,6 +247,15 @@ end
 - `Padrino::Admin::AccessControlError` is now an alias for
   `Padrino::Auth::Error`. `Padrino::Auth` shares its namespace with the
   separate `padrino-auth` gem.
+- A subclass of an app that registers `Padrino::Auth` or
+  `Padrino::Admin::AccessControl` inherits its parent's access rules and
+  `current_account_from` hook (evaluated on each request, so rules added to the
+  parent later apply too). Rules declared on the subclass add to them and apply
+  only to the subclass; to start with a blank rule set in a subclass, assign
+  `self.access_control = Padrino::Auth::Rules.new` (or
+  `Padrino::Admin::AccessControl::Base.new`). Register the extension in the
+  subclass as well if you want it to stay protected while the parent app's file
+  fails to reload in development.
 
 --------------------------------------------------------------------------------
 
