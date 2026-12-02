@@ -17,9 +17,14 @@ stores.
 Padrino-cache can reduce the processing load on your site very effectively
 with minimal configuration.
 
-By default, the component caches pages in a file store at `tmp/<app_name>/cache`
-within your project root, where `<app_name>` is the app's `app_name` setting:
-`tmp/my_project/app/cache` for `MyProject::App`. Default page cache keys are
+By default, a named app class caches pages in a file store at
+`tmp/<app_name>/cache` within your project root (`tmp/my_project/app/cache` for
+`MyProject::App`, or `tmp/<underscored_class_name>/cache` for a named
+`Sinatra::Base` subclass). An app class with no name when it registers
+`Padrino::Cache` (`Sinatra.new`, `Class.new(Padrino::Application)`, or a class
+inside an anonymous module, even if assigned to a constant afterwards) caches
+in memory (`:LRUHash`, per process) instead of on disk; set `:app_name` or
+`:cache` before `register Padrino::Cache` to use a file store. Default page cache keys are
 namespaced as `"@<digest>#{env['PATH_INFO']}"` by app, mount point, HTTP verb
 (`GET` and its `HEAD` share a key), route identity and conditions, `host:` (for
 `host:` routes), negotiated format (for `provides:` routes), and an optional
@@ -344,10 +349,10 @@ stores using YAML or JSON escape cached HTML on a cache hit.
 ### Application Caching Options
 
 ```ruby
-set :cache, Padrino::Cache.new(:LRUHash) # in-memory
+set :cache, Padrino::Cache.new(:LRUHash) # in-memory (default for unnamed app classes)
 set :cache, Padrino::Cache.new(:Memcached)
 set :cache, Padrino::Cache.new(:Redis)
-set :cache, Padrino::Cache.new(:File, dir: Padrino.root('tmp', app_name.to_s, 'cache')) # default choice
+set :cache, Padrino::Cache.new(:File, dir: Padrino.root('tmp', app_name.to_s, 'cache')) # default for named app classes
 ```
 
 You can manage your cache from anywhere in your app:
