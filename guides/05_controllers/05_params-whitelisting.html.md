@@ -65,3 +65,26 @@ A route's `params:` list runs after the route's other conditions (including
 `after` filters or `error` handlers when another condition halts or raises—see
 the params as sent, and any key a condition writes into `params` must be named
 in the list to reach the route.
+
+## Disallowing or Turning Off Filtering
+
+On either a controller or a route:
+
+- `params: false` and `params: nil` allow no params—only the route's `with:`
+  captures are kept (captures from `parent:` or `map:` are dropped too).
+- `params: true` (or omitting `params:`) turns filtering off and leaves all
+  params intact.
+
+```ruby
+Demo::App.controllers :items, params: false do
+  get :show, with: :id do
+    # Keeps :id from `with:`; query and body params are dropped.
+    params[:id]
+  end
+
+  get :search, params: true do
+    # Opts back out of controller-level filtering.
+    params[:q]
+  end
+end
+```
