@@ -43,3 +43,5 @@ admin/show.haml)
   otherwise with Ruby's built-in `ERB`. Erubis integration (`erubis`,
   `Padrino::Rendering::ErubisTemplate`, `Padrino::Rendering::SafeEruby`) has
   been removed; replace `gem 'erubis'` with `gem 'erubi'`.
+- **Haml:** Haml 5 support is deprecated (Padrino warns once when Haml 5 is
+  loaded) and will be removed in Padrino 1.0; upgrade to Haml 6 or later.
