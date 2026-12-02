@@ -160,6 +160,18 @@ padrino g project your_project [--dev] # Use padrino from a git checkout
 Visit [The Bleeding Edge](/guides/introduction/the-bleeding-edge "The Bleeding Edge") for
 more info how to setup a **dev** environment.
 
+## API Projects
+
+`padrino g project my_api --api` generates a minimal project without views,
+sessions, or CSRF protection, and records `:api: true` in `.components`.
+Generators respect that setting: `padrino g app` generates API sub-apps, while
+`padrino g project --api` and `padrino g component` refuse view renderers other
+than `none`, `padrino g admin` refuses to run, and `padrino g mailer` stops
+until `padrino-mailer` and `padrino-helpers` are added to the `Gemfile`. To
+convert an API project into a full project later, set `:api: false` in
+`.components` and add the needed gems (`padrino-helpers`, `padrino-mailer`,
+`padrino-admin`) and `register` calls.
+
 ## Vite
 
 `-s vite` sets up [Vite](https://vite.dev) through
