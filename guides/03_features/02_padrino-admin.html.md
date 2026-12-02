@@ -256,6 +256,12 @@ end
   `Padrino::Admin::AccessControl::Base.new`). Register the extension in the
   subclass as well if you want it to stay protected while the parent app's file
   fails to reload in development.
+- Access control is checked on every route a request is tried on: a route or
+  controller `before` filter that rewrites `request.path_info` and calls `pass`
+  has the new path checked against the access rules as well, and a protected
+  path that no route matches is refused rather than answered with `404`. Allow
+  the target path for the relevant roles if you intentionally forward into a
+  protected path.
 
 --------------------------------------------------------------------------------
 
