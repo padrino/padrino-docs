@@ -42,19 +42,10 @@ renderer:: erb (default), haml
 ```
 
 
-When adding support for a new rendering engine, you are highly encouraged to also include support for this engine within the `padrino-admin` gem. This admin gem constructs views and forms based on templates provided for each supported renderer.
-
-
-When adding a new renderer, be sure to add templates for each of the necessary admin views. The necessary templates and structure can be found in the [padrino-admin/generators/templates/haml](http://github.com/padrino/padrino-framework/tree/master/padrino-admin/lib/padrino-admin/generators/templates/haml/) views folder. Be sure to implement all of these if you want the integrated rendering engine to work with the admin dashboard.
-
-
-Finally, let's update the `padrino-admin` README file at [padrino-admin/README.rdoc](http://github.com/padrino/padrino-framework/blob/master/padrino-admin/README.rdoc) to reflect our newly support component:
-
-
-```ruby
-# padrino-admin/README.rdoc
-Template Agnostic:: Erb and Haml Renderer
-```
+When adding a new rendering engine, you do not need to add admin templates for
+it: generating Padrino Admin views in Haml or Slim is deprecated, and in
+Padrino 1.0 admin templates will be ERB-only. Existing Haml and Slim admin
+views keep working at runtime while their renderer gem stays in the Gemfile.
 
 
 This completes the full integration of a rendering engine into Padrino. Once all of this has been finished in your github fork, send us a pull request and assuming you followed these instructions properly and the engine actually works when generated, we will include the component into the next Padrino version crediting you for the contribution!
