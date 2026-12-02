@@ -59,10 +59,13 @@ and `button_to` do the same for the form's action.
   - Creates an image element with given url and options
   - `image_tag('icons/avatar.png')`
 - `stylesheet_link_tag(*sources)`
-  - Returns a stylesheet link tag for the sources specified as arguments
+  - Returns a stylesheet link tag for the sources specified as arguments (omits
+    the HTML5 default `type="text/css"` unless `type:` is passed)
   - `stylesheet_link_tag 'style', 'application', 'layout'`
 - `javascript_include_tag(*sources)`
-  - Returns an html script tag for each of the sources provided.
+  - Returns an html script tag for each of the sources provided (omits the
+    HTML5 default `type="text/javascript"` unless `type:` is passed, and keeps
+    `.mjs` or `.cjs` extensions instead of appending `.js`)
   - `javascript_include_tag 'application', 'special'`
 - `favicon_tag(source, options = {})`
   - Returns a favicon tag for the header for the source specified.
