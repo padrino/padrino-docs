@@ -87,3 +87,10 @@ after do
   headers['X-Handled'] = 'ok'
 end
 ```
+
+## Subclass Filter Order
+
+In a subclass of a `Padrino::Application`, the parent app's `before` and
+`after` filters run once before the subclass's own filters—including on routes
+inherited from the parent—so values set in a subclass `before` filter are not
+overwritten by the parent filter running again.
