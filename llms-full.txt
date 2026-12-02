@@ -1,7 +1,7 @@
 # Padrino Framework - Complete Documentation
 
 Generated from https://github.com/padrino/padrino-docs
-Version: 0.18.1
+Version: 0.18.6
 
 ---
 
@@ -233,7 +233,7 @@ are new to the Ruby community and want to create a Padrino application with a
 good default set of components, generate your project with this command:
 
 ```shell
-$ padrino g project my_project -d sequel -t shoulda -s jquery -e haml -m mocha
+$ padrino g project my_project -d sequel -t minitest -s jquery -e haml -m mocha
 ```
 
 And then read up on these components:
@@ -461,9 +461,9 @@ this will install the latest 'edge' gems into rubygems. Be sure to verify your
 project's Gemfile depends on the edge version you installed:
 
 ```ruby
-Gemfile
+# Gemfile
 # Padrino
-gem 'padrino', '~> 0.18.1'
+gem 'padrino', '0.18.1'
 ```
 
 or you can generate a new project easily and you can use padrino commands
@@ -535,7 +535,7 @@ This is just a collection of links (news, blogs, etc) that mention Padrino and n
 
 Name                                           | Description         | Author
 ---------------------------------------------- | ------------------- | ------------
-[Cerner Tech Talk (Video)](https://www.youtube.com/watch?v=CH_a3yNbYDM) |  This talk is part of Cerner's Tech Talk series (2013).  | [@CernerEng](https://twitter.com/CernerEng)
+[Cerner Tech Talk (Video)](https://www.youtube.com/watch?v=CH_a3yNbYDM) |  This talk is part of Cerner's Tech Talk series (2013).  | [@CernerEng](https://www.youtube.com/@CernerEng)
 [O’Reilly Programming](https://web.archive.org/web/20240305064452/http://radar.oreilly.com/2013/12/how-setting-aside-rails-and-picking-up-padrino-might-make-you-a-better-ruby-developer.html) | How Setting Aside Rails and Picking Up Padrino Might Make You a Better Ruby Developer (2013). | [Aaron Sumner](https://web.archive.org/web/20240622052922/http://radar.oreilly.com/asumner/)
 [RubyInside](http://www.rubyinside.com/padrino-sinatra-webapp-framework-3198.html) | Padrino: A Webapp Framework Wrapped Around Sinatra (2010). | [Peter Cooper](https://web.archive.org/web/20250619180014/http://www.rubyinside.com/author/admin)
 [PuddingBowl](https://web.archive.org/web/20150508223704/http://mph.puddingbowl.org/2011/04/padrino/) | padrino (2011). | [Michael Hall](http://mph.puddingbowl.org/about/)
@@ -631,8 +631,13 @@ $ padrino g project your_project -d activerecord -a postgres # Uses ActiveRecord
 $ padrino g project your_project -d sequel       -a sqlite   # Uses Sequel and Sqlite3
 ```
 
-The adapters currently supported are `sqlite`, `mysql`, and `postgres` for use
-with `activerecord` or `sequel`.
+The adapters currently supported are `sqlite`, `mysql`, `mysql2`, `trilogy`,
+and `postgres` for use with `activerecord` or `sequel`.
+
+In Padrino 1.0, generated Gemfiles will require `activerecord >= 6.0` (`>= 7.1`
+with Trilogy), `activesupport >= 6.0`, and `mongoid >= 7.0` (Sequel stays
+unpinned); upgrade older Active Record or Mongoid versions before moving to
+1.0.
 
 --------------------------------------------------------------------------------
 
@@ -674,7 +679,7 @@ where your applications will be mounted, by editing your `config/apps.rb` file.
 Let's start by creating a new Padrino project using Active Record:
 
 ```shell
-$ padrino g project blog -d activerecord
+$ padrino g project blog -d activerecord -e erb
 ```
 
 Install all project dependencies:
@@ -691,20 +696,23 @@ multiple applications at the same time. Under this perspective, our **admin**
 section is nothing but a new Padrino **application**:
 
 ```shell
-$ padrino g admin -e slim
+$ padrino g admin -e erb
 ```
 
-Beside slim, you can also use `erb` or `haml`. You need to configure your database
+Generating admin views in `haml` or `slim` is deprecated (Padrino 1.0 admin
+templates will be ERB-only), though existing Haml and Slim admin views keep
+working at runtime while their renderer gem stays in the Gemfile. Give `padrino g project` the same `-e` option, so that engine's gem is in your Gemfile. You need to configure your database
 settings in `config/database.rb` and run your migrations to add tables
 and columns to your database:
 
 ```shell
+$ bundle install
 $ bundle exec rake db:create
 $ bundle exec rake db:migrate
 ```
 
 Create your first admin account; this is easily achieved by seeding your
-database with default admin data, stored in your `seed.rb` file:
+database with default admin data, stored in your `db/seeds.rb` file:
 
 ```shell
 $ bundle exec rake db:seed
@@ -714,15 +722,19 @@ You will see this in your terminal:
 
 ```shell
 Which email do you want use to log into admin? info@padrino.local
-Tell me the password to use: foobar
+Tell me the password to use: secretpassword
 
 =================================================================
 Account has been successfully created, now you can login with:
 =================================================================
    email: info@padrino.local
-   password: ******
+   password: **************
 =================================================================
 ```
+
+Passwords must be at least 8 characters and at most 72 bytes. In non-interactive
+environments (such as CI or a container), set `ADMIN_EMAIL` and
+`ADMIN_PASSWORD` when running `bundle exec rake db:seed`.
 
 You are now ready to start your webserver:
 
@@ -835,7 +847,7 @@ relevant topics.
 There is also a screencast available for this tutorial. You can check it out by:
 <div class="flex-video widescreen" style="margin: 0 auto;text-align:center;">
 <iframe title="vimeo-player" src="https://player.vimeo.com/video/10522357?h=2baf45aa24" width="500" height="313" frameborder="0" referrerpolicy="strict-origin-when-cross-origin" allow="fullscreen; picture-in-picture; clipboard-write; encrypted-media; web-share" allowfullscreen></iframe>
-<p><a href="https://vimeo.com/10522357">Blog Tutorial</a> from <a href="https://vimeo.com/padrinocasts">PadrinoCasts</a> on <a href="https://vimeo.com">Vimeo</a>.</p>
+<p><a href="https://vimeo.com/10522357">Blog Tutorial</a> from <a href="https://vimeo.com/user3479413">Padrino Framework</a> on <a href="https://vimeo.com">Vimeo</a>.</p>
 </div>
 
 Please note that previous screencast, written for Padrino 0.12.2, is available under <http://vimeo.com/10522357>.
@@ -1070,10 +1082,16 @@ You should see no errors, and the terminal should output:
 
 
 ```shell
-=> Padrino/0.18.1 has taken the stage development at http://127.0.0.1:3000
-[2026-10-31 01:57:31] INFO  WEBrick 1.9.2
-[2026-10-31 01:57:31] INFO  ruby 3.3.6 (2024-11-05) [x86_64-linux]
-[2026-10-31 01:57:31] INFO  Rackup::Handler::WEBrick::Server#start: pid=862 port=3000
+=> Padrino/0.18.6 has taken the stage development at http://127.0.0.1:3000
+Puma starting in single mode...
+* Puma version: 8.0.2 ("Into the Arena")
+* Ruby version: ruby 3.3.6 (2024-11-05 revision 75015d4c1f) [x86_64-linux]
+*  Min threads: 0
+*  Max threads: 5
+*  Environment: development
+*          PID: 862
+* Listening on http://127.0.0.1:3000
+Use Ctrl-C to stop
 ```
 
 
@@ -1639,7 +1657,7 @@ Feature               | Description
 --------------------- | ------------------------------------------------------------------------------
 **Orm Agnostic**      | Adapters for activerecord, sequel, mongoid
 **Authentication**    | User Authentication Support, User Authorization Management
-**Template Agnostic** | ERB, Haml and Slim Rendering Support
+**Template Agnostic** | ERB templates (Haml and Slim admin generation deprecated; ERB-only in 1.0)
 **Scaffold**          | You can create a new "admin interface" by providing a single Model
 **MultiLanguage**     | 21 localizations: Brazilian Portuguese, Chinese (Simplified and Traditional), Czech, Danish, Dutch, English, French, German, Hungarian, Italian, Japanese, Latvian, Norwegian, Polish, Romanian, Russian, Spanish, Swedish, Turkish and Ukrainian
 
@@ -1661,12 +1679,14 @@ $ padrino g admin -e erb
 ```
 
 Follow the instructions in your terminal and provide a valid email and
-password for your newly created admin account:
+password (8 characters minimum, 72 bytes maximum) for your newly created admin
+account:
 
+- install the gems it added to your `Gemfile`: `$ bundle install`
 - edit your config/database.rb
 - create the database: `$ bundle exec rake db:create`
-- migrate your database: `$ bundle exec rake db:migrate`
-- seed your database with some data: `$ bundle exec rake db:seed`
+- migrate your database: `$ bundle exec rake db:migrate` (or `$ bundle exec rake mi:create_indexes` with Mongoid)
+- seed your database with some data: `$ bundle exec rake db:seed` (in CI or containers without a terminal, set `ADMIN_EMAIL` and `ADMIN_PASSWORD`)
 
 Your admin section is now "setup": you can start padrino `padrino s` and
 point your web browser to <http://localhost:3000/admin> and log in with your
@@ -1691,6 +1711,13 @@ That's it! Browse to <http://localhost:3000/admin> and access your model by
 clicking on the newly created tab on your admin navbar: there you can create,
 edit, destroy and display your objects.
 
+Note that `padrino-admin` (and the `padrino` gem) no longer loads `padrino-gen`
+into your app at runtime. Code that called String inflection methods from
+`padrino-gen` (`pluralize`, `underscore`, `camelize`, `classify`, `constantize`)
+should call `Padrino::Inflections.pluralize(str)` (and the other
+`Padrino::Inflections` methods) or `require 'active_support/core_ext/string/inflections'`;
+code using `Padrino::Generators` outside the generators should `require 'padrino-gen'`.
+
 You can find the sample app on [github](https://github.com/padrino/admin-test-sample "github").
 
 --------------------------------------------------------------------------------
@@ -1712,7 +1739,7 @@ we can easily accomplish this by editing `app.rb` accordingly:
 class MyEcommerce < Padrino::Application
   register Padrino::Admin::AccessControl
 
-  enable :authentication
+  enable :sessions
   enable :store_location
   set    :login_page, '/login'
 
@@ -1730,6 +1757,15 @@ first by visiting our `:login_page` defined as `/login` and by providing their
 login credentials (default authentication behavior will use email and password).
 
 When successfully logged in, they will be granted access to the two protected pages.
+
+Without a `:login_page`, visitors who are not logged in receive `401`, while
+logged-in accounts denied by role rules receive `403`. `set_current_account`
+renews the session id and rotates the CSRF token whenever the logged-in account
+changes (login, logout, or switching accounts), so XHR login/logout flows must
+pick up the new `csrf_token` from the response or reload the page. With
+`enable :store_location`, `redirect_back_or_default` only redirects back to a
+local path on this site (`request.fullpath`), ignoring absolute URLs or
+protocol-relative paths.
 
 <img src="https://farm2.staticflickr.com/1714/25674474983_26e311f126_z_d.jpg" alt="Screenshot for the e-commerce authentication example">
 
@@ -1750,9 +1786,9 @@ easily manage which functionality is available to your users.
 class Admin < Padrino::Application
   register Padrino::Admin::AccessControl
 
-  enable :authentication
+  enable :sessions
   disable :store_location
-  set :login_page, '/admin/sessions/new'
+  set :login_page, '/sessions/new'
 
   access_control.roles_for :any do |role|
     role.protect '/'
@@ -1815,10 +1851,76 @@ end
 
 --------------------------------------------------------------------------------
 
+## Authentication Without the Admin
+
+Any `Padrino::Application` can use Padrino Admin's role rules and helpers
+without loading the admin views, locales, or `padrino-helpers` by requiring
+`padrino-admin/auth` and registering `Padrino::Auth`:
+
+```ruby
+require 'padrino-admin/auth'
+
+class ApiApp < Padrino::Application
+  register Padrino::Auth
+
+  access_control.roles_for :any do |role|
+    role.protect '/'
+    role.allow '/up'
+  end
+
+  access_control.roles_for :admin do |role|
+    role.allow '/admin/stats'
+  end
+
+  # Return nil when the request has no token: calling a finder with nil
+  # (such as find_by_token(nil)) could match accounts that have no token.
+  current_account_from do
+    token = env['HTTP_X_TOKEN']
+    Account.find_by_token(token) if token && !token.empty?
+  end
+
+  get('/up') { 'OK' }
+  get('/items') { "hello #{current_account.email}" }
+  get('/admin/stats') { 'admin stats' }
+end
+```
+
+- Without `current_account_from`, `Padrino::Auth` reads the account from the
+  session using `:account_model` (default `'Account'`), just like
+  `Padrino::Admin::AccessControl`. If sessions are off and no
+  `current_account_from` hook is set, requests are treated as logged out and
+  Padrino prints a warning once on the first request.
+- Register either `Padrino::Auth` or `Padrino::Admin::AccessControl`, not both
+  (registering `AccessControl` after or alongside `Auth` raises
+  `Padrino::Auth::Error` at boot). Re-registering the same extension keeps the
+  rules already declared; to reset rules, assign
+  `self.access_control = Padrino::Auth::Rules.new` (or
+  `Padrino::Admin::AccessControl::Base.new` in the admin).
+- `Padrino::Admin::AccessControlError` is now an alias for
+  `Padrino::Auth::Error`. `Padrino::Auth` shares its namespace with the
+  separate `padrino-auth` gem.
+- A subclass of an app that registers `Padrino::Auth` or
+  `Padrino::Admin::AccessControl` inherits its parent's access rules and
+  `current_account_from` hook (evaluated on each request, so rules added to the
+  parent later apply too). Rules declared on the subclass add to them and apply
+  only to the subclass; to start with a blank rule set in a subclass, assign
+  `self.access_control = Padrino::Auth::Rules.new` (or
+  `Padrino::Admin::AccessControl::Base.new`). Register the extension in the
+  subclass as well if you want it to stay protected while the parent app's file
+  fails to reload in development.
+- Access control is checked on every route a request is tried on: a route or
+  controller `before` filter that rewrites `request.path_info` and calls `pass`
+  has the new path checked against the access rules as well, and a protected
+  path that no route matches is refused rather than answered with `404`. Allow
+  the target path for the relevant roles if you intentionally forward into a
+  protected path.
+
+--------------------------------------------------------------------------------
+
 ## Custom Admin Pages and Bootstrap
 
-Admins generated with `padrino g admin` use Bootstrap 3.1 with jQuery 3.7.1.
-With this jQuery, a Bootstrap collapse, tab, modal or alert link with a bare
+Admins generated with `padrino g admin` use Bootstrap 3.4.1 with jQuery 3.7.1.
+With this jQuery, a Bootstrap collapse, tab, modal or carousel link with a bare
 `href="#"` raises a JavaScript error and does nothing. Give it a `data-target`
 that names its element instead:
 
@@ -1843,7 +1945,6 @@ with the line `set :session_id, "your_session_id"` in each apps `app.rb`.
 
 If you are planning to use padrino with an adapter other than the currently
 supported ones (activerecord, sequel and mongoid), such as
-[ohm](https://github.com/soveran/ohm "ohm") or
 [ruby-driver](https://github.com/datastax/ruby-driver "ruby-driver"), and you
 want to contribute to the project by adding support for it, be sure to check
 out the [adding components](/guides/adding-components/overview "adding components")
@@ -1861,6 +1962,12 @@ library is utilized to do the bulk of the work. There is full support for
 rendering email templates, using a html content type and for file attachments.
 The Padrino Mailer uses a familiar Sinatra syntax similar to that of defining
 routes for a controller.
+
+Always send mail through Padrino's `mailer`, `deliver`, and `email` helpers
+rather than calling Padrino's template or helper extensions directly on a
+`Mail::Message` you constructed yourself: in Padrino 1.0 `padrino-mailer` will
+stop reopening `Mail::Message` process-wide (direct calls print a deprecation
+warning once per process in 0.19).
 
 --------------------------------------------------------------------------------
 
@@ -2140,10 +2247,20 @@ stores.
 Padrino-cache can reduce the processing load on your site very effectively
 with minimal configuration.
 
-By default, the component caches pages in a file store at `tmp/cache` within
-your project root. Entries in this store correspond directly to the request
-issued to your server. In other words, responses are cached based on request
-URL, with one cache entry per URL.
+By default, a named app class caches pages in a file store at
+`tmp/<app_name>/cache` within your project root (`tmp/my_project/app/cache` for
+`MyProject::App`, or `tmp/<underscored_class_name>/cache` for a named
+`Sinatra::Base` subclass). An app class with no name when it registers
+`Padrino::Cache` (`Sinatra.new`, `Class.new(Padrino::Application)`, or a class
+inside an anonymous module, even if assigned to a constant afterwards) caches
+in memory (`:LRUHash`, per process) instead of on disk; set `:app_name` or
+`:cache` before `register Padrino::Cache` to use a file store. Default page cache keys are
+namespaced as `"@<digest>#{env['PATH_INFO']}"` by app, mount point, HTTP verb
+(`GET` and its `HEAD` share a key), route identity and conditions, `host:` (for
+`host:` routes), negotiated format (for `provides:` routes), and an optional
+`set :cache_namespace, ENV['RELEASE']` setting. The query string, cookies,
+and session are not part of the default key—use `cache_key` when a page varies
+on them.
 
 This behavior is referred to as "page-level caching." If this strategy meets
 your needs, you can enable it very easily:
@@ -2252,9 +2369,17 @@ end
 
 As described above in the "Caching Quickstart" section, page caching is very
 easy to integrate into your application. To turn it on, simply provide the
-`:cache => true` option on either a controller or one of its routes. By
-default, cached content is persisted with a "file store"--that is, in a
-subdirectory of your application root.
+`:cache => true` option on either a controller or one of its routes. For named
+app classes, cached content is persisted in a file store under `tmp/` by
+default; unnamed app classes cache in memory (see
+[Caching Store](#caching-store)).
+
+A page is stored only for `GET` and `HEAD` requests whose final status is `200`
+after every route, controller, and app `after` filter has finished. Non-200
+responses—whether set with `status`, returned as `[status, body]`, halted, or
+changed in an `after` filter—are not cached, nor are responses where an `after`
+filter raises or calls `pass`. If the cache store fails while saving a page,
+the error is logged and the page is still returned.
 
 #### `expires( seconds )`
 
@@ -2357,7 +2482,7 @@ class MyTweets < Padrino::Application
       render 'feeds/show'
     end
 
-    get :mobile_feed, map: '/:username.iphone' do
+    get :mobile_feed, map: '/:username/iphone' do
       username = params[:username]
 
       @feed = cache("feed_for_#{username}", expires: 3) do
@@ -2396,7 +2521,7 @@ class MyTweets < Padrino::Application
       render 'feeds/show'
     end
 
-    get :mobile_feed, map: '/:username.iphone' do
+    get :mobile_feed, map: '/:username/iphone' do
       render 'feeds/show.iphone'
     end
   end
@@ -2414,7 +2539,7 @@ as part of the key; for example when using `will_paginate`, you might want to
 cache `url?page=1` separately from  `url?page=2`:
 
 ```ruby
-cache_key { request.path_info + (params[:page].present? ? "?page=#{params[:page]}" : '') }
+cache_key { request.path_info + (params[:page] ? "?page=#{params[:page]}" : '') }
 ```
 
 If you're using `ActiveSupport`, you can make this a bit more robust:
@@ -2431,7 +2556,7 @@ You can set a global caching option or a per app caching options.
 
 ```ruby
 Padrino.cache = Padrino::Cache.new(:LRUHash) # in-memory, the default choice
-Padrino.cache = Padrino::Cache.new(:File, dir: Padrino.root('tmp', app_name.to_s, 'cache')) # Keeps cached values in file
+Padrino.cache = Padrino::Cache.new(:File, dir: Padrino.root('tmp', 'cache')) # Keeps cached values in file
 Padrino.cache = Padrino::Cache.new(:Memcached) # Uses default server at localhost
 Padrino.cache = Padrino::Cache.new(:Memcached, server: '127.0.0.1:11211', exception_retry_limit: 1)
 Padrino.cache = Padrino::Cache.new(:Memcached, backend: memcached_or_dalli_instance)
@@ -2452,18 +2577,26 @@ Padrino.cache.clear
 ```
 
 The Padrino cache constructor `Padrino::Cache.new` calls `Moneta.new` to
-create a cache instance. Please refer to the [Moneta
+create a cache instance. In Padrino 1.0, `moneta` becomes an optional
+dependency (only `:File`, `:LRUHash`, and `:Memory` will work without it), and
+`Padrino::Cache.new` prints a deprecation warning once per process when called
+with another adapter (such as `:Redis`, `:Memcached`, or `:Mongo`) or with
+Moneta-specific options unless `gem 'moneta'` is listed in your `Gemfile`. Add
+`gem 'moneta'` to your `Gemfile` if you use those adapters or options or call
+`Moneta.new` / `Moneta.build` directly. Please refer to the [Moneta
 documentation](http://rubydoc.info/gems/moneta) if you have special
 requirements, for example if you want to configure the marshalling mechanism
-or use a more exotic backend.
+or use a more exotic backend. For fragment caching, keep a serializer that
+preserves the string's class (such as Marshal, which the default stores use);
+stores using YAML or JSON escape cached HTML on a cache hit.
 
 ### Application Caching Options
 
 ```ruby
-set :cache, Padrino::Cache.new(:LRUHash) # in-memory
+set :cache, Padrino::Cache.new(:LRUHash) # in-memory (default for unnamed app classes)
 set :cache, Padrino::Cache.new(:Memcached)
 set :cache, Padrino::Cache.new(:Redis)
-set :cache, Padrino::Cache.new(:File, dir: Padrino.root('tmp', app_name.to_s, 'cache')) # default choice
+set :cache, Padrino::Cache.new(:File, dir: Padrino.root('tmp', app_name.to_s, 'cache')) # default for named app classes
 ```
 
 You can manage your cache from anywhere in your app:
@@ -2495,9 +2628,9 @@ user a favor and instantly re-render the feed.
 class MyTweets < Padrino::Application
   register Padrino::Cache # includes helpers
   enable :caching         # turns on caching
-  enable :session         # we'll use this to store last time visited
+  enable :sessions        # we'll use this to store last time visited
 
-  COMPANY_FOUNDING = Time.utc(2010, 'April')
+  COMPANY_FOUNDING = Time.utc(2010, 4)
 
   controller :tweets do
     get :feed, map: '/:username' do
@@ -2525,8 +2658,22 @@ it will do so immediately if any tweets have been deleted.
 
 #### Page-level expiration
 
-Page-level expiration works exactly like the example above--by using `expire`
-in your controller. The key is typically `env['PATH_INFO']`.
+Expire cached pages from a controller with `expire`:
+
+- `expire('/foo')` clears matching cached routes for that path in the current
+  mount and host mapping (except `provides: :any`; prefer an explicit format
+  list on cached routes).
+- `expire(:show, id)` clears a named route (pass `expire(:index, {})` for a
+  no-argument named route; a single Symbol `expire(:index)` deletes only an
+  explicit `cache_key :index`).
+- `expire('app.example.com/foo')` clears routes with a `host:` option.
+
+Because default page keys are namespaced, direct `MyApp.cache.delete('/foo')`
+calls no longer remove default page entries; set an explicit `cache_key` (with
+all varying inputs) if you expire entries directly on the store. For rolling
+deploys with persistent stores (`File`, Redis, Memcached) that change cached
+routes, conditions, or filters, bump `set :cache_namespace, ENV['RELEASE']` so
+old and new processes do not share default keys.
 
 ---
 
@@ -2611,6 +2758,10 @@ SimpleApp.controllers do
 end
 ```
 
+Call `logger` without a receiver inside apps, models, and other classes; from
+outside, call `Padrino.logger` rather than `MyApp.logger` or `settings.logger`
+(`Kernel#logger` becomes private in Padrino 1.0).
+
 The logger supports the levels `fatal`, `error`, `warn`, `info`, `debug` and
 `devel`, through `logger.info`, `logger.warn`, et al.
 
@@ -2683,6 +2834,14 @@ Files are only tracked for reloading in development. To reload in another
 environment, also set `Padrino::Reloader.enabled = true` in `config/boot.rb`
 before `Padrino.load!`.
 
+On multi-threaded servers such as Puma, reloads wait for in-flight requests to
+finish (up to `Padrino::Reloader.max_wait` seconds, `3` by default; set to
+`nil` to wait indefinitely) while incoming requests wait for the reload to
+complete. Avoid making synchronous requests to the app's own server inside a
+`Padrino.after_load` hook, as they will deadlock while waiting for the reload
+gate. `Padrino.reload!` returns `true` when files were reloaded and `nil` when
+nothing changed.
+
 --------------------------------------------------------------------------------
 
 ## Gemfile Dependency Resolution
@@ -2696,7 +2855,7 @@ our application.
 # Gemfile
 source 'https://rubygems.org'
 gem 'rake'
-gem 'padrino', '0.18.1'
+gem 'padrino', '0.18.6'
 ```
 
 This manifest file uses the standard `bundler` gem syntax of which details can
@@ -2792,6 +2951,11 @@ In this way you can customize project tasks.
 
 Using these commands can simplify common tasks making development that much
 smoother.
+
+Set the environment with `RACK_ENV` (not the deprecated `PADRINO_ENV` variable
+or constant) and migration versions with `MIGRATION_VERSION` (not `VERSION`).
+`Padrino.set_encoding`, the default `images_path` setting, and `AS_VERSION` are
+also deprecated and will be removed in Padrino 1.0.
 
 --------------------------------------------------------------------------------
 
@@ -2891,7 +3055,6 @@ Download and translate these files:
 
 - [padrino-support.yml](https://raw.githubusercontent.com/padrino/padrino-framework/master/padrino-support/lib/padrino-support/locale/en.yml)
 - [padrino-admin.yml](https://raw.githubusercontent.com/padrino/padrino-framework/master/padrino-admin/lib/padrino-admin/locale/admin/en.yml)
-- [padrino-admin-orm.yml](https://raw.githubusercontent.com/padrino/padrino-framework/master/padrino-admin/lib/padrino-admin/locale/orm/en.yml)
 - [padrino-helpers.yml](https://raw.githubusercontent.com/padrino/padrino-framework/master/padrino-helpers/lib/padrino-helpers/locale/en.yml)
 
 Then add each translated file next to the original, in the same `locale` folder of
@@ -3129,7 +3292,7 @@ When testing with Padrino you have a built-in `padrino rake test` or for rspec
 `padrino rake spec`.
 
 ```shell
-$ padrino rake test # => for bacon, shoulda
+$ padrino rake test # => for minitest, test-unit
 $ padrino rake spec # => for rspec
 ```
 
@@ -3306,8 +3469,8 @@ $ padrino g project demo -t minitest -m mocha
 
 The [project generator](/guides/generators/projects/) lists every test and mock
 component. The generated project has a test helper and a rake task: RSpec uses
-`spec/spec_helper.rb`; minitest, test-unit, shoulda and bacon use
-`test/test_config.rb`; cucumber uses `features/support/env.rb` plus RSpec's
+`spec/spec_helper.rb`; minitest and test-unit use `test/test_config.rb`;
+cucumber uses `features/support/env.rb` plus RSpec's
 `spec/spec_helper.rb`. The controller, model and helper generators add a test
 file for what they create.
 
@@ -3315,7 +3478,7 @@ Run the suite, or a single file:
 
 ```shell
 $ bundle exec rake spec    # RSpec
-$ bundle exec rake test    # minitest, test-unit, shoulda and bacon
+$ bundle exec rake test    # minitest and test-unit
 $ bundle exec rspec spec/app/controllers/posts_controller_spec.rb
 $ bundle exec ruby -Itest test/app/controllers/posts_controller_test.rb
 ```
@@ -3445,8 +3608,8 @@ end
 ```
 
 Both remove the stub when the test ends. The generator sets mocha up for RSpec,
-minitest, test-unit and shoulda; with bacon or cucumber it only adds the gem and
-prints how to set it up.
+minitest and test-unit; with cucumber it only adds the gem and prints how to set
+it up.
 
 ---
 
@@ -3510,7 +3673,7 @@ default components.
 You can also define specific components to be used:
 
 ```shell
-$ padrino g project demo_project -t rspec -e haml -m rr -s jquery -d sequel -c sass
+$ padrino g project demo_project -t rspec -e haml -m mocha -s jquery -d sequel -c sass
 ```
 
 You can also instruct the generator to skip a certain component to avoid using
@@ -3564,24 +3727,29 @@ lean             | false   | -l      | generate a lean project without apps
 api              | false   | none    | generate a minimal project for APIs
 template         | nil     | -p      | generate the project from a template
 gem              | false   | -g      | generate the project as a gem
-adapter          | sqlite  | -a      | specify orm db adapter (sqlite, mysql, mysql2, mysql-gem, postgres)
+adapter          | sqlite  | -a      | specify orm db adapter (sqlite, mysql, mysql2, trilogy, postgres)
 migration\_format | number  | none    | format for migrations (number, timestamp)
 
 The available components and their default options are listed below:
 
 Component  | Default | Aliases | Options
 ---------- | ------- | ------- | ---------------------------------------------------------------------------------------
-server     | webrick | none    | thin, **puma** (recommended), falcon (fiber-based, Ruby 3.0+), spider-gazelle (unmaintained), mongrel (unmaintained), trinidad, webrick
+server     | puma    | none    | **puma** (recommended), webrick (no C compiler needed), thin, falcon (fiber-based, Ruby 3.0+)
 orm        | none    | -d      | mongoid, activerecord, sequel
-test       | none    | -t      | bacon, shoulda, cucumber, testunit, rspec, minitest
-script     | none    | -s      | prototype, jquery, mootools, dojo, vite
+test       | none    | -t      | cucumber, testunit, rspec, minitest
+script     | none    | -s      | jquery, vite, htmx, ujs
 renderer   | none    | -e      | erb, haml, slim, liquid
 stylesheet | none    | -c      | sass (Dart Sass), scss (Dart Sass), tailwind
-mock       | none    | -m      | rr, mocha
+mock       | none    | -m      | mocha, rr (deprecated; use mocha)
 
 Note: Be careful with your naming when using generators and do not have your
 project name, or any models or controllers overlap. Avoid naming your app
 "Posts" and then your controller or subapp with the same name.
+
+`--server` only accepts Padrino's supported servers (`thin`, `puma`, `falcon`,
+`webrick`); an unknown server name stops with an error before any files are
+written. To use another Rack server, generate the project with a supported
+server and replace the server gem in its `Gemfile` afterwards.
 
 ## Examples
 
@@ -3600,10 +3768,10 @@ will be **Blog**.
 $ padrino g project your_project -d mongoid -b
 ```
 
-**Generate a project with shoulda test and rr mocking**
+**Generate a project with minitest and mocha mocking**
 
 ```shell
-$ padrino g project your_project -t shoulda -m rr
+$ padrino g project your_project -t minitest -m mocha
 ```
 
 **Generate a project with sequel with mysql**
@@ -3644,6 +3812,18 @@ padrino g project your_project [--dev] # Use padrino from a git checkout
 
 Visit [The Bleeding Edge](/guides/introduction/the-bleeding-edge "The Bleeding Edge") for
 more info how to setup a **dev** environment.
+
+## API Projects
+
+`padrino g project my_api --api` generates a minimal project without views,
+sessions, or CSRF protection, and records `:api: true` in `.components`.
+Generators respect that setting: `padrino g app` generates API sub-apps, while
+`padrino g project --api` and `padrino g component` refuse view renderers other
+than `none`, `padrino g admin` refuses to run, and `padrino g mailer` stops
+until `padrino-mailer` and `padrino-helpers` are added to the `Gemfile`. To
+convert an API project into a full project later, set `:api: false` in
+`.components` and add the needed gems (`padrino-helpers`, `padrino-mailer`,
+`padrino-admin`) and `register` calls.
 
 ## Vite
 
@@ -4184,7 +4364,7 @@ admin\_name     | admin     | -a      | allows you to specify the admin app’s 
 admin\_model    | "Account" | -m      | specify the name of model for access controlling
 root            | .         | -r      | specify the root destination path
 skip\_migration | false     | -s      | skip migration generation
-renderer        |           | -e      | the default value is a renderer used in the main app
+renderer        |           | -e      | defaults to the main app's renderer; use `erb` (`haml` and `slim` generation is deprecated and will be removed in 1.0)
 destroy         | false     | -d      | removes all generated files
 
 ```shell
@@ -4207,7 +4387,7 @@ Options | Default | Aliases | Description
 ------- | ------- | ------- | ------------------------------------------------------------------
 app     |         | -n      | the application name
 root    | .       | -r      | the root destination path for the project
-adapter | sqlite  | -a      | specify orm db adapter (sqlite, mysql, mysql2, mysql-gem, postgres)
+adapter | sqlite  | -a      | specify orm db adapter (sqlite, mysql, mysql2, trilogy, postgres)
 
 ## Examples
 
@@ -4222,6 +4402,71 @@ Add to `activerecord` with `mysql` and `rspec` in your project:
 ```shell
 $ padrino g component -d activerecord -a mysql2 -t rspec
 ```
+
+## The .components File
+
+The project generator records your choices in a `.components` file, in YAML,
+at the root of the project. `padrino g project demo -d sequel -e erb -t minitest`
+writes:
+
+```yaml
+---
+:orm: sequel
+:test: minitest
+:mock: none
+:script: none
+:renderer: erb
+:stylesheet: none
+:namespace: Demo
+:migration_format: number
+:adapter: sqlite
+```
+
+Next to the component choices it keeps the project's namespace, the migration
+file format (`number` or `timestamp`) and, for an SQL ORM, the database adapter.
+
+The other generators read this file instead of asking again: `padrino g model`
+and `padrino g migration` write code for the stored ORM, the model and
+controller generators add tests for the stored test framework, and the
+controller, helper, mailer and app generators use the stored namespace.
+
+`padrino g component` with no options lists the current choices:
+
+```shell
+$ padrino g component
+...
+Current Selected Components:
+  orm         sequel
+  test        minitest
+  mock        none
+  script      none
+  renderer    erb
+  stylesheet  none
+```
+
+With options, it sets up each component you name and then stores the new choice
+in `.components`. If the project already has another choice for that component,
+it asks first, and answering `no` leaves that component as it was:
+
+```shell
+$ padrino g component -e haml
+Switch renderer to 'haml' from 'erb' ?[yes/no]:
+```
+
+Switching adds the new component's gems and setup files, and asks before
+overwriting a file such as `config/database.rb`. It doesn't remove the old
+component's gems or convert what was already generated: after switching from
+Sequel to Active Record, existing models are still Sequel models. Two switches do
+rework what's already there: a mock switch replaces the old mock's lines in the test
+helper, and switching to Tailwind moves `public/stylesheets/application.css` to
+`app/stylesheets/`.
+
+Since the generators trust `.components`, editing it by hand changes what they
+generate next. For example, after changing `:test: minitest` to `:test: rspec`,
+`padrino g model book` writes `spec/models/book_spec.rb` instead of
+`test/models/book_test.rb`, but nothing adds RSpec to the Gemfile or sets up
+`spec/`. To change a component, run `padrino g component` rather than editing
+the file.
 
 ---
 
@@ -4319,7 +4564,7 @@ The routing system supports named aliases by using symbols instead of strings
 for your routes:
 
 ```ruby
-Demo::App.controllers :page do
+Demo::App.controllers do
   get :index do
     # url is generated as '/'
     # url_for(:index) => "/"
@@ -4346,7 +4591,7 @@ The routing plugin also supports inline route definitions in which the explicit
 URL and the named alias are both defined:
 
 ```ruby
-Demo::App.controllers :account do
+Demo::App.controllers do
   get :index, map: '/index/example' do
     # url_for(:index) => "/index/example"
   end
@@ -4362,7 +4607,7 @@ Routes defined inline this way can be accessed and treated the same way as tradi
 
 ```haml
 = link_to 'Index Page', url_for(:index)
-= link_to 'Account Page', url_for(:account, id: 1)
+= link_to 'Account Page', url_for(:account, name: 'John', id: 1)
 ```
 
 ## Namespaced Route Aliases
@@ -4373,7 +4618,7 @@ controller group:
 ```ruby
 Demo::App.controllers :admin do
   get :index do
-    # url is generated as '/admin/'
+    # url is generated as '/admin'
     # url_for(:admin, :index) => "/admin"
   end
 
@@ -4387,21 +4632,21 @@ end
 You can then reference these routes using the same `url_for` method:
 
 ```haml
-= link_to 'admin show page', url_for(:admin, :index)
-= link_to 'admin index page', url_for(:admin, :show, id: 25)
+= link_to 'admin index page', url_for(:admin, :index)
+= link_to 'admin show page', url_for(:admin, :show, id: 25)
 ```
 
 If you prefer explicit URLs to named aliases, that is also supported within a
 specified controller group:
 
 ```ruby
-Demo::App.controllers '/admin' do
+Demo::App.controllers :admin do
   get '/show', name: :show do
     # url is generated as "/admin/show"
   end
 
   get '/other/:id', name: :other do
-    # url is generated as "/admin/#{params[:id]}"
+    # url is generated as "/admin/other/#{params[:id]}"
   end
 end
 ```
@@ -4433,9 +4678,23 @@ end
 You can then reference the URLs using the same `url_for` method:
 
 ```haml
-= link_to 'admin show page', url_for(:admin_show, id: 25)
-= link_to 'admin other page', url_for(:admin_other, id: 25, name: :foo)
+= link_to 'admin show page', url_for(:admin, :show, id: 25)
+= link_to 'admin other page', url_for(:admin, :other, id: 25, name: :foo)
 ```
+
+### Percent-Decoding of Route Captures
+
+Route captures—named parameters (`:id`), `with:`, `parent:`, block arguments,
+unnamed and named splats (`*`, `*path`), `provides:`/`:format`, and
+`recognize_path`—are percent-decoded once, matching Sinatra 4:
+
+- `/files/a%2Fb` matches `get '/files/:name'` with `params[:name] == 'a/b'`.
+- `/files/a%252Fb` gives `params[:name] == 'a%2Fb'` (not `'a/b'`), and
+  `/files/%2525` gives `'%25'`.
+- Double-encoded extensions such as `/doc.%256Ason` do not match
+  `provides: [:json]`.
+- Unlike Sinatra, paths that decode to invalid UTF-8 (such as `/files/%FF`)
+  do not match any route (`404`), while `/files/%25FF` decodes once to valid UTF-8 `'%FF'`.
 
 ### Nested Routes
 
@@ -4466,6 +4725,48 @@ Demo::App.controllers :product, parent: :user do
     # url(:product, :index, user_id: 5, project_id: 8) => "/user/5/project/8/product"
   end
 end
+```
+
+## Current Controller and Action
+
+In a route, its filters and the views it renders, `request.controller` and
+`request.action` tell you which route is handling the request:
+
+```ruby
+Demo::App.controllers :posts do
+  before do
+    @section = request.controller # => "posts"
+  end
+
+  get :show, with: :id do
+    request.action # => :show
+  end
+end
+```
+
+- `request.controller` is the controller's name as a string: `"posts"` here,
+  and `"admin/users"` for `controllers :admin, :users`. It is `nil` for a route
+  defined outside a controller.
+- `request.action` is the route's first argument as you wrote it: a symbol for
+  a named route (`:show`), or the path string for a route such as
+  `get '/about'` (`"/about"`).
+- Both are `nil` when no route matched, for example in a `not_found` block
+  reached that way. A route that halts with 404 or passes leaves them set to
+  that route.
+- App-level `before` filters without conditions run once per request, so when a route passes to
+  another one they keep the first route's values; controller-level filters and
+  the route see the route that answers.
+
+`route` returns the matched route itself: `route.controller` and `route.action`
+hold the same values, and `route.name` is the route's name (`:"posts show"`).
+`route` is `nil` when no route matched, so a layout that a `not_found` block
+renders should use `request.controller`, which is safe.
+
+Since the controller is a string, compare it with a string, for example to
+mark the current section in a layout:
+
+```haml
+%li{ class: ('active' if request.controller == 'posts') }= link_to 'Posts', url(:posts, :index)
 ```
 
 ---
@@ -4538,7 +4839,7 @@ Demo::App.controllers :admin do
 
   get :other, with: [:id, :name], provides: [:html, :json] do
     case content_type
-      when :js    then ...
+      when :html  then ...
       when :json  then ...
     end
   end
@@ -4549,9 +4850,29 @@ These formatted route paths can be accessed easily using `url_for` and then
 `format` option:
 
 ```haml
-= link_to 'admin show page', url_for(:admin, show, id: 25, format: :js)
-= link_to 'admin other page', url_for(:admin, index, id: 25, name: :foo)
-= link_to 'other json', url(:admin, index, id: 25, name: :foo, format: :json)
+= link_to 'admin show page', url_for(:admin, :show, id: 25, format: :js)
+= link_to 'admin other page', url_for(:admin, :other, id: 25, name: :foo)
+= link_to 'other json', url(:admin, :other, id: 25, name: :foo, format: :json)
+```
+
+## JavaScript MIME Type (Rack 3.1+)
+
+Padrino 0.19 requires Rack 3.1 or later, which maps `.js` to `text/javascript`
+instead of `application/javascript`:
+
+- `content_type :js` sends `text/javascript`.
+- `provides: :js` matches `Accept: text/javascript`, and `accepts: :js` matches
+  `Content-Type: text/javascript`.
+- Requests that send only `application/javascript` no longer match `:js` alone.
+  Update clients to `text/javascript`, or list `'application/javascript'`
+  explicitly alongside `:js` when legacy clients still send it:
+
+```ruby
+Demo::App.controllers :scripts do
+  get :widget, provides: [:js, 'application/javascript'] do
+    'console.log("ok")'
+  end
+end
 ```
 
 ---
@@ -4566,6 +4887,80 @@ We can provide a set of whitelisted params for a given request with:
 Demo::App.controllers :admin do
   get :show, map: "show", params: [:foo, :bar] do
     # Only accepts params "foo" and "bar". All other params are removed.
+  end
+end
+```
+
+## Types, Procs and Nested Lists
+
+Each entry in a `params:` list can restrict or transform the value it accepts:
+
+```ruby
+Demo::App.controllers :posts do
+  post :create, params: [
+    :title,
+    { slug: String },
+    { page: Integer },
+    { tags: [] },
+    { author: [:name, :email] },
+    { items: [:sku, { qty: Integer }] },
+    { ids: proc { |v| Array(v).grep(String).map(&:to_i) } }
+  ] do
+    # params only contains the allowed keys and shapes
+  end
+end
+```
+
+- **Plain key (`:title`):** keeps the value as sent (including arrays of strings
+  or file uploads).
+- **`String` (`slug: String`):** keeps a value only when it is a String, and
+  drops hashes, arrays and keys sent without a value.
+- **`Integer` (`page: Integer`):** converts a String to an Integer (an empty
+  string or a key sent without a value becomes `nil`), keeps an Integer, and
+  drops hashes, arrays and floats.
+- **Proc (`ids: proc { ... }`):** called with the value as sent—including an
+  Array or Hash when one is sent—and its return value replaces the param. If
+  the proc raises, `params` is cleared before error handlers run.
+- **Nested list (`author: [:name, :email]`):**
+  - Given a Hash that includes any key named in the list, it is treated as one
+    record and unlisted keys are dropped.
+  - Given a Hash that names none of those keys, it is treated as a collection
+    indexed by digit keys (`0`–`9`, as forms send `items[0][sku]`), keeping
+    only Hash entries under digit keys and filtering each record by the list;
+    non-digit keys are dropped.
+  - Given an Array, keeps only Hash entries and filters each by the list.
+- **Empty nested list (`tags: []`):** takes an Array and keeps only its plain
+  scalar values, dropping hashes and any non-Array value.
+
+Filtering mutates `params` in place—and empties any Hash or Array dropped for a
+named key—so references taken earlier (such as in a `before` filter) and routes
+reached via `pass` see the filtered or emptied values.
+
+A route's `params:` list runs after the route's other conditions (including
+`provides:`), whatever order the options are written in. Other conditions—and
+`after` filters or `error` handlers when another condition halts or raises—see
+the params as sent, and any key a condition writes into `params` must be named
+in the list to reach the route.
+
+## Disallowing or Turning Off Filtering
+
+On either a controller or a route:
+
+- `params: false` and `params: nil` allow no params—only the route's `with:`
+  captures are kept (captures from `parent:` or `map:` are dropped too).
+- `params: true` (or omitting `params:`) turns filtering off and leaves all
+  params intact.
+
+```ruby
+Demo::App.controllers :items, params: false do
+  get :show, with: :id do
+    # Keeps :id from `with:`; query and body params are dropped.
+    params[:id]
+  end
+
+  get :search, params: true do
+    # Opts back out of controller-level filtering.
+    params[:q]
   end
 end
 ```
@@ -4641,6 +5036,31 @@ end
 
 This gives developers a lot more flexibility when running filters and enables
 much more selective execution in a convenient way.
+
+## After Filters on Error Pages
+
+For an error a route or `before` filter raises, or a path no route matches,
+app-level `after` filters run on the response returned by an `error` or
+`not_found` block (and on Sinatra's default development 404 page, or default
+500 page when `raise_errors` and `show_exceptions` are off), matching Sinatra.
+An `after` filter that raises on an error page is logged to `Padrino.logger`
+and the error page is still sent.
+
+To skip error pages in an `after` filter, guard on `response.status`:
+
+```ruby
+after do
+  next if response.status >= 400
+  headers['X-Handled'] = 'ok'
+end
+```
+
+## Subclass Filter Order
+
+In a subclass of a `Padrino::Application`, the parent app's `before` and
+`after` filters run once before the subclass's own filters—including on routes
+inherited from the parent—so values set in a subclass `before` filter are not
+overwritten by the parent filter running again.
 
 ---
 
@@ -4748,6 +5168,25 @@ Demo::App.controllers :projects, conditions: { protect: true } do
 end
 ```
 
+A nested `controller` block inherits the outer block's `conditions:` (merged,
+with the inner block's keys winning), just as it inherits the outer block's
+filters:
+
+```ruby
+Demo::App.controllers :admin, conditions: { protect: true } do
+  controllers :reports do
+    # Inherits protect: true from :admin.
+    get(:index) { 'protected reports' }
+    # Turns it off for this route (when the condition skips false).
+    get(:public_summary, protect: false) { 'public summary' }
+  end
+end
+```
+
+To exclude an entire nested block from an outer condition, pass `protect: false`
+in the inner block's `conditions:` (for conditions that skip `false`), or move
+the block outside the outer controller.
+
 This gives the developer considerable power to construct arbitrarily complex
 route conditions and apply them to any route within their application.
 
@@ -4825,6 +5264,15 @@ will try "admin/show.ru.*" then "admin/show.js.*". As a last resort, if he finds
 nothing matching your criteria, it will return "admin/show.erb" (or
 admin/show.haml)
 
+## Template Engines
+
+- **ERB:** Padrino renders ERB templates with `erubi` when it is bundled, and
+  otherwise with Ruby's built-in `ERB`. Erubis integration (`erubis`,
+  `Padrino::Rendering::ErubisTemplate`, `Padrino::Rendering::SafeEruby`) has
+  been removed; replace `gem 'erubis'` with `gem 'erubi'`.
+- **Haml:** Haml 5 support is deprecated (Padrino warns once when Haml 5 is
+  loaded) and will be removed in Padrino 1.0; upgrade to Haml 6 or later.
+
 ---
 
 # Controllers: Sessions
@@ -4882,7 +5330,10 @@ end
 
 Projects generated with Padrino 0.18.0 or later already read `SESSION_SECRET`
 in `config/apps.rb`, with a fallback value generated with the project for when
-it isn't set. Don't rely on that committed value in production:
+it isn't set. Don't rely on that committed value in production: in Padrino 0.19
+an app in production prints a warning at boot when its session secret appears in
+`config/apps.rb` or the app file, and in Padrino 1.0 it will refuse to boot
+unless `SESSION_SECRET` is set.
 
 ```ruby
 set :session_secret, ENV.fetch('SESSION_SECRET') { '...' } # the generated value
@@ -4984,6 +5435,13 @@ apps turn them on with
 `set :sessions, same_site: :lax, secure: Padrino.env == :production`. If
 sessions are off, Padrino prints a warning and every request, GETs included, is
 rejected with `403 Forbidden`.
+
+Conversely, an app that enables `sessions` without setting `protect_from_csrf`
+prints a deprecation warning once when its middleware is first built: in
+Padrino 1.0, CSRF protection will be on whenever sessions are enabled. Set
+`enable :protect_from_csrf` to turn it on now, or `disable :protect_from_csrf`
+(in the app or `Padrino.configure_apps`) to keep it off and silence the
+warning.
 
 To use another session store, pass it to the `sessions` setting so that Padrino
 adds it before the CSRF check:
@@ -5118,6 +5576,116 @@ process:
 
 ```bash
 $ CSRF=1 bundle exec ruby -Itest test/app/csrf_test.rb
+```
+
+## Host authorization
+
+Sinatra 4.1+ includes `Rack::Protection::HostAuthorization` to reject requests
+whose `Host`, `X-Forwarded-Host` or `Forwarded` header is not on an allowed
+list. In a bare Sinatra app, that check is enabled by default in development
+(allowing only `localhost`, `.localhost`, `.test` and IP addresses) and off in
+production and test.
+
+In Padrino, the check is applied only when `host_authorization` is explicitly
+set to a Hash—on the app class, on a `Padrino::Application` it inherits from,
+or in `Padrino.configure_apps`. Apps that do not set `host_authorization` answer
+any host in every environment, including both development and production.
+
+To restrict which hosts an app accepts, set `host_authorization` with
+`permitted_hosts:` (for example, in `config/apps.rb` or in a specific app):
+
+```ruby
+class MyApp < Padrino::Application
+  set :host_authorization, { permitted_hosts: ['example.com', '.example.org'] }
+
+  get '/' do
+    'ok'
+  end
+end
+```
+
+Or configure it for every app in `config/apps.rb`, scoped to production if you
+want any host allowed in development and test:
+
+```ruby
+Padrino.configure_apps do
+  configure :production do
+    set :host_authorization, { permitted_hosts: ['example.com', '.example.org'] }
+  end
+end
+```
+
+- A string without a leading dot (`'example.com'`) matches that exact hostname
+  (case-insensitively).
+- A string with a leading dot (`'.example.org'`) matches that domain and any of
+  its subdomains (`example.org` and `sub.example.org`).
+- An `IPAddr` value matches a specific IP address or CIDR range.
+- A request with an unrecognized host is rejected with `403 Forbidden`,
+  `Content-Type: text/plain`, and the body `Host not permitted`.
+- Setting `disable :host_authorization` (or any non-Hash value) leaves host
+  authorization off.
+
+## Protection defaults
+
+Every `Padrino::Application` and generated `config/apps.rb` defaults to:
+
+```ruby
+set :protection, except: :path_traversal
+```
+
+This keeps Sinatra's default `Rack::Protection` middlewares active while
+excluding `Rack::Protection::PathTraversal`.
+
+`Rack::Protection::PathTraversal` decodes `%2F` into `/` (and collapses `..`) in
+`PATH_INFO` before routing. With it enabled, a route parameter carrying an
+encoded slash—such as `GET /files/a%2Fb` for `get '/files/:name'`—becomes
+`/files/a/b` and stops matching that route (returning `404`). With Padrino's
+default `except: :path_traversal`, the route matches and receives
+`params[:name] == 'a/b'` (decoded once, matching Sinatra 4, so
+`GET /files/a%252Fb` receives `'a%2Fb'`):
+
+```ruby
+class FilesApp < Padrino::Application
+  get '/files/:name' do
+    params[:name]
+  end
+end
+```
+
+Static files remain protected without `Rack::Protection::PathTraversal`:
+Padrino serves static files only from inside `public_folder` (or the shared
+`public/` folder for an app mounted under a sub-path) and refuses paths that
+escape it (such as `/../secret.txt` or `/..%2Fsecret.txt`, which return
+`404`).
+
+Because route parameters can still contain `..` or `/` segments, any route that
+builds a filesystem path from `params` must expand it and verify it stays inside
+a fixed base directory before reading or writing:
+
+```ruby
+class DownloadsApp < Padrino::Application
+  get '/download/:name' do
+    base = File.expand_path(settings.uploads_dir)
+    path = File.expand_path(params[:name], base)
+    halt 403, 'Forbidden' unless path.start_with?("#{base}/") && File.file?(path)
+
+    File.read(path)
+  end
+end
+```
+
+If your app does not pass encoded slashes in single route parameters and you
+want `Rack::Protection::PathTraversal` enabled, set `:protection` to `true` (in
+the app, or in `config/apps.rb` in place of `set :protection, except: :path_traversal`):
+
+```ruby
+class StrictApp < Padrino::Application
+  set :protection, true
+
+  get '/files/:name' do
+    params[:name]
+  end
+end
 ```
 
 ---
@@ -5267,7 +5835,7 @@ containing html tags.
 
 - `tag(name, options = nil, open = false)`
   - Creates an html tag with the given name and options
-  - `tag(:br, style: 'clear:both', open: true)` => `<br
+  - `tag(:br, { style: 'clear:both' }, true)` => `<br
     style="clear:both">`
 - `content_tag(name, content, options = nil, &block)`
   - Creates an html tag with given name, content and options
@@ -5278,6 +5846,39 @@ containing html tags.
   - Creates an html input field with given type and options
   - `input_tag :text,     class: 'demo'`
   - `input_tag :password, value: 'secret', class: 'demo'`
+
+## HTML Attributes and Values
+
+`tag`, `content_tag`, and the helpers built on them format attributes according
+to the HTML standard:
+
+- Boolean attributes (`open`, `async`, `nomodule`, `inert`, `controls`,
+  `playsinline`, etc.) are written by name (e.g. `open="open"`) for `true`,
+  while String or Symbol values are kept (`hidden: 'until-found'`).
+- True/false ARIA attributes (`aria-hidden`, `aria-expanded`, `aria-checked`,
+  `aria-current`, etc.), `spellcheck`, `draggable`, `contenteditable`, and
+  `writingsuggestions` write `="false"` for `false`; pass `nil` to omit them.
+- `popover`, `crossorigin`, `preload`, `translate`, and `autocorrect` write an
+  empty value (`""`) for `true`; pass `'true'` if you need the literal string.
+- `class:` accepts an Array or Hash of class names to conditions (also via the
+  `class_names` helper):
+
+```ruby
+content_tag(:div, 'Card', class: ['card', { active: true, hidden: false }], 'aria-hidden': false)
+# => <div class="card active" aria-hidden="false">Card</div>
+```
+
+Tag and attribute names are written as valid HTML names: characters not allowed
+in HTML names (whitespace, controls, quotes, `<`, `>`, `/`, `=`, and Unicode
+noncharacters) are replaced with `_`, tag names not starting with an ASCII
+letter get a leading `_`, empty attribute names become `_` (`data: { '' => 1 }`
+writes `data-_="1"`), and invalid byte sequences are scrubbed (UTF-16/UTF-32
+attribute values should be encoded to UTF-8 first).
+
+`BigDecimal` values in tag attributes, content, form fields, and
+`number_with_delimiter` are formatted in shortest plain decimal form (`9.99`,
+`10` without `.0`); format explicitly (e.g. `number_with_precision`) where
+fixed decimal places are needed.
 
 ---
 
@@ -5296,7 +5897,7 @@ javascript. An example of their uses would be on a simple view template:
 %head
   = stylesheet_link_tag 'layout'
   = javascript_include_tag 'application'
-  = favicon_tag 'images/favicon.png'
+  = favicon_tag 'favicon.png'
 %body
   ...
   = flash_tag :notice
@@ -5339,14 +5940,17 @@ and `button_to` do the same for the form's action.
   - Creates an image element with given url and options
   - `image_tag('icons/avatar.png')`
 - `stylesheet_link_tag(*sources)`
-  - Returns a stylesheet link tag for the sources specified as arguments
+  - Returns a stylesheet link tag for the sources specified as arguments (omits
+    the HTML5 default `type="text/css"` unless `type:` is passed)
   - `stylesheet_link_tag 'style', 'application', 'layout'`
 - `javascript_include_tag(*sources)`
-  - Returns an html script tag for each of the sources provided.
+  - Returns an html script tag for each of the sources provided (omits the
+    HTML5 default `type="text/javascript"` unless `type:` is passed, and keeps
+    `.mjs` or `.cjs` extensions instead of appending `.js`)
   - `javascript_include_tag 'application', 'special'`
 - `favicon_tag(source, options = {})`
   - Returns a favicon tag for the header for the source specified.
-  - `favicon_tag 'images/favicon.ico', type: 'image/ico'`
+  - `favicon_tag 'favicon.ico', type: 'image/ico'`
 - `feed_tag(mime, source, options = {})`
   - Returns a feed tag for the mime and source specified
   - `feed_tag :atom, url(:blog, :posts, format: :atom), title: 'ATOM'`
@@ -5427,6 +6031,10 @@ building forms. A simple example of constructing a non-object form would be:
 - `url_field_tag(name, options = {})`
   - Constructs a url field input from the given options
   - `url_field_tag :image_source_url, class: 'long'`
+- `datetime_field_tag(name, options = {})`
+  - Constructs a `type="datetime-local"` input (no timezone offset); pass
+    `step: 1` (or `step: 'any'`) when `value`, `min`, or `max` includes seconds
+  - `datetime_field_tag :published_at, value: Time.new(2026, 4, 1, 12, 0), step: 1`
 - `check_box_tag(name, options = {})`
   - Constructs a checkbox input from the given options
   - `check_box_tag :remember_me, checked: true`
@@ -5736,10 +6344,10 @@ Format helpers also includes a number of useful text manipulation functions such
 as `simple_format`, `pluralize`, `word_wrap`, and `truncate`.
 
 ```ruby
-simple_format("hello\nworld") # => "<p>hello<br/>world</p>"
+simple_format("hello\nworld") # => "<p>hello\n<br />world</p>"
 pluralize(2, 'person') => '2 people'
-word_wrap('Once upon a time', line_width: 8) => "Once upon\na time"
-truncate("Once upon a time in a world far far away", length: 8) => "Once upon..."
+word_wrap('Once upon a time', line_width: 8) => "Once\nupon a\ntime"
+truncate("Once upon a time in a world far far away", length: 8) => "Once ..."
 truncate_words("Once upon a time in a world far far away", length: 4) => "Once upon a time..."
 highlight('Lorem dolor sit', 'dolor') => "Lorem <strong class="highlight">dolor</strong> sit"
 ```
@@ -5750,18 +6358,18 @@ These helpers can be invoked from any route or view within your application.
 
 - `simple_format(text, html_options)`
   - Returns text transformed into HTML using simple formatting rules.
-  - `simple_format("hello\nworld")` => `"<p>hello<br/>world</p>"`
+  - `simple_format("hello\nworld")` => `"<p>hello\n<br />world</p>"`
 - `pluralize(count, singular, plural = nil)`
   - Attempts to pluralize the singular word unless count is 1.
   - `pluralize(2, 'person')` => '2 people'
 - `word_wrap(text, *args)`
   - Wraps the text into lines no longer than `line_width` characters.
-  - `word_wrap('Once upon a time', line_width: 8)` => "Once upon\na time"
+  - `word_wrap('Once upon a time', line_width: 8)` => "Once\nupon a\ntime"
 - `truncate(text, *args)`
   - Truncates a given text after a given `:length` if text is longer than `:length`
     (defaults to 30).
   - `truncate("Once upon a time in a world far far away", length: 8)` =>
-    "Once upon..."
+    "Once ..."
 - `truncate_words(text, *args)`
   - Truncates a given text after a given :length of total words (defaults to
     30).
@@ -5773,18 +6381,19 @@ These helpers can be invoked from any route or view within your application.
   - `highlight('Lorem ipsum dolor sit amet', 'dolor')`
 - `escape_html` (alias `h` and `h!`)
   - (from RackUtils) Escape ampersands, brackets and quotes to their HTML/XML
-    entities.
+    entities. Prefer `escape_html` (or `h`) over the deprecated `sanitize_html`
+    helper, which will be removed in Padrino 1.0.
 - `strip_tags(html)`
   - Remove all html tags and return only a clean text.
 - `distance_of_time_in_words(from_time, to_time = 0)`
   - Returns relative time in words referencing the given date
-  - `distance_of_time_in_words(2.days.ago)` => "2 days"
-  - `distance_of_time_in_words(5.minutes.ago)` => "5 minutes"
-  - `distance_of_time_in_words(2800.days.ago)` => "over 7 years"
+  - `distance_of_time_in_words(Time.now - 2 * 86_400, Time.now)` => "2 days"
+  - `distance_of_time_in_words(Time.now - 300, Time.now)` => "5 minutes"
+  - `distance_of_time_in_words(Time.now - 2800 * 86_400, Time.now)` => "over 7 years"
 - `time_ago_in_words(from_time)`
   - Returns relative time in words from the current date
-  - `time_ago_in_words(2.days.ago)` => "2 days"
-  - `time_ago_in_words(1.day.from_now)` => "tomorrow"
+  - `time_ago_in_words(Time.now - 2 * 86_400)` => "2 days"
+  - `time_ago_in_words(Time.now + 86_400)` => "1 day"
 - `js_escape_html(html_content)`
   - Escapes html to allow passing information to javascript. Used for passing
     data inside an ajax .js.erb template.
@@ -6112,10 +6721,11 @@ Here is the Sequel component,
 
 SEQUEL = <<~SEQUEL unless defined?(SEQUEL)
   Sequel::Model.raise_on_save_failure = false # Do not throw exceptions on failure
+  # test: false connects on first use, so rake sq:create can run before the database exists.
   Sequel::Model.db = case Padrino.env
-    when :development then Sequel.connect(!DB_DEVELOPMENT!, loggers: [logger])
-    when :production  then Sequel.connect(!DB_PRODUCTION!,  loggers: [logger])
-    when :test        then Sequel.connect(!DB_TEST!,        loggers: [logger])
+    when :development then Sequel.connect(!DB_DEVELOPMENT!, loggers: [logger], test: false)
+    when :production  then Sequel.connect(!DB_PRODUCTION!,  loggers: [logger], test: false)
+    when :test        then Sequel.connect(!DB_TEST!,        loggers: [logger], test: false)
   end
 SEQUEL
 
@@ -6124,26 +6734,18 @@ def setup_orm
   db = @project_name.underscore
   require_dependencies 'sequel'
 
-  begin
-    case adapter ||= options[:adapter]
-    # ...truncated: mysql-gem, mysql/mysql2 and postgres...
-    when 'sqlite'
-      sequel.gsub!(/!DB_DEVELOPMENT!/, "\"sqlite://db/#{db}_development.db\"")
-      sequel.gsub!(/!DB_PRODUCTION!/, "\"sqlite://db/#{db}_production.db\"")
-      sequel.gsub!(/!DB_TEST!/,       "\"sqlite://db/#{db}_test.db\"")
-      require_dependencies 'sqlite3'
-    else
-      say "Failed to generate `config/database.rb` for ORM adapter `#{adapter}`", :red
-      raise ArgumentError
-    end
-  rescue ArgumentError
-    adapter = ask_valid_option(:adapter, %w[mysql mysql2 mysql-gem postgres sqlite], 'Please, choose a proper adapter:')
-    retry
+  case (resolve_valid_adapter unless adapter_unknown?)
+  # ...truncated: mysql/mysql2, trilogy and postgres...
+  when 'sqlite'
+    sequel.gsub!(/!DB_DEVELOPMENT!/, "\"sqlite://db/#{db}_development.db\"")
+    sequel.gsub!(/!DB_PRODUCTION!/, "\"sqlite://db/#{db}_production.db\"")
+    sequel.gsub!(/!DB_TEST!/,       "\"sqlite://db/#{db}_test.db\"")
+    require_dependencies 'sqlite3'
   end
 
   # ...truncated: the Falcon fiber setting...
 
-  create_file('config/database.rb', sequel)
+  create_file('config/database.rb', sequel, skip: keep_database_config?)
   empty_directory('db/migrate')
 end
 
@@ -6503,11 +7105,11 @@ $ bundle exec ruby -Ilib -Itest -I../padrino/test test/test_project_generator.rb
 
 Finally, let's update the README for `padrino-gen` to reflect the new component
 in
-[padrino-gen/README.rdoc](https://github.com/padrino/padrino-framework/blob/0.17.0/padrino-gen/README.rdoc#L45):
+[padrino-gen/README.rdoc](https://github.com/padrino/padrino-framework/blob/master/padrino-gen/README.rdoc):
 
 ```ruby
 # padrino-gen/README.rdoc
-script::     none  (default), jquery, prototype, mootools, dojo, vite
+script::     none  (default), jquery, vite, htmx, ujs
 ```
 
 ## Unobtrusive JavaScript Adapter
@@ -6632,74 +7234,78 @@ README and the `CHANGES.rdoc` line.
 # Testing Library
 
 Contributing an additional testing library to Padrino is actually quite
-straightforward. For this guide, let's assume we want to add `shoulda` as a
-testing component integrated into Padrino.
+straightforward. For this guide, let's look at how the `testunit` component is
+integrated into Padrino; a new library follows the same steps.
 
 ## Generators
 
-First, let's define the actual integration of the testing library into the
-generator in
-[padrino-gen/generators/components/tests/shoulda.rb](https://github.com/padrino/padrino-framework/blob/master/padrino-gen/lib/padrino-gen/generators/components/tests/shoulda.rb):
+Every file in `padrino-gen/lib/padrino-gen/generators/components/tests/` is a
+choice for `--test`, named after the file. Here is the integration of test-unit
+into the generator, in
+[padrino-gen/generators/components/tests/testunit.rb](https://github.com/padrino/padrino-framework/blob/master/padrino-gen/lib/padrino-gen/generators/components/tests/testunit.rb):
 
 ```ruby
-# padrino-gen/lib/padrino-gen/generators/components/tests/shoulda.rb
+# padrino-gen/lib/padrino-gen/generators/components/tests/testunit.rb
 
-SHOULDA_SETUP = (<<-TEST).gsub(/^ {10}/, '') unless defined?(SHOULDA_SETUP)
-RACK_ENV = 'test' unless defined?(RACK_ENV)
-require File.expand_path(File.dirname(__FILE__) + "/../config/boot")
-Dir[File.expand_path(File.dirname(__FILE__) + "/../app/helpers/**/*.rb")].each(&method(:require))
+TESTUNIT_SETUP = <<~TEST.gsub(/^ {10}/, '') unless defined?(TESTUNIT_SETUP)
+  RACK_ENV = 'test' unless defined?(RACK_ENV)
+  require_relative '../config/boot'
+  Padrino.mounted_apps.each { |app| Padrino.require_dependencies(File.join(app.app_root, '{helpers.rb,helpers/**/*.rb}')) }
 
-require 'test/unit'
+  class Test::Unit::TestCase
+    include Rack::Test::Methods
 
-class Test::Unit::TestCase
-  include Rack::Test::Methods
-
-  # You can use this method to custom specify a Rack app
-  # you want rack-test to invoke:
-  #
-  #   app CLASS_NAME
-  #   app CLASS_NAME.tap { |a| }
-  #   app(CLASS_NAME) do
-  #     set :foo, :bar
-  #   end
-  #
-  def app(app = nil, &blk)
-    @app ||= block_given? ? app.instance_eval(&blk) : app
-    @app ||= Padrino.application
+    # You can use this method to custom specify a Rack app
+    # you want rack-test to invoke:
+    #
+    #   app CLASS_NAME
+    #   app CLASS_NAME.tap { |a| }
+    #   app(CLASS_NAME) do
+    #     set :foo, :bar
+    #   end
+    #
+    def app(app = nil, &blk)
+      @app ||= block_given? ? app.instance_eval(&blk) : app
+      @app ||= Padrino.application
+    end
   end
-end
 TEST
 
-SHOULDA_RAKE = (<<-TEST).gsub(/^ {10}/, '') unless defined?(SHOULDA_RAKE)
-require 'rake/testtask'
+TESTUNIT_RAKE = <<~TEST.gsub(/^ {10}/, '') unless defined?(TESTUNIT_RAKE)
+  require 'rake/testtask'
 
-test_tasks = Dir['test/*/'].map { |d| File.basename(d) }
+  test_tasks = Dir['test/*/'].map { |d| File.basename(d) }
 
-test_tasks.each do |folder|
-  Rake::TestTask.new("test:\#{folder}") do |test|
-    test.pattern = "test/\#{folder}/**/*_test.rb"
-    test.verbose = true
+  test_tasks.each do |folder|
+    Rake::TestTask.new("test:\#{folder}") do |test|
+      test.pattern = "test/\#{folder}/**/*_test.rb"
+      test.verbose = true
+    end
   end
-end
 
-desc "Run application test suite"
-task 'test' => test_tasks.map { |f| "test:\#{f}" }
+  desc "Run application test suite"
+  task 'test' => test_tasks.map { |f| "test:\#{f}" }
+
+  task default: :test
 TEST
 
 def setup_test
   require_dependencies 'rack-test', require: 'rack/test', group: 'test'
-  require_dependencies 'shoulda', group: 'test'
-  insert_test_suite_setup SHOULDA_SETUP
-  create_file destination_root('test/test.rake'), SHOULDA_RAKE
+  require_dependencies 'test-unit', require: 'test/unit', group: 'test'
+  insert_test_suite_setup TESTUNIT_SETUP
+  create_file destination_root('test/test.rake'), TESTUNIT_RAKE, skip: reapplying_component?(:test)
 end
 
-
-# Generates a controller test given the controllers name
-def generate_controller_test(name)
+# Generates a controller test given the controller's name
+def generate_controller_test(name, path)
   # ...truncated...
 end
 
 def generate_model_test(name)
+  # ...truncated...
+end
+
+def generate_helper_test(name, project_name, app_name)
   # ...truncated...
 end
 ```
@@ -6707,23 +7313,23 @@ end
 ## Tests
 
 Let's also add a test to ensure the new testing component generates as expected
-in
-[padrino-gen/test/test\_project\_generator.rb](https://github.com/padrino/padrino-framework/blob/0.17.0/padrino-gen/test/test_project_generator.rb#L683-L696):
+in the `describe 'the generator for test component'` block of
+[padrino-gen/test/test\_project\_generator.rb](https://github.com/padrino/padrino-framework/blob/master/padrino-gen/test/test_project_generator.rb):
 
 ```ruby
 # padrino-gen/test/test_project_generator.rb
-it 'should properly generate for shoulda' do
-  out, err = capture_io { generate(:project, 'sample_project', "--root=#{@apptmp}", '--test=shoulda', '--script=none') }
-  assert_match(/applying.*?shoulda.*?test/, out)
+it 'should properly generate for testunit' do
+  out, = capture_io { generate(:project, 'sample_project', "--root=#{@apptmp}", '--test=testunit', '--script=none') }
+  assert_match(/applying.*?testunit.*?test/, out)
   assert_match_in_file(/gem 'rack-test'/, "#{@apptmp}/sample_project/Gemfile")
-  assert_match_in_file(/:require => 'rack\/test'/, "#{@apptmp}/sample_project/Gemfile")
-  assert_match_in_file(/:group => 'test'/, "#{@apptmp}/sample_project/Gemfile")
-  assert_match_in_file(/gem 'shoulda'/, "#{@apptmp}/sample_project/Gemfile")
+  assert_match_in_file(%r{require: 'rack/test'}, "#{@apptmp}/sample_project/Gemfile")
+  assert_match_in_file(/group: 'test'/, "#{@apptmp}/sample_project/Gemfile")
+  assert_match_in_file(/gem 'test-unit'/, "#{@apptmp}/sample_project/Gemfile")
   assert_match_in_file(/RACK_ENV = 'test' unless defined\?\(RACK_ENV\)/, "#{@apptmp}/sample_project/test/test_config.rb")
   assert_match_in_file(/Test::Unit::TestCase/, "#{@apptmp}/sample_project/test/test_config.rb")
   assert_file_exists("#{@apptmp}/sample_project/test/test.rake")
-  assert_match_in_file(/Rake::TestTask\.new\("test:\#/,"#{@apptmp}/sample_project/test/test.rake")
-  assert_match_in_file(/task 'test' => test_tasks/,"#{@apptmp}/sample_project/test/test.rake")
+  assert_match_in_file(/Rake::TestTask\.new\("test:\#/, "#{@apptmp}/sample_project/test/test.rake")
+  assert_match_in_file(/task 'test' => test_tasks/, "#{@apptmp}/sample_project/test/test.rake")
 end
 ```
 
@@ -6735,7 +7341,7 @@ in
 
 ```ruby
 # padrino-gen/README.rdoc
-test:: none  (default), bacon, shoulda, cucumber, rspec, minitest
+test::       none  (default), cucumber, rspec, minitest, testunit
 ```
 
 ## Contribute to Padrino
@@ -6767,7 +7373,7 @@ end
 ```
 
 
-Let's also add a test to ensure the new rendering component generates as expected in [padrino-gen/test/test\_project\_generator.rb](https://github.com/padrino/padrino-framework/blob/0.17.0/padrino-gen/test/test_project_generator.rb#L565-L569):
+Let's also add a test to ensure the new rendering component generates as expected in [padrino-gen/test/test\_project\_generator.rb](https://github.com/padrino/padrino-framework/blob/0.17.0/padrino-gen/test/test_project_generator.rb#L566-L570):
 
 
 ```ruby
@@ -6789,19 +7395,10 @@ renderer:: erb (default), haml
 ```
 
 
-When adding support for a new rendering engine, you are highly encouraged to also include support for this engine within the `padrino-admin` gem. This admin gem constructs views and forms based on templates provided for each supported renderer.
-
-
-When adding a new renderer, be sure to add templates for each of the necessary admin views. The necessary templates and structure can be found in the [padrino-admin/generators/templates/haml](http://github.com/padrino/padrino-framework/tree/master/padrino-admin/lib/padrino-admin/generators/templates/haml/) views folder. Be sure to implement all of these if you want the integrated rendering engine to work with the admin dashboard.
-
-
-Finally, let's update the `padrino-admin` README file at [padrino-admin/README.rdoc](http://github.com/padrino/padrino-framework/blob/master/padrino-admin/README.rdoc) to reflect our newly support component:
-
-
-```ruby
-# padrino-admin/README.rdoc
-Template Agnostic:: Erb and Haml Renderer
-```
+When adding a new rendering engine, you do not need to add admin templates for
+it: generating Padrino Admin views in Haml or Slim is deprecated, and in
+Padrino 1.0 admin templates will be ERB-only. Existing Haml and Slim admin
+views keep working at runtime while their renderer gem stays in the Gemfile.
 
 
 This completes the full integration of a rendering engine into Padrino. Once all of this has been finished in your github fork, send us a pull request and assuming you followed these instructions properly and the engine actually works when generated, we will include the component into the next Padrino version crediting you for the contribution!
@@ -6863,7 +7460,7 @@ in
 ```ruby
 # padrino-gen/README.rdoc
 
-mock:: none (default), mocha, rr
+mock::       none  (default), mocha, rr (deprecated)
 ```
 
 ## Contribute to Padrino
@@ -7028,9 +7625,9 @@ In order to add locale translations, simply port the following YAML files to
 your favorite language. For this example, let's port over Padrino to Russian.
 The following YAML files must be translated:
 
+- [padrino-support/locale/ru.yml](https://github.com/padrino/padrino-framework/blob/master/padrino-support/lib/padrino-support/locale/ru.yml)
 - [padrino-helpers/locale/ru.yml](https://github.com/padrino/padrino-framework/blob/master/padrino-helpers/lib/padrino-helpers/locale/ru.yml)
 - [padrino-admin/locale/admin/ru.yml](https://github.com/padrino/padrino-framework/blob/master/padrino-admin/lib/padrino-admin/locale/admin/ru.yml)
-- [padrino-admin/locale/orm/ru.yml](https://github.com/padrino/padrino-framework/blob/master/padrino-admin/lib/padrino-admin/locale/orm/ru.yml)
 
 ## Contribute to Padrino
 
@@ -7088,7 +7685,7 @@ gem 'rake'
 # ...more gems...
 
 # Padrino Stable Gem
-gem 'padrino', '0.18.1'
+gem 'padrino', '0.18.6'
 ```
 
 All dependencies and libraries required for your project should be declared in
@@ -7166,14 +7763,14 @@ gem 'haml'
 # Test requirements
 
 # Padrino Stable Gem
-gem 'padrino', '0.18.1'
+gem 'padrino', '0.18.6'
 
 # Or Padrino Edge
 # gem 'padrino', github: 'padrino/padrino-framework'
 
 # Or Individual Gems
 # %w(core support gen helpers cache mailer admin).each do |g|
-#   gem 'padrino-' + g, '0.18.1'
+#   gem 'padrino-' + g, '0.18.6'
 # end
 
 gem 'sinatra-contrib'
@@ -7372,7 +7969,7 @@ You can find the code on [Github](https://github.com/padrino/grape-example "Gith
 
 # Running Padrino on JRuby
 
-You can run Padrino (0.9.29 ... 0.18.1 is tested) on JRuby
+You can run Padrino on JRuby. Padrino 0.18.6 is tested on JRuby 10.1.
 
 --------------------------------------------------------------------------------
 
@@ -7382,29 +7979,19 @@ You can easily install Padrino on jruby when you use
 [RVM](https://rvm.io/rvm/install "RVM"):
 
 ```shell
-$ rvm install jruby-latest
-$ rvm use --create jruby-latest@padrino
+$ rvm install jruby
+$ rvm use --create jruby@padrino
 $ gem install bundler
-$ gem install padrino -v=0.18.1
+$ gem install padrino -v=0.18.6
 ```
 
-Create Padrino project just as you do when using MRI or REE:
+Create Padrino project just as you do when using MRI:
 
 ```shell
 $ padrino g project jrack-test -e erb
 ```
 
-`cd ./jrack-test` and you should edit `Gemfile`:
-
-```ruby
-# JRuby deployment requirements
-# please add these lines...
-gem 'jruby-openssl'
-gem 'jruby-rack'
-gem 'warbler'
-```
-
-Now you can go:
+`cd ./jrack-test` and now you can go:
 
 ```shell
 $ bundle install && bundle binstubs --all
@@ -7442,56 +8029,29 @@ Then run:
 $ padrino s
 ```
 
-To run JRuby on 1.9 compat mode:
-
-> **Note:** Modern JRuby (9.x+) defaults to Ruby 2.6+ compatibility and no
-> longer requires the `--1.9` flag. The example below applies only to legacy
-> JRuby 1.7.x.
-
-```shell
-alias padrino='jruby --1.9 -S padrino'
-padrino start
-```
-
-You can access <http://localhost:3000> as you run padrino on MRI...
+You can access <http://localhost:3000/index> as you run padrino on MRI...
 
 --------------------------------------------------------------------------------
 
-## How to create WAR
+## Deploying on JRuby
 
-Now you should install the `warbler` gem with `$ gem install warbler`, so you can:
-
-```shell
-$ warble config
-```
-
-Edit `config/warble.rb` if you want to apply some customizations. You can access
-[JRuby-Rack official README](https://github.com/jruby/jruby-rack) and
-[Warbler rdoc](https://github.com/jruby/warbler).
-
-For example, if you want to deploy the app to server root directory, just add to
-`config/warble.rb`:
+[Warbler](https://github.com/jruby/warbler "Warbler") packages an app as a WAR
+file with [JRuby-Rack](https://github.com/jruby/jruby-rack "JRuby-Rack"),
+which doesn't support Rack 3. Padrino 0.18 needs Rack 3, so a WAR built from a
+Padrino 0.18 project fails to start (`cannot load such file -- rack/chunked`).
+Serve the project with a Rack server that runs on JRuby instead, such as Puma.
+Add it to your `Gemfile`:
 
 ```ruby
-config.jar_name = "jrack-test"
+gem 'puma'
 ```
 
-Deploying with JRuby on 1.9 compat mode (obsolete for modern JRuby 9.x+,
-which defaults to Ruby 2.6+ compatibility):
-
-```ruby
-config.webxml.jruby.compat.version = "1.9"
-```
-
-If you are ready, run:
+Then run:
 
 ```shell
-$ warble war
+$ bundle install
+$ padrino start -e production -a puma -h 0.0.0.0 -p 3000
 ```
-
-You would get `jrack-test.war` (the same name as your project directory name),
-and you can deploy this war file to tomcat! I tested on tomcat 6.0.20, and it
-works well with quick response.
 
 ---
 
@@ -7752,8 +8312,8 @@ Padrino.load!
 
 To obtain an app\_id and secret for Facebook, you need to:
 
-- Go to the [Facebook Developers Page](http://www.facebook.com/developers)
-- Browse and click [create a new app](http://www.facebook.com/developers/createapp.php)
+- Go to the [Facebook Developers Page](https://developers.facebook.com/)
+- Browse and click [create a new app](https://developers.facebook.com/apps/creation/)
 - Set your app name and complete the form…
 - One you finish that you are allowed to edit your settings, go to **website** section
 - Add to site url: `http://localhost:3000`
@@ -7884,9 +8444,10 @@ Padrino::Logger::Config[:production][:stream] = :stdout
 
 ## Starting the server
 
-New projects use WEBrick unless you chose another server. For production, use
-Puma or Falcon. Add the gem to your `Gemfile` (`gem 'puma'`), or generate the
-project with `--server=puma` or `--server=falcon`.
+New projects use Puma unless you chose another server with `--server` (`webrick`,
+`thin` or `falcon`). Puma builds a native extension, so `bundle install` needs a C
+compiler; where there is none, generate the project with `--server=webrick`. For
+fiber-based concurrency, use `--server=falcon`.
 
 Start the app with `padrino start`:
 
@@ -7907,6 +8468,21 @@ $ RACK_ENV=production bundle exec falcon serve --bind http://0.0.0.0:3000
 For threads, workers and processes, see
 [Concurrency](/guides/advanced-usage/asynchronous-concurrency-with-padrino).
 
+## Health check
+
+New projects include a `GET /up` route (on the app mounted at `/`) that answers
+`200 OK` without setting a session cookie, suitable for load balancer and
+container health checks. It is omitted from `--lean` projects and apps created
+with `padrino g app`. Existing projects can add it to `app/app.rb` directly:
+
+```ruby
+get '/up' do
+  request.session_options[:skip] = true
+  content_type :text
+  'OK'
+end
+```
+
 ## Session secret
 
 Anyone with the session secret can forge session cookies, so production needs
@@ -7918,7 +8494,10 @@ its own. Projects generated with Padrino 0.18.0 or later read it from the
 set :session_secret, ENV.fetch('SESSION_SECRET') { '...' } # the generated value
 ```
 
-Set `SESSION_SECRET` on the server. If it is set but empty or shorter than 64
+Set `SESSION_SECRET` on the server. In Padrino 0.19, a production app whose
+session secret appears as a literal in `config/apps.rb` or the app file prints
+a warning at boot, and in Padrino 1.0 it will refuse to boot. If
+`SESSION_SECRET` is set but empty or shorter than 64
 bytes, every request fails. Older projects have only the random value in
 `config/apps.rb`, so don't use that committed value in production. Read it
 from the environment instead:

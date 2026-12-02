@@ -75,6 +75,10 @@ building forms. A simple example of constructing a non-object form would be:
 - `url_field_tag(name, options = {})`
   - Constructs a url field input from the given options
   - `url_field_tag :image_source_url, class: 'long'`
+- `datetime_field_tag(name, options = {})`
+  - Constructs a `type="datetime-local"` input (no timezone offset); pass
+    `step: 1` (or `step: 'any'`) when `value`, `min`, or `max` includes seconds
+  - `datetime_field_tag :published_at, value: Time.new(2026, 4, 1, 12, 0), step: 1`
 - `check_box_tag(name, options = {})`
   - Constructs a checkbox input from the given options
   - `check_box_tag :remember_me, checked: true`

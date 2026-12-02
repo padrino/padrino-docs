@@ -70,3 +70,28 @@ end
 
 This gives developers a lot more flexibility when running filters and enables
 much more selective execution in a convenient way.
+
+## After Filters on Error Pages
+
+For an error a route or `before` filter raises, or a path no route matches,
+app-level `after` filters run on the response returned by an `error` or
+`not_found` block (and on Sinatra's default development 404 page, or default
+500 page when `raise_errors` and `show_exceptions` are off), matching Sinatra.
+An `after` filter that raises on an error page is logged to `Padrino.logger`
+and the error page is still sent.
+
+To skip error pages in an `after` filter, guard on `response.status`:
+
+```ruby
+after do
+  next if response.status >= 400
+  headers['X-Handled'] = 'ok'
+end
+```
+
+## Subclass Filter Order
+
+In a subclass of a `Padrino::Application`, the parent app's `before` and
+`after` filters run once before the subclass's own filters—including on routes
+inherited from the parent—so values set in a subclass `before` filter are not
+overwritten by the parent filter running again.

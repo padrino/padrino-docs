@@ -17,10 +17,20 @@ stores.
 Padrino-cache can reduce the processing load on your site very effectively
 with minimal configuration.
 
-By default, the component caches pages in a file store at `tmp/cache` within
-your project root. Entries in this store correspond directly to the request
-issued to your server. In other words, responses are cached based on request
-URL, with one cache entry per URL.
+By default, a named app class caches pages in a file store at
+`tmp/<app_name>/cache` within your project root (`tmp/my_project/app/cache` for
+`MyProject::App`, or `tmp/<underscored_class_name>/cache` for a named
+`Sinatra::Base` subclass). An app class with no name when it registers
+`Padrino::Cache` (`Sinatra.new`, `Class.new(Padrino::Application)`, or a class
+inside an anonymous module, even if assigned to a constant afterwards) caches
+in memory (`:LRUHash`, per process) instead of on disk; set `:app_name` or
+`:cache` before `register Padrino::Cache` to use a file store. Default page cache keys are
+namespaced as `"@<digest>#{env['PATH_INFO']}"` by app, mount point, HTTP verb
+(`GET` and its `HEAD` share a key), route identity and conditions, `host:` (for
+`host:` routes), negotiated format (for `provides:` routes), and an optional
+`set :cache_namespace, ENV['RELEASE']` setting. The query string, cookies,
+and session are not part of the default key—use `cache_key` when a page varies
+on them.
 
 This behavior is referred to as "page-level caching." If this strategy meets
 your needs, you can enable it very easily:
@@ -129,9 +139,17 @@ end
 
 As described above in the "Caching Quickstart" section, page caching is very
 easy to integrate into your application. To turn it on, simply provide the
-`:cache => true` option on either a controller or one of its routes. By
-default, cached content is persisted with a "file store"--that is, in a
-subdirectory of your application root.
+`:cache => true` option on either a controller or one of its routes. For named
+app classes, cached content is persisted in a file store under `tmp/` by
+default; unnamed app classes cache in memory (see
+[Caching Store](#caching-store)).
+
+A page is stored only for `GET` and `HEAD` requests whose final status is `200`
+after every route, controller, and app `after` filter has finished. Non-200
+responses—whether set with `status`, returned as `[status, body]`, halted, or
+changed in an `after` filter—are not cached, nor are responses where an `after`
+filter raises or calls `pass`. If the cache store fails while saving a page,
+the error is logged and the page is still returned.
 
 #### `expires( seconds )`
 
@@ -234,7 +252,7 @@ class MyTweets < Padrino::Application
       render 'feeds/show'
     end
 
-    get :mobile_feed, map: '/:username.iphone' do
+    get :mobile_feed, map: '/:username/iphone' do
       username = params[:username]
 
       @feed = cache("feed_for_#{username}", expires: 3) do
@@ -273,7 +291,7 @@ class MyTweets < Padrino::Application
       render 'feeds/show'
     end
 
-    get :mobile_feed, map: '/:username.iphone' do
+    get :mobile_feed, map: '/:username/iphone' do
       render 'feeds/show.iphone'
     end
   end
@@ -291,7 +309,7 @@ as part of the key; for example when using `will_paginate`, you might want to
 cache `url?page=1` separately from  `url?page=2`:
 
 ```ruby
-cache_key { request.path_info + (params[:page].present? ? "?page=#{params[:page]}" : '') }
+cache_key { request.path_info + (params[:page] ? "?page=#{params[:page]}" : '') }
 ```
 
 If you're using `ActiveSupport`, you can make this a bit more robust:
@@ -308,7 +326,7 @@ You can set a global caching option or a per app caching options.
 
 ```ruby
 Padrino.cache = Padrino::Cache.new(:LRUHash) # in-memory, the default choice
-Padrino.cache = Padrino::Cache.new(:File, dir: Padrino.root('tmp', app_name.to_s, 'cache')) # Keeps cached values in file
+Padrino.cache = Padrino::Cache.new(:File, dir: Padrino.root('tmp', 'cache')) # Keeps cached values in file
 Padrino.cache = Padrino::Cache.new(:Memcached) # Uses default server at localhost
 Padrino.cache = Padrino::Cache.new(:Memcached, server: '127.0.0.1:11211', exception_retry_limit: 1)
 Padrino.cache = Padrino::Cache.new(:Memcached, backend: memcached_or_dalli_instance)
@@ -329,18 +347,26 @@ Padrino.cache.clear
 ```
 
 The Padrino cache constructor `Padrino::Cache.new` calls `Moneta.new` to
-create a cache instance. Please refer to the [Moneta
+create a cache instance. In Padrino 1.0, `moneta` becomes an optional
+dependency (only `:File`, `:LRUHash`, and `:Memory` will work without it), and
+`Padrino::Cache.new` prints a deprecation warning once per process when called
+with another adapter (such as `:Redis`, `:Memcached`, or `:Mongo`) or with
+Moneta-specific options unless `gem 'moneta'` is listed in your `Gemfile`. Add
+`gem 'moneta'` to your `Gemfile` if you use those adapters or options or call
+`Moneta.new` / `Moneta.build` directly. Please refer to the [Moneta
 documentation](http://rubydoc.info/gems/moneta) if you have special
 requirements, for example if you want to configure the marshalling mechanism
-or use a more exotic backend.
+or use a more exotic backend. For fragment caching, keep a serializer that
+preserves the string's class (such as Marshal, which the default stores use);
+stores using YAML or JSON escape cached HTML on a cache hit.
 
 ### Application Caching Options
 
 ```ruby
-set :cache, Padrino::Cache.new(:LRUHash) # in-memory
+set :cache, Padrino::Cache.new(:LRUHash) # in-memory (default for unnamed app classes)
 set :cache, Padrino::Cache.new(:Memcached)
 set :cache, Padrino::Cache.new(:Redis)
-set :cache, Padrino::Cache.new(:File, dir: Padrino.root('tmp', app_name.to_s, 'cache')) # default choice
+set :cache, Padrino::Cache.new(:File, dir: Padrino.root('tmp', app_name.to_s, 'cache')) # default for named app classes
 ```
 
 You can manage your cache from anywhere in your app:
@@ -372,9 +398,9 @@ user a favor and instantly re-render the feed.
 class MyTweets < Padrino::Application
   register Padrino::Cache # includes helpers
   enable :caching         # turns on caching
-  enable :session         # we'll use this to store last time visited
+  enable :sessions        # we'll use this to store last time visited
 
-  COMPANY_FOUNDING = Time.utc(2010, 'April')
+  COMPANY_FOUNDING = Time.utc(2010, 4)
 
   controller :tweets do
     get :feed, map: '/:username' do
@@ -402,5 +428,19 @@ it will do so immediately if any tweets have been deleted.
 
 #### Page-level expiration
 
-Page-level expiration works exactly like the example above--by using `expire`
-in your controller. The key is typically `env['PATH_INFO']`.
+Expire cached pages from a controller with `expire`:
+
+- `expire('/foo')` clears matching cached routes for that path in the current
+  mount and host mapping (except `provides: :any`; prefer an explicit format
+  list on cached routes).
+- `expire(:show, id)` clears a named route (pass `expire(:index, {})` for a
+  no-argument named route; a single Symbol `expire(:index)` deletes only an
+  explicit `cache_key :index`).
+- `expire('app.example.com/foo')` clears routes with a `host:` option.
+
+Because default page keys are namespaced, direct `MyApp.cache.delete('/foo')`
+calls no longer remove default page entries; set an explicit `cache_key` (with
+all varying inputs) if you expire entries directly on the store. For rolling
+deploys with persistent stores (`File`, Redis, Memcached) that change cached
+routes, conditions, or filters, bump `set :cache_namespace, ENV['RELEASE']` so
+old and new processes do not share default keys.
