@@ -105,6 +105,15 @@ login credentials (default authentication behavior will use email and password).
 
 When successfully logged in, they will be granted access to the two protected pages.
 
+Without a `:login_page`, visitors who are not logged in receive `401`, while
+logged-in accounts denied by role rules receive `403`. `set_current_account`
+renews the session id and rotates the CSRF token whenever the logged-in account
+changes (login, logout, or switching accounts), so XHR login/logout flows must
+pick up the new `csrf_token` from the response or reload the page. With
+`enable :store_location`, `redirect_back_or_default` only redirects back to a
+local path on this site (`request.fullpath`), ignoring absolute URLs or
+protocol-relative paths.
+
 <img src="https://farm2.staticflickr.com/1714/25674474983_26e311f126_z_d.jpg" alt="Screenshot for the e-commerce authentication example">
 
 --------------------------------------------------------------------------------
