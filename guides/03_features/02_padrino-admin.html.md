@@ -66,6 +66,13 @@ That's it! Browse to <http://localhost:3000/admin> and access your model by
 clicking on the newly created tab on your admin navbar: there you can create,
 edit, destroy and display your objects.
 
+Note that `padrino-admin` (and the `padrino` gem) no longer loads `padrino-gen`
+into your app at runtime. Code that called String inflection methods from
+`padrino-gen` (`pluralize`, `underscore`, `camelize`, `classify`, `constantize`)
+should call `Padrino::Inflections.pluralize(str)` (and the other
+`Padrino::Inflections` methods) or `require 'active_support/core_ext/string/inflections'`;
+code using `Padrino::Generators` outside the generators should `require 'padrino-gen'`.
+
 You can find the sample app on [github](https://github.com/padrino/admin-test-sample "github").
 
 --------------------------------------------------------------------------------
