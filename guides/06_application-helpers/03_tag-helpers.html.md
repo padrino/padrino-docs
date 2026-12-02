@@ -65,3 +65,10 @@ to the HTML standard:
 content_tag(:div, 'Card', class: ['card', { active: true, hidden: false }], 'aria-hidden': false)
 # => <div class="card active" aria-hidden="false">Card</div>
 ```
+
+Tag and attribute names are written as valid HTML names: characters not allowed
+in HTML names (whitespace, controls, quotes, `<`, `>`, `/`, `=`, and Unicode
+noncharacters) are replaced with `_`, tag names not starting with an ASCII
+letter get a leading `_`, empty attribute names become `_` (`data: { '' => 1 }`
+writes `data-_="1"`), and invalid byte sequences are scrubbed (UTF-16/UTF-32
+attribute values should be encoded to UTF-8 first).
