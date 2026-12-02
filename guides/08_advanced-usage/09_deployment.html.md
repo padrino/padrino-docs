@@ -51,6 +51,21 @@ $ RACK_ENV=production bundle exec falcon serve --bind http://0.0.0.0:3000
 For threads, workers and processes, see
 [Concurrency](/guides/advanced-usage/asynchronous-concurrency-with-padrino).
 
+## Health check
+
+New projects include a `GET /up` route (on the app mounted at `/`) that answers
+`200 OK` without setting a session cookie, suitable for load balancer and
+container health checks. It is omitted from `--lean` projects and apps created
+with `padrino g app`. Existing projects can add it to `app/app.rb` directly:
+
+```ruby
+get '/up' do
+  request.session_options[:skip] = true
+  content_type :text
+  'OK'
+end
+```
+
 ## Session secret
 
 Anyone with the session secret can forge session cookies, so production needs
