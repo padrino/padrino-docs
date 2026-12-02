@@ -147,8 +147,8 @@ unnamed and named splats (`*`, `*path`), `provides:`/`:format`, and
   `/files/%2525` gives `'%25'`.
 - Double-encoded extensions such as `/doc.%256Ason` do not match
   `provides: [:json]`.
-- Paths that decode to invalid UTF-8 (such as `/files/%FF`) do not match any
-  route (`404`), while `/files/%25FF` decodes once to valid UTF-8 `'%FF'`.
+- Unlike Sinatra, paths that decode to invalid UTF-8 (such as `/files/%FF`)
+  do not match any route (`404`), while `/files/%25FF` decodes once to valid UTF-8 `'%FF'`.
 
 ### Nested Routes
 

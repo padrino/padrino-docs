@@ -73,7 +73,8 @@ much more selective execution in a convenient way.
 
 ## After Filters on Error Pages
 
-App-level `after` filters run on the response returned by an `error` or
+For an error a route or `before` filter raises, or a path no route matches,
+app-level `after` filters run on the response returned by an `error` or
 `not_found` block (and on Sinatra's default development 404 page, or default
 500 page when `raise_errors` and `show_exceptions` are off), matching Sinatra.
 An `after` filter that raises on an error page is logged to `Padrino.logger`

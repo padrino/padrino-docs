@@ -352,7 +352,7 @@ dependency (only `:File`, `:LRUHash`, and `:Memory` will work without it), and
 `Padrino::Cache.new` prints a deprecation warning once per process when called
 with another adapter (such as `:Redis`, `:Memcached`, or `:Mongo`) or with
 Moneta-specific options unless `gem 'moneta'` is listed in your `Gemfile`. Add
-`gem 'moneta'` to your `Gemfile` if you use those adapters or options, or call
+`gem 'moneta'` to your `Gemfile` if you use those adapters or options or call
 `Moneta.new` / `Moneta.build` directly. Please refer to the [Moneta
 documentation](http://rubydoc.info/gems/moneta) if you have special
 requirements, for example if you want to configure the marshalling mechanism
