@@ -98,6 +98,11 @@ Note: Be careful with your naming when using generators and do not have your
 project name, or any models or controllers overlap. Avoid naming your app
 "Posts" and then your controller or subapp with the same name.
 
+`--server` only accepts Padrino's supported servers (`thin`, `puma`, `falcon`,
+`webrick`); an unknown server name stops with an error before any files are
+written. To use another Rack server, generate the project with a supported
+server and replace the server gem in its `Gemfile` afterwards.
+
 ## Examples
 
 **Generate a project with a different application name from the project path**
