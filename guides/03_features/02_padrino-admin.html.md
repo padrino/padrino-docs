@@ -12,7 +12,7 @@ Feature               | Description
 --------------------- | ------------------------------------------------------------------------------
 **Orm Agnostic**      | Adapters for activerecord, sequel, mongoid
 **Authentication**    | User Authentication Support, User Authorization Management
-**Template Agnostic** | ERB, Haml and Slim Rendering Support
+**Template Agnostic** | ERB templates (Haml and Slim admin generation deprecated; ERB-only in 1.0)
 **Scaffold**          | You can create a new "admin interface" by providing a single Model
 **MultiLanguage**     | 21 localizations: Brazilian Portuguese, Chinese (Simplified and Traditional), Czech, Danish, Dutch, English, French, German, Hungarian, Italian, Japanese, Latvian, Norwegian, Polish, Romanian, Russian, Spanish, Swedish, Turkish and Ukrainian
 
