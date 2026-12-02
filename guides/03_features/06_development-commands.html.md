@@ -96,6 +96,14 @@ Files are only tracked for reloading in development. To reload in another
 environment, also set `Padrino::Reloader.enabled = true` in `config/boot.rb`
 before `Padrino.load!`.
 
+On multi-threaded servers such as Puma, reloads wait for in-flight requests to
+finish (up to `Padrino::Reloader.max_wait` seconds, `3` by default; set to
+`nil` to wait indefinitely) while incoming requests wait for the reload to
+complete. Avoid making synchronous requests to the app's own server inside a
+`Padrino.after_load` hook, as they will deadlock while waiting for the reload
+gate. `Padrino.reload!` returns `true` when files were reloaded and `nil` when
+nothing changed.
+
 --------------------------------------------------------------------------------
 
 ## Gemfile Dependency Resolution
