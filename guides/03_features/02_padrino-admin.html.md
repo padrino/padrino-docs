@@ -199,6 +199,57 @@ end
 
 --------------------------------------------------------------------------------
 
+## Authentication Without the Admin
+
+Any `Padrino::Application` can use Padrino Admin's role rules and helpers
+without loading the admin views, locales, or `padrino-helpers` by requiring
+`padrino-admin/auth` and registering `Padrino::Auth`:
+
+```ruby
+require 'padrino-admin/auth'
+
+class ApiApp < Padrino::Application
+  register Padrino::Auth
+
+  access_control.roles_for :any do |role|
+    role.protect '/'
+    role.allow '/up'
+  end
+
+  access_control.roles_for :admin do |role|
+    role.allow '/admin/stats'
+  end
+
+  # Return nil when the request has no token: calling a finder with nil
+  # (such as find_by_token(nil)) could match accounts that have no token.
+  current_account_from do
+    token = env['HTTP_X_TOKEN']
+    Account.find_by_token(token) if token && !token.empty?
+  end
+
+  get('/up') { 'OK' }
+  get('/items') { "hello #{current_account.email}" }
+  get('/admin/stats') { 'admin stats' }
+end
+```
+
+- Without `current_account_from`, `Padrino::Auth` reads the account from the
+  session using `:account_model` (default `'Account'`), just like
+  `Padrino::Admin::AccessControl`. If sessions are off and no
+  `current_account_from` hook is set, requests are treated as logged out and
+  Padrino prints a warning once on the first request.
+- Register either `Padrino::Auth` or `Padrino::Admin::AccessControl`, not both
+  (registering `AccessControl` after or alongside `Auth` raises
+  `Padrino::Auth::Error` at boot). Re-registering the same extension keeps the
+  rules already declared; to reset rules, assign
+  `self.access_control = Padrino::Auth::Rules.new` (or
+  `Padrino::Admin::AccessControl::Base.new` in the admin).
+- `Padrino::Admin::AccessControlError` is now an alias for
+  `Padrino::Auth::Error`. `Padrino::Auth` shares its namespace with the
+  separate `padrino-auth` gem.
+
+--------------------------------------------------------------------------------
+
 ## Custom Admin Pages and Bootstrap
 
 Admins generated with `padrino g admin` use Bootstrap 3.4.1 with jQuery 3.7.1.
