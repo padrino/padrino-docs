@@ -139,9 +139,17 @@ end
 
 As described above in the "Caching Quickstart" section, page caching is very
 easy to integrate into your application. To turn it on, simply provide the
-`:cache => true` option on either a controller or one of its routes. By
-default, cached content is persisted with a "file store"--that is, in a
-subdirectory of your application root.
+`:cache => true` option on either a controller or one of its routes. For named
+app classes, cached content is persisted in a file store under `tmp/` by
+default; unnamed app classes cache in memory (see
+[Caching Store](#caching-store)).
+
+A page is stored only for `GET` and `HEAD` requests whose final status is `200`
+after every route, controller, and app `after` filter has finished. Non-200
+responses—whether set with `status`, returned as `[status, body]`, halted, or
+changed in an `after` filter—are not cached, nor are responses where an `after`
+filter raises or calls `pass`. If the cache store fails while saving a page,
+the error is logged and the page is still returned.
 
 #### `expires( seconds )`
 
