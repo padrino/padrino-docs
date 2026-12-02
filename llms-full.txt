@@ -5170,6 +5170,115 @@ process:
 $ CSRF=1 bundle exec ruby -Itest test/app/csrf_test.rb
 ```
 
+## Host authorization
+
+Sinatra 4.1+ includes `Rack::Protection::HostAuthorization` to reject requests
+whose `Host`, `X-Forwarded-Host` or `Forwarded` header is not on an allowed
+list. In a bare Sinatra app, that check is enabled by default in development
+(allowing only `localhost`, `.localhost`, `.test` and IP addresses) and off in
+production and test.
+
+In Padrino, the check is applied only when `host_authorization` is explicitly
+set to a Hash—on the app class, on a `Padrino::Application` it inherits from,
+or in `Padrino.configure_apps`. Apps that do not set `host_authorization` answer
+any host in every environment, including both development and production.
+
+To restrict which hosts an app accepts, set `host_authorization` with
+`permitted_hosts:` (for example, in `config/apps.rb` or in a specific app):
+
+```ruby
+class MyApp < Padrino::Application
+  set :host_authorization, { permitted_hosts: ['example.com', '.example.org'] }
+
+  get '/' do
+    'ok'
+  end
+end
+```
+
+Or configure it for every app in `config/apps.rb`, scoped to production if you
+want any host allowed in development and test:
+
+```ruby
+Padrino.configure_apps do
+  configure :production do
+    set :host_authorization, { permitted_hosts: ['example.com', '.example.org'] }
+  end
+end
+```
+
+- A string without a leading dot (`'example.com'`) matches that exact hostname
+  (case-insensitively).
+- A string with a leading dot (`'.example.org'`) matches that domain and any of
+  its subdomains (`example.org` and `sub.example.org`).
+- An `IPAddr` value matches a specific IP address or CIDR range.
+- A request with an unrecognized host is rejected with `403 Forbidden`,
+  `Content-Type: text/plain`, and the body `Host not permitted`.
+- Setting `disable :host_authorization` (or any non-Hash value) leaves host
+  authorization off.
+
+## Protection defaults
+
+Every `Padrino::Application` and generated `config/apps.rb` defaults to:
+
+```ruby
+set :protection, except: :path_traversal
+```
+
+This keeps Sinatra's default `Rack::Protection` middlewares active while
+excluding `Rack::Protection::PathTraversal`.
+
+`Rack::Protection::PathTraversal` decodes `%2F` into `/` (and collapses `..`) in
+`PATH_INFO` before routing. With it enabled, a route parameter carrying an
+encoded slash—such as `GET /files/a%2Fb` for `get '/files/:name'`—becomes
+`/files/a/b` and stops matching that route (returning `404`). With Padrino's
+default `except: :path_traversal`, the route matches and receives
+`params[:name] == 'a/b'`:
+
+```ruby
+class FilesApp < Padrino::Application
+  get '/files/:name' do
+    params[:name]
+  end
+end
+```
+
+Static files remain protected without `Rack::Protection::PathTraversal`:
+Padrino serves static files only from inside `public_folder` (or the shared
+`public/` folder for an app mounted under a sub-path) and refuses paths that
+escape it (such as `/../secret.txt` or `/..%2Fsecret.txt`, which return
+`404`).
+
+Because route parameters can still contain `..` or `/` segments, any route that
+builds a filesystem path from `params` must expand it and verify it stays inside
+a fixed base directory before reading or writing:
+
+```ruby
+class DownloadsApp < Padrino::Application
+  get '/download/:name' do
+    base = File.expand_path(settings.uploads_dir)
+    path = File.expand_path(params[:name], base)
+    halt 403, 'Forbidden' unless path.start_with?("#{base}/") && File.file?(path)
+
+    File.read(path)
+  end
+end
+```
+
+If your app does not pass encoded slashes in single route parameters and you
+want `Rack::Protection::PathTraversal` enabled, set `:protection` to `true` (in
+the app, or in `config/apps.rb` in place of `set :protection, except: :path_traversal`):
+
+```ruby
+class StrictApp < Padrino::Application
+  set :protection, true
+
+  get '/files/:name' do
+    params[:name]
+  end
+end
+```
+
 ---
 
 # Application Helpers: Overview
