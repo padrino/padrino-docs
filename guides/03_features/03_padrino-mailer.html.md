@@ -12,6 +12,12 @@ rendering email templates, using a html content type and for file attachments.
 The Padrino Mailer uses a familiar Sinatra syntax similar to that of defining
 routes for a controller.
 
+Always send mail through Padrino's `mailer`, `deliver`, and `email` helpers
+rather than calling Padrino's template or helper extensions directly on a
+`Mail::Message` you constructed yourself: in Padrino 1.0 `padrino-mailer` will
+stop reopening `Mail::Message` process-wide (direct calls print a deprecation
+warning once per process in 0.19).
+
 --------------------------------------------------------------------------------
 
 ## Configuration

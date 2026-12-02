@@ -25,7 +25,7 @@ default components.
 You can also define specific components to be used:
 
 ```shell
-$ padrino g project demo_project -t rspec -e haml -m rr -s jquery -d sequel -c sass
+$ padrino g project demo_project -t rspec -e haml -m mocha -s jquery -d sequel -c sass
 ```
 
 You can also instruct the generator to skip a certain component to avoid using
@@ -79,24 +79,29 @@ lean             | false   | -l      | generate a lean project without apps
 api              | false   | none    | generate a minimal project for APIs
 template         | nil     | -p      | generate the project from a template
 gem              | false   | -g      | generate the project as a gem
-adapter          | sqlite  | -a      | specify orm db adapter (sqlite, mysql, mysql2, mysql-gem, postgres)
+adapter          | sqlite  | -a      | specify orm db adapter (sqlite, mysql, mysql2, trilogy, postgres)
 migration\_format | number  | none    | format for migrations (number, timestamp)
 
 The available components and their default options are listed below:
 
 Component  | Default | Aliases | Options
 ---------- | ------- | ------- | ---------------------------------------------------------------------------------------
-server     | puma    | none    | **puma** (recommended), webrick (no C compiler needed), thin, falcon (fiber-based, Ruby 3.0+), spider-gazelle (unmaintained), mongrel (unmaintained), trinidad
+server     | puma    | none    | **puma** (recommended), webrick (no C compiler needed), thin, falcon (fiber-based, Ruby 3.0+)
 orm        | none    | -d      | mongoid, activerecord, sequel
-test       | none    | -t      | bacon, shoulda, cucumber, testunit, rspec, minitest
-script     | none    | -s      | prototype, jquery, mootools, dojo, vite
+test       | none    | -t      | cucumber, testunit, rspec, minitest
+script     | none    | -s      | jquery, vite, htmx, ujs
 renderer   | none    | -e      | erb, haml, slim, liquid
 stylesheet | none    | -c      | sass, scss, tailwind
-mock       | none    | -m      | rr, mocha
+mock       | none    | -m      | mocha, rr (deprecated; use mocha)
 
 Note: Be careful with your naming when using generators and do not have your
 project name, or any models or controllers overlap. Avoid naming your app
 "Posts" and then your controller or subapp with the same name.
+
+`--server` only accepts Padrino's supported servers (`thin`, `puma`, `falcon`,
+`webrick`); an unknown server name stops with an error before any files are
+written. To use another Rack server, generate the project with a supported
+server and replace the server gem in its `Gemfile` afterwards.
 
 ## Examples
 
@@ -115,10 +120,10 @@ will be **Blog**.
 $ padrino g project your_project -d mongoid -b
 ```
 
-**Generate a project with shoulda test and rr mocking**
+**Generate a project with minitest and mocha mocking**
 
 ```shell
-$ padrino g project your_project -t shoulda -m rr
+$ padrino g project your_project -t minitest -m mocha
 ```
 
 **Generate a project with sequel with mysql**
@@ -159,6 +164,18 @@ padrino g project your_project [--dev] # Use padrino from a git checkout
 
 Visit [The Bleeding Edge](/guides/introduction/the-bleeding-edge "The Bleeding Edge") for
 more info how to setup a **dev** environment.
+
+## API Projects
+
+`padrino g project my_api --api` generates a minimal project without views,
+sessions, or CSRF protection, and records `:api: true` in `.components`.
+Generators respect that setting: `padrino g app` generates API sub-apps, while
+`padrino g project --api` and `padrino g component` refuse view renderers other
+than `none`, `padrino g admin` refuses to run, and `padrino g mailer` stops
+until `padrino-mailer` and `padrino-helpers` are added to the `Gemfile`. To
+convert an API project into a full project later, set `:api: false` in
+`.components` and add the needed gems (`padrino-helpers`, `padrino-mailer`,
+`padrino-admin`) and `register` calls.
 
 ## Vite
 
