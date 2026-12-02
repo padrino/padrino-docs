@@ -139,15 +139,19 @@ You will see this in your terminal:
 
 ```shell
 Which email do you want use to log into admin? info@padrino.local
-Tell me the password to use: foobar
+Tell me the password to use: secretpassword
 
 =================================================================
 Account has been successfully created, now you can login with:
 =================================================================
    email: info@padrino.local
-   password: ******
+   password: **************
 =================================================================
 ```
+
+Passwords must be at least 8 characters and at most 72 bytes. In non-interactive
+environments (such as CI or a container), set `ADMIN_EMAIL` and
+`ADMIN_PASSWORD` when running `bundle exec rake db:seed`.
 
 You are now ready to start your webserver:
 

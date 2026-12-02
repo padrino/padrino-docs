@@ -34,13 +34,14 @@ $ padrino g admin -e erb
 ```
 
 Follow the instructions in your terminal and provide a valid email and
-password for your newly created admin account:
+password (8 characters minimum, 72 bytes maximum) for your newly created admin
+account:
 
 - install the gems it added to your `Gemfile`: `$ bundle install`
 - edit your config/database.rb
 - create the database: `$ bundle exec rake db:create`
-- migrate your database: `$ bundle exec rake db:migrate`
-- seed your database with some data: `$ bundle exec rake db:seed`
+- migrate your database: `$ bundle exec rake db:migrate` (or `$ bundle exec rake mi:create_indexes` with Mongoid)
+- seed your database with some data: `$ bundle exec rake db:seed` (in CI or containers without a terminal, set `ADMIN_EMAIL` and `ADMIN_PASSWORD`)
 
 Your admin section is now "setup": you can start padrino `padrino s` and
 point your web browser to <http://localhost:3000/admin> and log in with your
