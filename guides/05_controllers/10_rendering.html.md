@@ -36,3 +36,10 @@ first try to look for "admin/show.ru.js.*" if nothing matches that criteria, it
 will try "admin/show.ru.*" then "admin/show.js.*". As a last resort, if he finds
 nothing matching your criteria, it will return "admin/show.erb" (or
 admin/show.haml)
+
+## Template Engines
+
+- **ERB:** Padrino renders ERB templates with `erubi` when it is bundled, and
+  otherwise with Ruby's built-in `ERB`. Erubis integration (`erubis`,
+  `Padrino::Rendering::ErubisTemplate`, `Padrino::Rendering::SafeEruby`) has
+  been removed; replace `gem 'erubis'` with `gem 'erubi'`.
