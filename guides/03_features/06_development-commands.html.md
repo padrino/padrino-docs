@@ -214,6 +214,11 @@ In this way you can customize project tasks.
 Using these commands can simplify common tasks making development that much
 smoother.
 
+Set the environment with `RACK_ENV` (not the deprecated `PADRINO_ENV` variable
+or constant) and migration versions with `MIGRATION_VERSION` (not `VERSION`).
+`Padrino.set_encoding`, the default `images_path` setting, and `AS_VERSION` are
+also deprecated and will be removed in Padrino 1.0.
+
 --------------------------------------------------------------------------------
 
 ## Special Folders
