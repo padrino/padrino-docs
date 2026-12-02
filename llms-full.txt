@@ -5244,8 +5244,9 @@ end
 ```
 
 Static files remain protected without `Rack::Protection::PathTraversal`:
-Sinatra serves static files only from inside `public_folder` and refuses paths
-that escape it (such as `/../secret.txt` or `/..%2Fsecret.txt`, which return
+Padrino serves static files only from inside `public_folder` (or the shared
+`public/` folder for an app mounted under a sub-path) and refuses paths that
+escape it (such as `/../secret.txt` or `/..%2Fsecret.txt`, which return
 `404`).
 
 Because route parameters can still contain `..` or `/` segments, any route that
