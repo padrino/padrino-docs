@@ -23,6 +23,7 @@ Each entry in a `params:` list can restrict or transform the value it accepts:
 Demo::App.controllers :posts do
   post :create, params: [
     :title,
+    { slug: String },
     { page: Integer },
     { tags: [] },
     { author: [:name, :email] },
@@ -36,6 +37,8 @@ end
 
 - **Plain key (`:title`):** keeps the value as sent (including arrays of strings
   or file uploads).
+- **`String` (`slug: String`):** keeps a value only when it is a String, and
+  drops hashes, arrays and keys sent without a value.
 - **`Integer` (`page: Integer`):** converts a String to an Integer (an empty
   string or a key sent without a value becomes `nil`), keeps an Integer, and
   drops hashes, arrays and floats.
@@ -50,8 +53,15 @@ end
     only Hash entries under digit keys and filtering each record by the list;
     non-digit keys are dropped.
   - Given an Array, keeps only Hash entries and filters each by the list.
-- **Empty nested list (`tags: []`):** keeps an Array's plain scalar values
-  (dropping nested hashes and arrays).
+- **Empty nested list (`tags: []`):** takes an Array and keeps only its plain
+  scalar values, dropping hashes and any non-Array value.
 
-Filtering mutates `params` in place, so references taken earlier (such as in a
-`before` filter) and routes reached via `pass` see the filtered nested values.
+Filtering mutates `params` in place—and empties any Hash or Array dropped for a
+named key—so references taken earlier (such as in a `before` filter) and routes
+reached via `pass` see the filtered or emptied values.
+
+A route's `params:` list runs after the route's other conditions (including
+`provides:`), whatever order the options are written in. Other conditions—and
+`after` filters or `error` handlers when another condition halts or raises—see
+the params as sent, and any key a condition writes into `params` must be named
+in the list to reach the route.
