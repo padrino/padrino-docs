@@ -19,9 +19,13 @@ with minimal configuration.
 
 By default, the component caches pages in a file store at `tmp/<app_name>/cache`
 within your project root, where `<app_name>` is the app's `app_name` setting:
-`tmp/my_project/app/cache` for `MyProject::App`. Entries in this store
-correspond directly to the request issued to your server. In other words,
-responses are cached based on request URL, with one cache entry per URL.
+`tmp/my_project/app/cache` for `MyProject::App`. Default page cache keys are
+namespaced as `"@<digest>#{env['PATH_INFO']}"` by app, mount point, HTTP verb
+(`GET` and its `HEAD` share a key), route identity and conditions, `host:` (for
+`host:` routes), negotiated format (for `provides:` routes), and an optional
+`set :cache_namespace, ENV['RELEASE']` setting. The query string, cookies,
+and session are not part of the default key—use `cache_key` when a page varies
+on them.
 
 This behavior is referred to as "page-level caching." If this strategy meets
 your needs, you can enable it very easily:
@@ -405,5 +409,19 @@ it will do so immediately if any tweets have been deleted.
 
 #### Page-level expiration
 
-Page-level expiration works exactly like the example above--by using `expire`
-in your controller. The key is typically `env['PATH_INFO']`.
+Expire cached pages from a controller with `expire`:
+
+- `expire('/foo')` clears matching cached routes for that path in the current
+  mount and host mapping (except `provides: :any`; prefer an explicit format
+  list on cached routes).
+- `expire(:show, id)` clears a named route (pass `expire(:index, {})` for a
+  no-argument named route; a single Symbol `expire(:index)` deletes only an
+  explicit `cache_key :index`).
+- `expire('app.example.com/foo')` clears routes with a `host:` option.
+
+Because default page keys are namespaced, direct `MyApp.cache.delete('/foo')`
+calls no longer remove default page entries; set an explicit `cache_key` (with
+all varying inputs) if you expire entries directly on the store. For rolling
+deploys with persistent stores (`File`, Redis, Memcached) that change cached
+routes, conditions, or filters, bump `set :cache_namespace, ENV['RELEASE']` so
+old and new processes do not share default keys.
