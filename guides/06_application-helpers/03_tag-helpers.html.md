@@ -72,3 +72,8 @@ noncharacters) are replaced with `_`, tag names not starting with an ASCII
 letter get a leading `_`, empty attribute names become `_` (`data: { '' => 1 }`
 writes `data-_="1"`), and invalid byte sequences are scrubbed (UTF-16/UTF-32
 attribute values should be encoded to UTF-8 first).
+
+`BigDecimal` values in tag attributes, content, form fields, and
+`number_with_delimiter` are formatted in shortest plain decimal form (`9.99`,
+`10` without `.0`); format explicitly (e.g. `number_with_precision`) where
+fixed decimal places are needed.
