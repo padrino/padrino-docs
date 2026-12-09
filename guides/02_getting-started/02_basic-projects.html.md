@@ -55,8 +55,13 @@ $ padrino g project your_project -d activerecord -a postgres # Uses ActiveRecord
 $ padrino g project your_project -d sequel       -a sqlite   # Uses Sequel and Sqlite3
 ```
 
-The adapters currently supported are `sqlite`, `mysql`, and `postgres` for use
-with `activerecord` or `sequel`.
+The adapters currently supported are `sqlite`, `mysql`, `mysql2`, `trilogy`,
+and `postgres` for use with `activerecord` or `sequel`.
+
+In Padrino 1.0, generated Gemfiles will require `activerecord >= 6.0` (`>= 7.1`
+with Trilogy), `activesupport >= 6.0`, and `mongoid >= 7.0` (Sequel stays
+unpinned); upgrade older Active Record or Mongoid versions before moving to
+1.0.
 
 --------------------------------------------------------------------------------
 
@@ -98,7 +103,7 @@ where your applications will be mounted, by editing your `config/apps.rb` file.
 Let's start by creating a new Padrino project using Active Record:
 
 ```shell
-$ padrino g project blog -d activerecord -e slim
+$ padrino g project blog -d activerecord -e erb
 ```
 
 Install all project dependencies:
@@ -115,10 +120,12 @@ multiple applications at the same time. Under this perspective, our **admin**
 section is nothing but a new Padrino **application**:
 
 ```shell
-$ padrino g admin -e slim
+$ padrino g admin -e erb
 ```
 
-Beside slim, you can also use `erb` or `haml`; give `padrino g project` the same `-e` option, so that engine's gem is in your Gemfile. You need to configure your database
+Generating admin views in `haml` or `slim` is deprecated (Padrino 1.0 admin
+templates will be ERB-only), though existing Haml and Slim admin views keep
+working at runtime while their renderer gem stays in the Gemfile. Give `padrino g project` the same `-e` option, so that engine's gem is in your Gemfile. You need to configure your database
 settings in `config/database.rb` and run your migrations to add tables
 and columns to your database:
 
@@ -139,15 +146,19 @@ You will see this in your terminal:
 
 ```shell
 Which email do you want use to log into admin? info@padrino.local
-Tell me the password to use: foobar
+Tell me the password to use: secretpassword
 
 =================================================================
 Account has been successfully created, now you can login with:
 =================================================================
    email: info@padrino.local
-   password: ******
+   password: **************
 =================================================================
 ```
+
+Passwords must be at least 8 characters and at most 72 bytes. In non-interactive
+environments (such as CI or a container), set `ADMIN_EMAIL` and
+`ADMIN_PASSWORD` when running `bundle exec rake db:seed`.
 
 You are now ready to start your webserver:
 

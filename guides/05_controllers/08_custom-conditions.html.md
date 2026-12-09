@@ -52,5 +52,24 @@ Demo::App.controllers :projects, conditions: { protect: true } do
 end
 ```
 
+A nested `controller` block inherits the outer block's `conditions:` (merged,
+with the inner block's keys winning), just as it inherits the outer block's
+filters:
+
+```ruby
+Demo::App.controllers :admin, conditions: { protect: true } do
+  controllers :reports do
+    # Inherits protect: true from :admin.
+    get(:index) { 'protected reports' }
+    # Turns it off for this route (when the condition skips false).
+    get(:public_summary, protect: false) { 'public summary' }
+  end
+end
+```
+
+To exclude an entire nested block from an outer condition, pass `protect: false`
+in the inner block's `conditions:` (for conditions that skip `false`), or move
+the block outside the outer controller.
+
 This gives the developer considerable power to construct arbitrarily complex
 route conditions and apply them to any route within their application.

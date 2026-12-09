@@ -20,6 +20,10 @@ SimpleApp.controllers do
 end
 ```
 
+Call `logger` without a receiver inside apps, models, and other classes; from
+outside, call `Padrino.logger` rather than `MyApp.logger` or `settings.logger`
+(`Kernel#logger` becomes private in Padrino 1.0).
+
 The logger supports the levels `fatal`, `error`, `warn`, `info`, `debug` and
 `devel`, through `logger.info`, `logger.warn`, et al.
 
@@ -91,6 +95,14 @@ end
 Files are only tracked for reloading in development. To reload in another
 environment, also set `Padrino::Reloader.enabled = true` in `config/boot.rb`
 before `Padrino.load!`.
+
+On multi-threaded servers such as Puma, reloads wait for in-flight requests to
+finish (up to `Padrino::Reloader.max_wait` seconds, `3` by default; set to
+`nil` to wait indefinitely) while incoming requests wait for the reload to
+complete. Avoid making synchronous requests to the app's own server inside a
+`Padrino.after_load` hook, as they will deadlock while waiting for the reload
+gate. `Padrino.reload!` returns `true` when files were reloaded and `nil` when
+nothing changed.
 
 --------------------------------------------------------------------------------
 
@@ -201,6 +213,11 @@ In this way you can customize project tasks.
 
 Using these commands can simplify common tasks making development that much
 smoother.
+
+Set the environment with `RACK_ENV` (not the deprecated `PADRINO_ENV` variable
+or constant) and migration versions with `MIGRATION_VERSION` (not `VERSION`).
+`Padrino.set_encoding`, the default `images_path` setting, and `AS_VERSION` are
+also deprecated and will be removed in Padrino 1.0.
 
 --------------------------------------------------------------------------------
 

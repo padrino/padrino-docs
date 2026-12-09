@@ -51,6 +51,21 @@ $ RACK_ENV=production bundle exec falcon serve --bind http://0.0.0.0:3000
 For threads, workers and processes, see
 [Concurrency](/guides/advanced-usage/asynchronous-concurrency-with-padrino).
 
+## Health check
+
+New projects include a `GET /up` route (on the app mounted at `/`) that answers
+`200 OK` without setting a session cookie, suitable for load balancer and
+container health checks. It is omitted from `--lean` projects and apps created
+with `padrino g app`. Existing projects can add it to `app/app.rb` directly:
+
+```ruby
+get '/up' do
+  request.session_options[:skip] = true
+  content_type :text
+  'OK'
+end
+```
+
 ## Session secret
 
 Anyone with the session secret can forge session cookies, so production needs
@@ -62,7 +77,10 @@ its own. Projects generated with Padrino 0.18.0 or later read it from the
 set :session_secret, ENV.fetch('SESSION_SECRET') { '...' } # the generated value
 ```
 
-Set `SESSION_SECRET` on the server. If it is set but empty or shorter than 64
+Set `SESSION_SECRET` on the server. In Padrino 0.19, a production app whose
+session secret appears as a literal in `config/apps.rb` or the app file prints
+a warning at boot, and in Padrino 1.0 it will refuse to boot. If
+`SESSION_SECRET` is set but empty or shorter than 64
 bytes, every request fails. Older projects have only the random value in
 `config/apps.rb`, so don't use that committed value in production. Read it
 from the environment instead:

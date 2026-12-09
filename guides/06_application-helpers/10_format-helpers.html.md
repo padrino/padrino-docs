@@ -63,7 +63,8 @@ These helpers can be invoked from any route or view within your application.
   - `highlight('Lorem ipsum dolor sit amet', 'dolor')`
 - `escape_html` (alias `h` and `h!`)
   - (from RackUtils) Escape ampersands, brackets and quotes to their HTML/XML
-    entities.
+    entities. Prefer `escape_html` (or `h`) over the deprecated `sanitize_html`
+    helper, which will be removed in Padrino 1.0.
 - `strip_tags(html)`
   - Remove all html tags and return only a clean text.
 - `distance_of_time_in_words(from_time, to_time = 0)`

@@ -42,6 +42,13 @@ apps turn them on with
 sessions are off, Padrino prints a warning and every request, GETs included, is
 rejected with `403 Forbidden`.
 
+Conversely, an app that enables `sessions` without setting `protect_from_csrf`
+prints a deprecation warning once when its middleware is first built: in
+Padrino 1.0, CSRF protection will be on whenever sessions are enabled. Set
+`enable :protect_from_csrf` to turn it on now, or `disable :protect_from_csrf`
+(in the app or `Padrino.configure_apps`) to keep it off and silence the
+warning.
+
 To use another session store, pass it to the `sessions` setting so that Padrino
 adds it before the CSRF check:
 
@@ -240,7 +247,8 @@ excluding `Rack::Protection::PathTraversal`.
 encoded slash—such as `GET /files/a%2Fb` for `get '/files/:name'`—becomes
 `/files/a/b` and stops matching that route (returning `404`). With Padrino's
 default `except: :path_traversal`, the route matches and receives
-`params[:name] == 'a/b'`:
+`params[:name] == 'a/b'` (decoded once, matching Sinatra 4, so
+`GET /files/a%252Fb` receives `'a%2Fb'`):
 
 ```ruby
 class FilesApp < Padrino::Application
