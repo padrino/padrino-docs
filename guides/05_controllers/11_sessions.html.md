@@ -58,8 +58,7 @@ Projects generated with Padrino 0.18.0 or later already read `SESSION_SECRET`
 in `config/apps.rb`, with a fallback value generated with the project for when
 it isn't set. Don't rely on that committed value in production: in Padrino 0.19
 an app in production prints a warning at boot when its session secret appears in
-`config/apps.rb` or the app file, and in Padrino 1.0 it will refuse to boot
-unless `SESSION_SECRET` is set.
+`config/apps.rb` or the app file, and in Padrino 1.0 it will refuse to boot.
 
 ```ruby
 set :session_secret, ENV.fetch('SESSION_SECRET') { '...' } # the generated value
