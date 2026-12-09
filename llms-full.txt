@@ -1082,7 +1082,7 @@ You should see no errors, and the terminal should output:
 
 
 ```shell
-=> Padrino/0.18.6 has taken the stage development at http://127.0.0.1:3000
+=> Padrino/0.19.0 has taken the stage development at http://127.0.0.1:3000
 Puma starting in single mode...
 * Puma version: 8.0.2 ("Into the Arena")
 * Ruby version: ruby 3.3.6 (2024-11-05 revision 75015d4c1f) [x86_64-linux]
@@ -5414,8 +5414,7 @@ Projects generated with Padrino 0.18.0 or later already read `SESSION_SECRET`
 in `config/apps.rb`, with a fallback value generated with the project for when
 it isn't set. Don't rely on that committed value in production: in Padrino 0.19
 an app in production prints a warning at boot when its session secret appears in
-`config/apps.rb` or the app file, and in Padrino 1.0 it will refuse to boot
-unless `SESSION_SECRET` is set.
+`config/apps.rb` or the app file, and in Padrino 1.0 it will refuse to boot.
 
 ```ruby
 set :session_secret, ENV.fetch('SESSION_SECRET') { '...' } # the generated value

@@ -254,7 +254,7 @@ You should see no errors, and the terminal should output:
 
 
 ```shell
-=> Padrino/0.18.6 has taken the stage development at http://127.0.0.1:3000
+=> Padrino/0.19.0 has taken the stage development at http://127.0.0.1:3000
 Puma starting in single mode...
 * Puma version: 8.0.2 ("Into the Arena")
 * Ruby version: ruby 3.3.6 (2024-11-05 revision 75015d4c1f) [x86_64-linux]
