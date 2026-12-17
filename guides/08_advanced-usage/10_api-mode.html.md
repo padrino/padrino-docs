@@ -62,11 +62,9 @@ If an API project later needs views, mailers, or an admin panel:
 
 1. Change `:api: true` to `:api: false` in `.components`.
 2. Add the gems you need to the `Gemfile` and run `bundle install`:
-
     - `padrino-helpers` for views
     - `padrino-helpers` and `padrino-mailer` for mailers
     - `padrino-helpers`, `padrino-mailer`, and `padrino-admin` for the admin
-
 3. Register the extensions you added in each existing app (`register Padrino::Helpers`
    and, if bundled, `register Padrino::Mailer`). Apps generated afterwards
    register them automatically.
@@ -74,7 +72,8 @@ If an API project later needs views, mailers, or an admin panel:
 ## Minimal JSON API Walkthrough
 
 Start by configuring JSON error handlers in `app/app.rb` so unmatched paths and
-server errors return JSON instead of HTML:
+server errors return JSON instead of HTML (in development, Padrino shows the
+backtrace for a server error instead):
 
 ```ruby
 # app/app.rb
@@ -130,6 +129,7 @@ MyApi::App.controllers :notes, provides: :json do
       else
         params
       end
+    halt 400, { error: 'Invalid JSON' }.to_json unless payload.is_a?(Hash)
     title = payload['title'].to_s.strip
     halt 422, { error: 'title is required' }.to_json if title.empty?
 
@@ -209,7 +209,7 @@ MyApi::App.controllers :secrets, provides: :json do
   before do
     expected = ENV['API_TOKEN'].to_s
     auth = request.env['HTTP_AUTHORIZATION'].to_s
-    token = auth.start_with?('Bearer ') ? auth.delete_prefix('Bearer ') : ''
+    token = auth[/\ABearer (.+)\z/i, 1].to_s
 
     if expected.empty? || !Rack::Utils.secure_compare(token, expected)
       content_type :json
