@@ -8813,8 +8813,8 @@ Compared with a full Padrino project, `--api` produces a smaller stack:
 
 ## How Generators Behave in API Mode
 
-Once `.components` records `:api: true`, Padrino's generators enforce API mode
-automatically:
+Padrino's generators enforce API mode (later commands read `:api: true` from
+`.components`):
 
 - `padrino g app v2` generates an API sub-application (no `Padrino::Mailer` or
   `Padrino::Helpers` registration, and `protect_from_csrf` tied to `sessions?`).
