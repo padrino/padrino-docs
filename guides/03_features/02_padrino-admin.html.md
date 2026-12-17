@@ -210,7 +210,10 @@ end
 
 Any `Padrino::Application` can use Padrino Admin's role rules and helpers
 without loading the admin views, locales, or `padrino-helpers` by requiring
-`padrino-admin/auth` and registering `Padrino::Auth`:
+`padrino-admin/auth` and registering `Padrino::Auth`. See the
+[Authentication Without the Admin](/guides/features/authentication-without-the-admin "Authentication Without the Admin")
+guide for a complete walkthrough of session-based login, `current_account_from`,
+and subclass rule inheritance.
 
 ```ruby
 require 'padrino-admin/auth'
