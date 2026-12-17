@@ -45,7 +45,8 @@ Registering `Padrino::Auth` in a `Padrino::Application` sets up:
 By default, `Padrino::Auth` reads the logged-in account ID from
 `session[settings.session_id]` and calls `Account.find_by_id(id)`. Your account
 model must respond to `.find_by_id(id)`, and instances must respond to `#id`
-and `#role`.
+and `#role`. The sample model below uses bcrypt, so add `gem 'bcrypt'` to your
+`Gemfile`.
 
 ```ruby
 # models/account.rb
@@ -148,10 +149,15 @@ end
 ### Login, Logout, and Redirect Helpers
 
 - `set_current_account(account)` writes `account.id` into
-  `session[settings.session_id]`, requests a fresh session ID
-  (`request.session_options[:renew] = true`), and rotates `session[:csrf]` when
-  present. Pass `nil` to log out and delete the account key while keeping other
-  session data.
+  `session[settings.session_id]`. When that changes the signed-in account, it
+  also requests a fresh session ID (`request.session_options[:renew] = true`)
+  and rotates `session[:csrf]` when present. Pass `nil` to log out and delete
+  the account key while keeping other session data.
+- With `protect_from_csrf` on, the sign-in and sign-out forms must send the
+  CSRF token in an `authenticity_token` field. padrino-helpers' `form_tag` and
+  `csrf_token_field` add it; without padrino-helpers, render a hidden
+  `authenticity_token` field whose value is
+  `Rack::Protection::AuthenticityToken.token(session)`.
 - When `set :login_page, '/login'` is configured, denied requests redirect to
   `url(login_page)`. When `:login_page` is not set, denied requests halt with
   `401` for visitors and `403` for logged-in accounts lacking permission.
@@ -179,7 +185,9 @@ non-Symbol or mixing `:any` with other roles raises `Padrino::Auth::Error`):
 - Paths are checked without the app's mount point, after percent-decoding.
   String `allow` rules match on path boundaries (`'/posts'` allows `'/posts'`,
   `'/posts/1'`, and `'/posts.json'`, not `'/posts_admin'`). String `protect`
-  rules match by prefix. Regexp rules match from the start of the path; end
+  rules match by prefix, and so does the denial that a named role's `allow`
+  rule means for other roles: an editor's `allow '/posts'` also keeps an admin
+  out of `'/posts_admin'`. Regexp rules match from the start of the path; end
   them with `\z` to match the full path.
 - Access rules are checked on every route a request is tried on: if a route or
   controller `before` filter rewrites `request.path_info` and calls `pass`, the
