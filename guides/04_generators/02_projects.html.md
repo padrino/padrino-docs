@@ -177,6 +177,9 @@ convert an API project into a full project later, set `:api: false` in
 `.components` and add the needed gems (`padrino-helpers`, `padrino-mailer`,
 `padrino-admin`) and `register` calls.
 
+See the [API Mode](/guides/advanced-usage/api-mode "API Mode") guide for a full
+walkthrough, JSON responses, and bearer-token authentication.
+
 ## Vite
 
 `-s vite` sets up [Vite](https://vite.dev) through
