@@ -23,7 +23,7 @@ Add `omniauth` and a provider gem (such as `omniauth-github`) to your `Gemfile`:
 
 ```ruby
 # Gemfile
-gem 'omniauth', '~> 2.1'
+gem 'omniauth', '~> 2.2'
 gem 'omniauth-github', '~> 2.0'
 ```
 
@@ -78,14 +78,9 @@ module Foo
     register Padrino::Helpers
     register Padrino::Auth
 
-    enable :sessions
-    enable :protect_from_csrf
-
-    # OmniAuth's :developer strategy renders its own form that POSTs to
-    # /auth/developer/callback without Padrino's authenticity_token field.
-    if Padrino.env == :development
-      set :protect_from_csrf, except: %r{\A/auth/developer/callback\z}
-    end
+    # As generated: sessions, and CSRF protection with them outside the test environment.
+    set :protect_from_csrf, proc { sessions? && Padrino.env != :test }
+    set :sessions, same_site: :lax, secure: Padrino.env == :production
 
     use OmniAuth::Builder do
       provider :developer if Padrino.env == :development
@@ -108,18 +103,22 @@ end
 
 Notes on middleware placement and host configuration:
 
-- **Allowed hosts:** OmniAuth 2.4+ warns when building callback URLs from the
+- **Allowed hosts:** OmniAuth 2.2+ warns when building callback URLs from the
   request's `Host` header unless `OmniAuth.config.allowed_hosts` (or
   `OmniAuth.config.full_host = 'https://example.com'` in production) is set.
-- **Sessions before OmniAuth:** Placing `use OmniAuth::Builder` inside the app
-  after `enable :sessions` ensures `env['rack.session']` is available for CSRF
-  and OAuth `state` verification. In a multi-app project where you mount
+  `allowed_hosts` also limits sign-in to the hosts it lists: a request for any
+  other host fails with `invalid_host`, so list your production host there or
+  set `full_host`.
+- **Sessions before OmniAuth:** inside the app, Padrino puts its session and
+  CSRF middleware before anything added with `use`, so `env['rack.session']` is
+  available for OmniAuth's CSRF and OAuth `state` checks. In a multi-app project where you mount
   `Padrino.use OmniAuth::Builder` in `config/boot.rb`, make sure a Rack session
   middleware is mounted above it.
-- **OAuth2 callbacks:** Providers like GitHub redirect back with `GET
-  /auth/github/callback`, so they do not need any CSRF exemption. Only
-  strategies whose callback phase uses `POST` from an external or built-in form
-  (like `:developer` in development) need an `except:` entry.
+- **Callbacks:** GitHub redirects back with `GET /auth/github/callback`, and
+  the `:developer` strategy's form submits with `GET` to
+  `/auth/developer/callback`, so neither needs a CSRF exemption. A provider
+  that posts its callback from another site needs an `except:` entry for that
+  path in `protect_from_csrf`.
 
 ## 3. Add Login Buttons, Callback, and Logout Routes
 
@@ -133,7 +132,7 @@ Foo::App.controllers do
   get :index do
     <<~HTML
       #{button_to 'Sign in with GitHub', '/auth/github', method: :post}
-      #{button_to 'Sign in with Developer', '/auth/developer', method: :post}
+      #{button_to('Sign in with Developer', '/auth/developer', method: :post) if Padrino.env == :development}
     HTML
   end
 
@@ -149,18 +148,16 @@ Foo::App.controllers do
 
   get :auth_callback, map: '/auth/:provider/callback' do
     auth = request.env['omniauth.auth']
+    halt 404 unless auth
     account = Account.find_by(provider: auth['provider'], uid: auth['uid'].to_s) ||
               Account.create_with_omniauth(auth)
     set_current_account(account)
     redirect url(:profile)
   end
 
-  post :developer_callback, map: '/auth/developer/callback' do
-    auth = request.env['omniauth.auth']
-    account = Account.find_by(provider: auth['provider'], uid: auth['uid'].to_s) ||
-              Account.create_with_omniauth(auth)
-    set_current_account(account)
-    redirect url(:profile)
+  # OmniAuth sends a failed or cancelled sign-in here (outside development, where it raises).
+  get :auth_failure, map: '/auth/failure' do
+    redirect url(:index)
   end
 end
 ```
