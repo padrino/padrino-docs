@@ -8702,8 +8702,9 @@ above), so routes defined before it stop answering, and a route defined before
 
 This guide shows how to combine Padrino's access control (`Padrino::Auth` or
 `Padrino::Admin::AccessControl`, described in the
-[Padrino Admin](/guides/features/padrino-admin "Padrino Admin") guide)
-with [OmniAuth 2](https://github.com/omniauth/omniauth) Rack middleware.
+[Padrino Admin](/guides/features/padrino-admin "Padrino Admin") guide; see
+[Authentication Without the Admin](/guides/features/authentication-without-the-admin "Authentication Without the Admin")
+for using it on its own) with [OmniAuth 2](https://github.com/omniauth/omniauth) Rack middleware.
 
 ## 1. Create the Project and Account Model
 
@@ -8759,8 +8760,7 @@ and depends on ActionPack). Padrino's built-in `protect_from_csrf` uses the
 same `session[:csrf]` token and `authenticity_token` form field that OmniAuth 2
 expects, and `form_tag` / `button_to` include that token automatically.
 
-Configure `OmniAuth::Builder`, sessions, CSRF protection, and access rules in
-`app/app.rb`:
+Configure `OmniAuth::Builder`, sessions and access rules in `app/app.rb`:
 
 ```ruby
 # app/app.rb
@@ -8773,8 +8773,8 @@ module Foo
     register Padrino::Helpers
     register Padrino::Auth
 
-    # As generated: sessions, and CSRF protection with them outside the test environment.
-    set :protect_from_csrf, proc { sessions? && Padrino.env != :test }
+    # As generated. CSRF protection is already on outside the test environment
+    # (config/apps.rb sets protect_from_csrf).
     set :sessions, same_site: :lax, secure: Padrino.env == :production
 
     use OmniAuth::Builder do
