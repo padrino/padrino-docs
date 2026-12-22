@@ -436,13 +436,18 @@ manage posts using Padrino Admin, run this command.
 
 ```shell
 $ padrino g admin_page post
+      create  admin/views/posts
       create  admin/controllers/posts.rb
-      create  admin/views/posts/_form.haml
-      create  admin/views/posts/edit.haml
-      create  admin/views/posts/index.haml
-      create  admin/views/posts/new.haml
+      create  admin/views/posts/_form.erb
+      create  admin/views/posts/edit.erb
+      create  admin/views/posts/index.erb
+      create  admin/views/posts/new.erb
+      create  admin/views/posts/show.erb
       insert  admin/app.rb
 ```
+
+Notice that admin views are generated as `.erb` templates even though the blog
+app itself uses Haml.
 
 
 Let's make sure the server is running (`padrino s`) and give this admin
@@ -473,24 +478,28 @@ $ padrino rake routes
 
 Application: BlogTutorial::Admin
     URL                           REQUEST  PATH
-    (:sessions, :new)               GET    /admin/sessions/new
-    (:sessions, :create)           POST    /admin/sessions/create
-    (:sessions, :destroy)         DELETE   /admin/sessions/destroy
-    (:base, :index)                 GET    /admin/
     (:accounts, :index)             GET    /admin/accounts
     (:accounts, :new)               GET    /admin/accounts/new
     (:accounts, :create)           POST    /admin/accounts/create
+    (:accounts, :show)              GET    /admin/accounts/show/:id
     (:accounts, :edit)              GET    /admin/accounts/edit/:id
     (:accounts, :update)            PUT    /admin/accounts/update/:id
     (:accounts, :destroy)         DELETE   /admin/accounts/destroy/:id
     (:accounts, :destroy_many)    DELETE   /admin/accounts/destroy_many
+    (:base, :index)                 GET    /admin/
     (:posts, :index)                GET    /admin/posts
     (:posts, :new)                  GET    /admin/posts/new
     (:posts, :create)              POST    /admin/posts/create
+    (:posts, :show)                 GET    /admin/posts/show/:id
     (:posts, :edit)                 GET    /admin/posts/edit/:id
     (:posts, :update)               PUT    /admin/posts/update/:id
     (:posts, :destroy)            DELETE   /admin/posts/destroy/:id
     (:posts, :destroy_many)       DELETE   /admin/posts/destroy_many
+    (:profile, :edit)               GET    /admin/profile
+    (:profile, :update)             PUT    /admin/profile
+    (:sessions, :new)               GET    /admin/sessions/new
+    (:sessions, :create)           POST    /admin/sessions/create
+    (:sessions, :destroy)         DELETE   /admin/sessions/destroy
 
 Application: BlogTutorial::App
     URL                 REQUEST  PATH

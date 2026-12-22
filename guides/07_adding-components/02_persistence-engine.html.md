@@ -291,10 +291,16 @@ other methods have a default branch that suits ActiveRecord-like libraries.
 Check each one and add a branch where the default is wrong for `myorm`:
 
 - `save`, `destroy`;
+- `list_scope` (returns the base scope/dataset passed to `admin_list`),
+  `v2_column_fields`, `v2_show_columns`;
 - `find_by_ids`, `multiple_destroy` (bulk delete on the index page);
 - `has_error` (form field errors).
 
-`all` and `build` are the same for every ORM.
+`all` and `build` are the same for every ORM. If your ORM uses a query API
+different from Active Record, Sequel, or Mongoid, also add adapter branches to
+`Padrino::Admin::Helpers::ListHelpers` (list paging, sorting, and search) and
+`Padrino::Admin::Helpers::FieldHelpers` (bounded `belongs_to` selects and
+association labels).
 
 Next, add the `Account` model template that `padrino g admin` writes to
 `models/account.rb`:
@@ -341,13 +347,9 @@ end
 
 Finally, add the ORM to the `Orm Agnostic` line of the
 [padrino-admin README](https://github.com/padrino/padrino-framework/blob/master/padrino-admin/README.rdoc),
-and to the adapter list in the dashboard's `base/index` templates (one per
-renderer, under `padrino-admin/lib/padrino-admin/generators/templates`).
-
-On master, `orm.rb` also has a `MODEL_BASES` table, which maps each ORM to its
-model base class (`sequel: 'Sequel::Model'`). `padrino g admin_page` uses it to
-check that a model belongs to the project's ORM. Add an entry for `myorm` there
-too.
+and add an entry for `myorm` to `MODEL_BASES` in `orm.rb` (which maps each ORM
+to its model base class, such as `sequel: 'Sequel::Model'`, so
+`padrino g admin_page` can verify a model belongs to the project's ORM).
 
 ## Contribute to Padrino
 

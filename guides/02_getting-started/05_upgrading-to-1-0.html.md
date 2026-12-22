@@ -356,11 +356,86 @@ Padrino.logger.info('saved')
   move those calls to Padrino's `mailer`, `deliver`, or `email` helpers (or use
   the `mail` gem's own `text_part { ... }` / `html_part { ... }` blocks).
 
-- **If you run `padrino g admin` or `padrino g admin_page`:** new admin
-  templates are ERB-only (`-e erb`). Existing Haml and Slim admin views continue
-  to work at runtime as long as `haml` or `slim` remains in your `Gemfile`.
+- **If your app has an admin panel:** existing 0.18 and 0.19 admins keep
+  working as they are (including Haml and Slim views while their renderer gem
+  stays in your `Gemfile`). New admins generated with `padrino g admin` use
+  ERB templates and Bootstrap 5.3; see
+  [Upgrading an Existing Admin](#upgrading-an-existing-admin) below when you
+  want to migrate an existing admin.
 
 - **If your app calls `MyApp.reload!` outside development:** apps outside
   development now load without reloader tracking and ignore `MyApp.reload!` with
   a warning unless you set `set :reload, true` on the app or
   `Padrino::Reloader.enabled = true` before `Padrino.load!`.
+
+--------------------------------------------------------------------------------
+
+## Upgrading an Existing Admin
+
+Existing 0.18 and 0.19 admins continue to work unchanged after upgrading to
+Padrino 1.0 — including Haml and Slim views, as long as the renderer gem stays
+in your `Gemfile`. You do not have to regenerate your admin right away.
+
+When you want the 1.0 Bootstrap 5.3 admin (dashboard cards, list paging,
+sorting, and search, show pages, typed form fields, and `/admin/profile`), pick
+one of the two paths below on a git branch.
+
+### Option 1: Upgrade in place
+
+Use this path when your admin has few customizations.
+
+1. Create a branch and remove the old admin directory and assets:
+
+    ```shell
+    $ git checkout -b admin-1-0
+    $ git rm -r admin public/admin
+    ```
+
+2. Regenerate the admin and each model's admin page:
+
+    ```shell
+    $ padrino g admin
+    $ padrino g admin_page post   # repeat for each model
+    ```
+
+    `padrino g admin` reuses your existing `models/account.rb`, `db/seeds.rb`,
+    migrations, and `config/apps.rb` mount. If you edited `models/account.rb`
+    or `db/seeds.rb`, answer `n` if prompted to overwrite them. New admin views
+    are generated as ERB even if the rest of your project uses Haml or Slim.
+
+3. Check `git diff HEAD -- admin` and port any custom roles, filters, or
+   controller logic into the new files, then start the app and test `/admin`.
+
+### Option 2: Upgrade side by side
+
+Use this path when your admin has heavy customizations and you want to keep
+`/admin` running while you port them.
+
+1. Create a branch and generate the 1.0 admin under a temporary name:
+
+    ```shell
+    $ git checkout -b admin-1-0
+    $ padrino g admin -a AdminV2
+    $ padrino g admin_page post -a AdminV2   # repeat for each model
+    ```
+
+2. Start the app and compare `/admin` and `/admin_v2` side by side while
+   porting your custom roles, views, and controller changes.
+
+3. When you are ready to switch `/admin` to the new version, replace the old
+   directories:
+
+    ```shell
+    $ git rm -r admin public/admin
+    $ mv admin_v2 admin
+    $ mv public/admin_v2 public/admin
+    ```
+
+4. Rename `AdminV2` to `Admin` in `admin/app.rb` and `admin/controllers/*.rb`,
+   and remove the `AdminV2` mount line from `config/apps.rb`.
+
+5. In `.components`, rename `admin_v2: 2` under `:admin_ui:` to `admin: 2`
+   (and remove `:admin_renderer:` if present) so future `padrino g admin_page`
+   commands generate 1.0 ERB views.
+
+6. Start the app and verify `/admin`.

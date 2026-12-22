@@ -56,24 +56,28 @@ which will return all the named routes for your project:
 ```shell
 Application: SampleBlogUpdated::Admin
     URL                           REQUEST  PATH
-    (:sessions, :new)               GET    /admin/sessions/new
-    (:sessions, :create)           POST    /admin/sessions/create
-    (:sessions, :destroy)         DELETE   /admin/sessions/destroy
-    (:base, :index)                 GET    /admin/
     (:accounts, :index)             GET    /admin/accounts
     (:accounts, :new)               GET    /admin/accounts/new
     (:accounts, :create)           POST    /admin/accounts/create
+    (:accounts, :show)              GET    /admin/accounts/show/:id
     (:accounts, :edit)              GET    /admin/accounts/edit/:id
     (:accounts, :update)            PUT    /admin/accounts/update/:id
     (:accounts, :destroy)         DELETE   /admin/accounts/destroy/:id
     (:accounts, :destroy_many)    DELETE   /admin/accounts/destroy_many
+    (:base, :index)                 GET    /admin/
     (:posts, :index)                GET    /admin/posts
     (:posts, :new)                  GET    /admin/posts/new
     (:posts, :create)              POST    /admin/posts/create
+    (:posts, :show)                 GET    /admin/posts/show/:id
     (:posts, :edit)                 GET    /admin/posts/edit/:id
     (:posts, :update)               PUT    /admin/posts/update/:id
     (:posts, :destroy)            DELETE   /admin/posts/destroy/:id
     (:posts, :destroy_many)       DELETE   /admin/posts/destroy_many
+    (:profile, :edit)               GET    /admin/profile
+    (:profile, :update)             PUT    /admin/profile
+    (:sessions, :new)               GET    /admin/sessions/new
+    (:sessions, :create)           POST    /admin/sessions/create
+    (:sessions, :destroy)         DELETE   /admin/sessions/destroy
 
 Application: SampleBlogUpdated::App
     URL                 REQUEST  PATH

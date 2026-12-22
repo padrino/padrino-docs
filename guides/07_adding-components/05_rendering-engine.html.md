@@ -43,9 +43,9 @@ renderer:: erb (default), haml
 
 
 When adding a new rendering engine, you do not need to add admin templates for
-it: generating Padrino Admin views in Haml or Slim is deprecated, and in
-Padrino 1.0 admin templates will be ERB-only. Existing Haml and Slim admin
-views keep working at runtime while their renderer gem stays in the Gemfile.
+it: new Padrino Admin views are ERB-only. Existing Haml and Slim admin views
+from earlier versions keep working at runtime while their renderer gem stays in
+the `Gemfile`.
 
 
 This completes the full integration of a rendering engine into Padrino. Once all of this has been finished in your github fork, send us a pull request and assuming you followed these instructions properly and the engine actually works when generated, we will include the component into the next Padrino version crediting you for the contribution!

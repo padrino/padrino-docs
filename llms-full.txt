@@ -695,14 +695,13 @@ multiple applications at the same time. Under this perspective, our **admin**
 section is nothing but a new Padrino **application**:
 
 ```shell
-$ padrino g admin -e erb
+$ padrino g admin
 ```
 
-Generating admin views in `haml` or `slim` is deprecated (Padrino 1.0 admin
-templates will be ERB-only), though existing Haml and Slim admin views keep
-working at runtime while their renderer gem stays in the Gemfile. Give `padrino g project` the same `-e` option, so that engine's gem is in your Gemfile. You need to configure your database
-settings in `config/database.rb` and run your migrations to add tables
-and columns to your database:
+New admin views always use ERB templates, even if the rest of your project uses
+Haml or Slim. You need to configure your database settings in
+`config/database.rb` and run your migrations to add tables and columns to your
+database:
 
 ```shell
 $ bundle install
@@ -1263,13 +1262,18 @@ manage posts using Padrino Admin, run this command.
 
 ```shell
 $ padrino g admin_page post
+      create  admin/views/posts
       create  admin/controllers/posts.rb
-      create  admin/views/posts/_form.haml
-      create  admin/views/posts/edit.haml
-      create  admin/views/posts/index.haml
-      create  admin/views/posts/new.haml
+      create  admin/views/posts/_form.erb
+      create  admin/views/posts/edit.erb
+      create  admin/views/posts/index.erb
+      create  admin/views/posts/new.erb
+      create  admin/views/posts/show.erb
       insert  admin/app.rb
 ```
+
+Notice that admin views are generated as `.erb` templates even though the blog
+app itself uses Haml.
 
 
 Let's make sure the server is running (`padrino s`) and give this admin
@@ -1300,24 +1304,28 @@ $ padrino rake routes
 
 Application: BlogTutorial::Admin
     URL                           REQUEST  PATH
-    (:sessions, :new)               GET    /admin/sessions/new
-    (:sessions, :create)           POST    /admin/sessions/create
-    (:sessions, :destroy)         DELETE   /admin/sessions/destroy
-    (:base, :index)                 GET    /admin/
     (:accounts, :index)             GET    /admin/accounts
     (:accounts, :new)               GET    /admin/accounts/new
     (:accounts, :create)           POST    /admin/accounts/create
+    (:accounts, :show)              GET    /admin/accounts/show/:id
     (:accounts, :edit)              GET    /admin/accounts/edit/:id
     (:accounts, :update)            PUT    /admin/accounts/update/:id
     (:accounts, :destroy)         DELETE   /admin/accounts/destroy/:id
     (:accounts, :destroy_many)    DELETE   /admin/accounts/destroy_many
+    (:base, :index)                 GET    /admin/
     (:posts, :index)                GET    /admin/posts
     (:posts, :new)                  GET    /admin/posts/new
     (:posts, :create)              POST    /admin/posts/create
+    (:posts, :show)                 GET    /admin/posts/show/:id
     (:posts, :edit)                 GET    /admin/posts/edit/:id
     (:posts, :update)               PUT    /admin/posts/update/:id
     (:posts, :destroy)            DELETE   /admin/posts/destroy/:id
     (:posts, :destroy_many)       DELETE   /admin/posts/destroy_many
+    (:profile, :edit)               GET    /admin/profile
+    (:profile, :update)             PUT    /admin/profile
+    (:sessions, :new)               GET    /admin/sessions/new
+    (:sessions, :create)           POST    /admin/sessions/create
+    (:sessions, :destroy)         DELETE   /admin/sessions/destroy
 
 Application: BlogTutorial::App
     URL                 REQUEST  PATH
@@ -1982,14 +1990,89 @@ Padrino.logger.info('saved')
   move those calls to Padrino's `mailer`, `deliver`, or `email` helpers (or use
   the `mail` gem's own `text_part { ... }` / `html_part { ... }` blocks).
 
-- **If you run `padrino g admin` or `padrino g admin_page`:** new admin
-  templates are ERB-only (`-e erb`). Existing Haml and Slim admin views continue
-  to work at runtime as long as `haml` or `slim` remains in your `Gemfile`.
+- **If your app has an admin panel:** existing 0.18 and 0.19 admins keep
+  working as they are (including Haml and Slim views while their renderer gem
+  stays in your `Gemfile`). New admins generated with `padrino g admin` use
+  ERB templates and Bootstrap 5.3; see
+  [Upgrading an Existing Admin](#upgrading-an-existing-admin) below when you
+  want to migrate an existing admin.
 
 - **If your app calls `MyApp.reload!` outside development:** apps outside
   development now load without reloader tracking and ignore `MyApp.reload!` with
   a warning unless you set `set :reload, true` on the app or
   `Padrino::Reloader.enabled = true` before `Padrino.load!`.
+
+--------------------------------------------------------------------------------
+
+## Upgrading an Existing Admin
+
+Existing 0.18 and 0.19 admins continue to work unchanged after upgrading to
+Padrino 1.0 — including Haml and Slim views, as long as the renderer gem stays
+in your `Gemfile`. You do not have to regenerate your admin right away.
+
+When you want the 1.0 Bootstrap 5.3 admin (dashboard cards, list paging,
+sorting, and search, show pages, typed form fields, and `/admin/profile`), pick
+one of the two paths below on a git branch.
+
+### Option 1: Upgrade in place
+
+Use this path when your admin has few customizations.
+
+1. Create a branch and remove the old admin directory and assets:
+
+    ```shell
+    $ git checkout -b admin-1-0
+    $ git rm -r admin public/admin
+    ```
+
+2. Regenerate the admin and each model's admin page:
+
+    ```shell
+    $ padrino g admin
+    $ padrino g admin_page post   # repeat for each model
+    ```
+
+    `padrino g admin` reuses your existing `models/account.rb`, `db/seeds.rb`,
+    migrations, and `config/apps.rb` mount. If you edited `models/account.rb`
+    or `db/seeds.rb`, answer `n` if prompted to overwrite them. New admin views
+    are generated as ERB even if the rest of your project uses Haml or Slim.
+
+3. Check `git diff HEAD -- admin` and port any custom roles, filters, or
+   controller logic into the new files, then start the app and test `/admin`.
+
+### Option 2: Upgrade side by side
+
+Use this path when your admin has heavy customizations and you want to keep
+`/admin` running while you port them.
+
+1. Create a branch and generate the 1.0 admin under a temporary name:
+
+    ```shell
+    $ git checkout -b admin-1-0
+    $ padrino g admin -a AdminV2
+    $ padrino g admin_page post -a AdminV2   # repeat for each model
+    ```
+
+2. Start the app and compare `/admin` and `/admin_v2` side by side while
+   porting your custom roles, views, and controller changes.
+
+3. When you are ready to switch `/admin` to the new version, replace the old
+   directories:
+
+    ```shell
+    $ git rm -r admin public/admin
+    $ mv admin_v2 admin
+    $ mv public/admin_v2 public/admin
+    ```
+
+4. Rename `AdminV2` to `Admin` in `admin/app.rb` and `admin/controllers/*.rb`,
+   and remove the `AdminV2` mount line from `config/apps.rb`.
+
+5. In `.components`, rename `admin_v2: 2` under `:admin_ui:` to `admin: 2`
+   (and remove `:admin_renderer:` if present) so future `padrino g admin_page`
+   commands generate 1.0 ERB views.
+
+6. Start the app and verify `/admin`.
 
 ---
 
@@ -2019,13 +2102,13 @@ This is a guide intended to show you more features of Padrino.
 Padrino comes shipped with a slick and beautiful Admin Interface, with the
 following features:
 
-Feature               | Description
---------------------- | ------------------------------------------------------------------------------
-**Orm Agnostic**      | Adapters for activerecord, sequel, mongoid
-**Authentication**    | User Authentication Support, User Authorization Management
-**Template Agnostic** | ERB templates (Haml and Slim admin generation deprecated; ERB-only in 1.0)
-**Scaffold**          | You can create a new "admin interface" by providing a single Model
-**MultiLanguage**     | 21 localizations: Brazilian Portuguese, Chinese (Simplified and Traditional), Czech, Danish, Dutch, English, French, German, Hungarian, Italian, Japanese, Latvian, Norwegian, Polish, Romanian, Russian, Spanish, Swedish, Turkish and Ukrainian
+Feature            | Description
+------------------ | ------------------------------------------------------------------------------
+**Orm Agnostic**   | Adapters for activerecord, sequel, mongoid
+**Authentication** | User Authentication Support, User Authorization Management
+**ERB Templates**  | Clean ERB views styled with Bootstrap 5.3 (no jQuery), even in Haml or Slim projects
+**Scaffold**       | Generate full CRUD pages (dashboard, list, show, form, bulk delete) for any model
+**MultiLanguage**  | 21 localizations: Brazilian Portuguese, Chinese (Simplified and Traditional), Czech, Danish, Dutch, English, French, German, Hungarian, Italian, Japanese, Latvian, Norwegian, Polish, Romanian, Russian, Spanish, Swedish, Turkish and Ukrainian
 
 --------------------------------------------------------------------------------
 
@@ -2041,30 +2124,37 @@ $ cd admin-test-sample && bundle install && bundle binstubs --all
 Create the admin application:
 
 ```shell
-$ padrino g admin -e erb
+$ padrino g admin
 ```
+
+New admin views are always generated as ERB templates, even if the rest of your
+project uses Haml or Slim. Existing Haml and Slim admin views from earlier
+versions keep working at runtime; see
+[Upgrading an Existing Admin](/guides/getting-started/upgrading-to-1-0#upgrading-an-existing-admin "Upgrading an Existing Admin")
+when you are ready to move an older admin to 1.0.
 
 Follow the instructions in your terminal and provide a valid email and
 password (8 characters minimum, 72 bytes maximum) for your newly created admin
 account:
 
 - install the gems it added to your `Gemfile`: `$ bundle install`
-- edit your config/database.rb
+- edit your `config/database.rb`
 - create the database: `$ bundle exec rake db:create`
 - migrate your database: `$ bundle exec rake db:migrate` (or `$ bundle exec rake mi:create_indexes` with Mongoid)
 - seed your database with some data: `$ bundle exec rake db:seed` (in CI or containers without a terminal, set `ADMIN_EMAIL` and `ADMIN_PASSWORD`)
 
-Your admin section is now "setup": you can start padrino `padrino s` and
-point your web browser to <http://localhost:3000/admin> and log in with your
-admin account credentials.
+Your admin section is now set up: start Padrino with `padrino s`, open
+<http://localhost:3000/admin>, and sign in with your admin account.
 
 
-<img src="https://farm2.staticflickr.com/1720/26277208545_496eb24ac8_z_d.jpg" alt="Screenshot of the Padrino Admin interface">
+<img src="/guides/admin-login.png" alt="Padrino Admin login page" width="640" height="639">
 
 
-If you need to create a "scaffold", (basic CRUD actions) create a
-_model_, migrate your database, generate your scaffolding folder structure and
-views and add those to your admin section by running the following commands:
+After signing in, the dashboard shows a card for each module your role can
+access, along with its record count and shortcuts to list or create records.
+
+To add admin pages for a model, create the model, run your migrations, and run
+`padrino g admin_page`:
 
 ```shell
 $ padrino g model post title:string body:text
@@ -2073,9 +2163,8 @@ $ padrino g admin_page post
 $ padrino s
 ```
 
-That's it! Browse to <http://localhost:3000/admin> and access your model by
-clicking on the newly created tab on your admin navbar: there you can create,
-edit, destroy and display your objects.
+Browse to <http://localhost:3000/admin> and open the new **Posts** item in the
+navbar to browse, inspect, create, edit, and delete records.
 
 Note that `padrino-admin` (and the `padrino` gem) no longer loads `padrino-gen`
 into your app at runtime. Code that called String inflection methods from
@@ -2085,6 +2174,83 @@ should call `Padrino::Inflections.pluralize(str)` (and the other
 code using `Padrino::Generators` outside the generators should `require 'padrino-gen'`.
 
 You can find the sample app on [github](https://github.com/padrino/admin-test-sample "github").
+
+--------------------------------------------------------------------------------
+
+## Lists, Show Pages, Forms, and Profile
+
+Every page generated by `padrino g admin_page` comes with paging, sorting,
+search, a read-only detail view, typed form controls, and confirmation dialogs.
+
+### List paging, sorting, and search
+
+The generated index action calls `admin_list` with your model's scope and the
+sortable and searchable columns:
+
+```ruby
+get :index do
+  @title = 'Posts'
+  @list = admin_list(Post.all, sort: %w[id title body created_at], search: %w[title body])
+  @posts = @list.records
+  render 'posts/index'
+end
+```
+
+- **Paging:** 25 records per page by default (pass `per_page:` to change it).
+  Row counts cap at `10,000+` on large tables.
+- **Sorting:** click any sortable column header to toggle ascending and
+  descending order (`?sort=title` / `?sort=-title`). Default order is
+  descending primary key unless the scope you pass already defines an order.
+- **Search:** searches across string and text columns (excluding `id`,
+  passwords, and salts) using `?q=...`.
+- **Preserving state:** `admin_list_params` carries the active `page`, `sort`,
+  and `q` query parameters through show, edit, update, and delete redirects so
+  you return to the same page and filter.
+
+### Show page
+
+Each generated controller defines `get :show, with: :id` and renders
+`views/<plural>/show.erb`. On the list page, the first text column (such as
+`title` or `name`, or `id` when a model has no text column) links to the show
+page.
+
+The show page displays every column in a definition list with exact timestamps
+(the list page displays relative `time_ago_in_words` timestamps), check/cross
+icons for booleans, humanized enum names, and labels for associated records.
+Password and salt columns (`crypted_password`, `password_digest`,
+`password_hash`, `salt`) are hidden automatically.
+
+### Form field types
+
+`padrino g admin_page` picks an input control for each column:
+
+- **Email columns** (`email`, `*_email`) use `email_field`.
+- **Enums** use a `<select>` with humanized labels for Active Record `enum`
+  columns (`admin_field_enum_options`), and a text input for Sequel enum
+  columns.
+- **Roles** on the admin model use a `<select>` populated from
+  `access_control.roles` (`admin_field_role_options`).
+- **Associations** (`belongs_to` / `many_to_one`) render a `<select>` via
+  `admin_field_association` when the related table has up to 200 rows; above
+  200 rows, they fall back to an ID input with a hint showing the current
+  linked record.
+- **Dates, times, numbers, booleans, and text** map to `date_field`,
+  `datetime_local_field`, `time_field`, `number_field` (with `step: 'any'` for
+  floats and decimals), `check_box`, `text_field`, and `text_area`.
+
+### Bulk delete and confirmation dialogs
+
+Checkboxes in the list table submit a single form to `DELETE /<plural>/destroy_many`.
+Both bulk delete and per-row delete buttons (including the delete button on the
+show page) open a native `<dialog>` confirmation modal driven by `data-confirm`
+and `data-confirm-title` attributes.
+
+### Profile and password
+
+Signed-in accounts can click their email in the navbar (or visit `/admin/profile`)
+to update their name, surname, email, or password (`GET /profile`, `PUT /profile`).
+Changing an email address or password requires entering the current password,
+and changing the password renews the session.
 
 --------------------------------------------------------------------------------
 
@@ -2133,7 +2299,7 @@ pick up the new `csrf_token` from the response or reload the page. With
 local path on this site (`request.fullpath`), ignoring absolute URLs or
 protocol-relative paths.
 
-<img src="https://farm2.staticflickr.com/1714/25674474983_26e311f126_z_d.jpg" alt="Screenshot for the e-commerce authentication example">
+<img src="/guides/admin-account-edit.png" alt="Padrino Admin edit account page" width="640" height="349">
 
 --------------------------------------------------------------------------------
 
@@ -2286,20 +2452,29 @@ end
 
 --------------------------------------------------------------------------------
 
-## Custom Admin Pages and Bootstrap
+## Customizing Generated Pages
 
-Admins generated with `padrino g admin` use Bootstrap 3.4.1 with jQuery 3.7.1.
-With this jQuery, a Bootstrap collapse, tab, modal or carousel link with a bare
-`href="#"` raises a JavaScript error and does nothing. Give it a `data-target`
-that names its element instead:
+Admins generated with `padrino g admin` use Bootstrap 5.3 with no jQuery
+(`public/admin/stylesheets/bootstrap.min.css` and
+`public/admin/javascripts/bootstrap.bundle.min.js`). The generated views live
+directly in your project under `admin/views/`, so you can edit them like any
+other ERB template and add custom CSS or JavaScript in
+`public/admin/stylesheets/application.css` and
+`public/admin/javascripts/application.js`.
+
+Bootstrap 5 interactive components use `data-bs-*` attributes:
 
 ```html
-<!-- doesn't work with jQuery 3 -->
-<a data-toggle="collapse" href="#">Filters</a>
-<!-- works -->
-<a data-toggle="collapse" href="#" data-target="#filters">Filters</a>
+<button class="btn btn-outline-secondary" type="button"
+        data-bs-toggle="collapse" data-bs-target="#filters">
+  Filters
+</button>
 <div id="filters" class="collapse">...</div>
 ```
+
+Light and dark themes follow Bootstrap 5.3's `data-bs-theme` attribute on
+`<html>`. To wire a delete or destructive action into the built-in confirmation
+dialog, add `data-confirm` (and optionally `data-confirm-title`) to its form.
 
 --------------------------------------------------------------------------------
 
@@ -3633,24 +3808,28 @@ which will return all the named routes for your project:
 ```shell
 Application: SampleBlogUpdated::Admin
     URL                           REQUEST  PATH
-    (:sessions, :new)               GET    /admin/sessions/new
-    (:sessions, :create)           POST    /admin/sessions/create
-    (:sessions, :destroy)         DELETE   /admin/sessions/destroy
-    (:base, :index)                 GET    /admin/
     (:accounts, :index)             GET    /admin/accounts
     (:accounts, :new)               GET    /admin/accounts/new
     (:accounts, :create)           POST    /admin/accounts/create
+    (:accounts, :show)              GET    /admin/accounts/show/:id
     (:accounts, :edit)              GET    /admin/accounts/edit/:id
     (:accounts, :update)            PUT    /admin/accounts/update/:id
     (:accounts, :destroy)         DELETE   /admin/accounts/destroy/:id
     (:accounts, :destroy_many)    DELETE   /admin/accounts/destroy_many
+    (:base, :index)                 GET    /admin/
     (:posts, :index)                GET    /admin/posts
     (:posts, :new)                  GET    /admin/posts/new
     (:posts, :create)              POST    /admin/posts/create
+    (:posts, :show)                 GET    /admin/posts/show/:id
     (:posts, :edit)                 GET    /admin/posts/edit/:id
     (:posts, :update)               PUT    /admin/posts/update/:id
     (:posts, :destroy)            DELETE   /admin/posts/destroy/:id
     (:posts, :destroy_many)       DELETE   /admin/posts/destroy_many
+    (:profile, :edit)               GET    /admin/profile
+    (:profile, :update)             PUT    /admin/profile
+    (:sessions, :new)               GET    /admin/sessions/new
+    (:sessions, :create)           POST    /admin/sessions/create
+    (:sessions, :destroy)         DELETE   /admin/sessions/destroy
 
 Application: SampleBlogUpdated::App
     URL                 REQUEST  PATH
@@ -5035,14 +5214,24 @@ admin\_name     | admin     | -a      | allows you to specify the admin app’s 
 admin\_model    | "Account" | -m      | specify the name of model for access controlling
 root            | .         | -r      | specify the root destination path
 skip\_migration | false     | -s      | skip migration generation
-renderer        |           | -e      | defaults to the main app's renderer; use `erb` (`haml` and `slim` generation is deprecated and will be removed in 1.0)
+renderer        | erb       | -e      | new admins always generate ERB views (`-e haml` and `-e slim` are not supported on new admins)
 destroy         | false     | -d      | removes all generated files
 
 ```shell
 $ padrino g admin
 ```
 
-This will generate the admin application and mount it at `/admin`. For more
+This generates the Bootstrap 5.3 admin application (with ERB views, even if the
+rest of your project uses Haml or Slim) and mounts it at `/admin`.
+
+To generate admin pages (controller, list, show, form, and bulk delete) for a
+model:
+
+```shell
+$ padrino g admin_page post
+```
+
+Pass `-a <name>` to target an admin generated with a custom name. For more
 information, check out the [Admin Guide](/guides/features/padrino-admin "Admin Guide").
 
 ---
@@ -7772,10 +7961,16 @@ other methods have a default branch that suits ActiveRecord-like libraries.
 Check each one and add a branch where the default is wrong for `myorm`:
 
 - `save`, `destroy`;
+- `list_scope` (returns the base scope/dataset passed to `admin_list`),
+  `v2_column_fields`, `v2_show_columns`;
 - `find_by_ids`, `multiple_destroy` (bulk delete on the index page);
 - `has_error` (form field errors).
 
-`all` and `build` are the same for every ORM.
+`all` and `build` are the same for every ORM. If your ORM uses a query API
+different from Active Record, Sequel, or Mongoid, also add adapter branches to
+`Padrino::Admin::Helpers::ListHelpers` (list paging, sorting, and search) and
+`Padrino::Admin::Helpers::FieldHelpers` (bounded `belongs_to` selects and
+association labels).
 
 Next, add the `Account` model template that `padrino g admin` writes to
 `models/account.rb`:
@@ -7822,13 +8017,9 @@ end
 
 Finally, add the ORM to the `Orm Agnostic` line of the
 [padrino-admin README](https://github.com/padrino/padrino-framework/blob/master/padrino-admin/README.rdoc),
-and to the adapter list in the dashboard's `base/index` templates (one per
-renderer, under `padrino-admin/lib/padrino-admin/generators/templates`).
-
-On master, `orm.rb` also has a `MODEL_BASES` table, which maps each ORM to its
-model base class (`sequel: 'Sequel::Model'`). `padrino g admin_page` uses it to
-check that a model belongs to the project's ORM. Add an entry for `myorm` there
-too.
+and add an entry for `myorm` to `MODEL_BASES` in `orm.rb` (which maps each ORM
+to its model base class, such as `sequel: 'Sequel::Model'`, so
+`padrino g admin_page` can verify a model belongs to the project's ORM).
 
 ## Contribute to Padrino
 
@@ -8223,9 +8414,9 @@ renderer:: erb (default), haml
 
 
 When adding a new rendering engine, you do not need to add admin templates for
-it: generating Padrino Admin views in Haml or Slim is deprecated, and in
-Padrino 1.0 admin templates will be ERB-only. Existing Haml and Slim admin
-views keep working at runtime while their renderer gem stays in the Gemfile.
+it: new Padrino Admin views are ERB-only. Existing Haml and Slim admin views
+from earlier versions keep working at runtime while their renderer gem stays in
+the `Gemfile`.
 
 
 This completes the full integration of a rendering engine into Padrino. Once all of this has been finished in your github fork, send us a pull request and assuming you followed these instructions properly and the engine actually works when generated, we will include the component into the next Padrino version crediting you for the contribution!

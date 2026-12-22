@@ -119,14 +119,13 @@ multiple applications at the same time. Under this perspective, our **admin**
 section is nothing but a new Padrino **application**:
 
 ```shell
-$ padrino g admin -e erb
+$ padrino g admin
 ```
 
-Generating admin views in `haml` or `slim` is deprecated (Padrino 1.0 admin
-templates will be ERB-only), though existing Haml and Slim admin views keep
-working at runtime while their renderer gem stays in the Gemfile. Give `padrino g project` the same `-e` option, so that engine's gem is in your Gemfile. You need to configure your database
-settings in `config/database.rb` and run your migrations to add tables
-and columns to your database:
+New admin views always use ERB templates, even if the rest of your project uses
+Haml or Slim. You need to configure your database settings in
+`config/database.rb` and run your migrations to add tables and columns to your
+database:
 
 ```shell
 $ bundle install
