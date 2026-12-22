@@ -332,9 +332,11 @@ Padrino.logger.info('saved')
 - **Haml 5 support removed:** upgrade to `haml >= 6` (or remove `haml` from your
   `Gemfile`). Loading `padrino-helpers` with Haml `< 6` in the bundle raises an
   error even if your app does not render Haml templates. Haml 6 no longer
-  HTML-escapes `#{...}` inside filters such as `:javascript`; see
-  [Template Rendering](/guides/controllers/rendering "Template Rendering") for
-  what to write instead.
+  HTML-escapes `#{...}` inside any filter (`:javascript`, `:plain`, `:markdown`
+  and so on), so a value a user can change would reach the page as raw HTML. Keep
+  such values out of filters: write normal Haml for text, and pass values to
+  JavaScript in a `data-` attribute. See
+  [Template Rendering](/guides/controllers/rendering "Template Rendering").
 
 - **Hamlit support removed:** replace the `hamlit` gem with `haml >= 6`, or
   remove it if your app does not use it. Loading `padrino-helpers` with
@@ -354,17 +356,37 @@ Padrino.logger.info('saved')
   (Padrino's form helpers include them automatically; `csrf_token` returns the
   value) or explicitly add `disable :protect_from_csrf` if you do not want it.
 
-- **If your app uses `padrino-cache` with a store other than `:File`,
-  `:LRUHash`, or `:Memory`** (such as `:Redis`, `:Memcached`, or `:Mongo`): add
-  `gem 'moneta'` to your `Gemfile`, as `moneta` becomes an optional dependency.
+- **If your app uses `padrino-cache`:** `moneta` becomes an optional dependency.
+  - With the `:File` store, delete `tmp/<app>/cache` (or call `cache.clear`) when
+    you deploy. Files written by earlier versions are no longer read.
+  - Add `gem 'moneta'` to your `Gemfile` if you use any other store (such as
+    `:Redis`, `:Memcached`, or `:Mongo`), a Moneta option such as `:serializer`,
+    or a Moneta method such as `with`, `values_at`, or `merge!`. For those options
+    and methods on a built-in store, also pass the store itself, for example
+    `set :cache, Moneta.new(:LRUHash, expires: true, threadsafe: true)`.
 
-- **If your app calls Padrino helper methods on a standalone `Mail::Message`:**
-  move those calls to Padrino's `mailer`, `deliver`, or `email` helpers (or use
-  the `mail` gem's own `text_part { ... }` / `html_part { ... }` blocks).
+- **If your app sends mail with `padrino-mailer`:** Padrino's additions moved from
+  `Mail::Message` to its own `Padrino::Mailer::Message`.
+  - Remove any `require 'padrino-mailer/ext'`; `require 'padrino-mailer'` is
+    enough.
+  - Replace `message.class == Mail::Message` with `message.is_a?(Mail::Message)`.
+  - Include your own mail helpers in both `Padrino::Mailer::Message` and
+    `Padrino::Mailer::Part`, which renders the parts of a multipart message.
+  - If you call Padrino helper methods on a standalone `Mail::Message`, use
+    Padrino's `mailer`, `deliver`, or `email` helpers instead (or the `mail` gem's
+    own `text_part { ... }` / `html_part { ... }` blocks).
+
+- **If a route sets a content type and then calls `pass`:** the next route no
+  longer inherits it, whether it came from `content_type`, `provides:`, or a
+  controller's `before` filter. Set `content_type` in the route that answers.
 
 - **If your app has an admin panel:** existing 0.18 and 0.19 admins keep
-  working as they are (including Haml and Slim views while their renderer gem
-  stays in your `Gemfile`). New admins generated with `padrino g admin` use
+  working (including Haml and Slim views while their renderer gem stays in your
+  `Gemfile`). With Active Record, "delete selected" in those admins says it
+  worked but deletes nothing, or fails when one record is selected. To fix it,
+  edit `destroy_many` in each `admin/controllers/*.rb`: replace
+  `Post.destroy posts` with `posts.map(&:destroy).all?`, and in `accounts.rb`
+  replace `Account.destroy accounts` with `accounts.map(&:destroy).all?`. New admins generated with `padrino g admin` use
   ERB templates and Bootstrap 5.3; see
   [Upgrading an Existing Admin](#upgrading-an-existing-admin) below when you
   want to migrate an existing admin.
@@ -378,13 +400,18 @@ Padrino.logger.info('saved')
 
 ## Upgrading an Existing Admin
 
-Existing 0.18 and 0.19 admins continue to work unchanged after upgrading to
-Padrino 1.0 — including Haml and Slim views, as long as the renderer gem stays
-in your `Gemfile`. You do not have to regenerate your admin right away.
+Existing 0.18 and 0.19 admins continue to work after upgrading to Padrino 1.0 —
+including Haml and Slim views, as long as the renderer gem stays in your
+`Gemfile`. You do not have to regenerate your admin right away.
 
 When you want the 1.0 Bootstrap 5.3 admin (dashboard cards, list paging,
 sorting, and search, show pages, typed form fields, and `/admin/profile`), pick
 one of the two paths below on a git branch.
+
+If your project has its own admin templates in `generators/templates/`, those
+apply only to the older admin. Put templates for a 1.0 admin in
+`generators/templates/v2/`, laid out like the gem's `templates/v2/`, and copy the
+`app/` and `assets/` folders whole.
 
 ### Option 1: Upgrade in place
 
@@ -408,6 +435,13 @@ Use this path when your admin has few customizations.
     migrations, and `config/apps.rb` mount. If you edited `models/account.rb`
     or `db/seeds.rb`, answer `n` if prompted to overwrite them. New admin views
     are generated as ERB even if the rest of your project uses Haml or Slim.
+
+    The first command may print `Problem loading config/boot.rb`, because
+    `config/apps.rb` still mounts the admin you just removed. It then creates the
+    new one and finishes normally. Skip the `db:seed` step it suggests: your
+    accounts are still in the database.
+
+    In `.components`, remove `:admin_renderer:` if it is there.
 
 3. Compare the new files with your old ones, and port any custom roles,
    filters, or controller logic:
