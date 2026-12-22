@@ -46,10 +46,14 @@ A `form_for` using these basic fields might look like:
   - `form_for(@user, '/register', id: 'register') { |f| ...field-elements...  }`
   - `form_for(:user, '/register', id: 'register') { |f| ...field-elements...  }`
 - `fields_for(object, settings = {}, &block)`
-  - Constructs fields for a given object for use in an existing form
-  - Defaults to StandardFormBuilder but you can easily create your own!
-  - `fields_for @user.assignment do |assignment| ... end`
-  - `fields_for :assignment do |assignment| ... end`
+  - Standalone view helper that constructs fields for a separate object or
+    symbol (`fields_for @user.assignment` or `fields_for :assignment`) inside
+    an existing form, producing top-level names like `assignment[name]`.
+  - For nested attributes bound to a parent `form_for` builder (`f`), call
+    `f.fields_for :association` with the association **symbol** instead of a
+    model instance — see
+    [Nested Object Form Support](/guides/application-helpers/nested-object-form-support "Nested Object Form Support").
+  - Defaults to `StandardFormBuilder` but you can easily create your own!
 
 When `form_for` or `fields_for` is given a symbol such as `:user`, it uses the
 `@user` instance variable if it is set, and `User.new` otherwise.

@@ -2741,6 +2741,71 @@ Padrino.mount('Foo').to('/foo').host('bar.example.org')
 This will configure each application to match to the given host pattern
 simplifying routing considerably.
 
+--------------------------------------------------------------------------------
+
+## Mounting an App from a Gem
+
+You can package a Padrino app as a Ruby gem and mount it inside another
+project. Generate the gem with `--gem` (`-g`):
+
+```shell
+$ padrino g project my_engine --gem
+```
+
+Compared to a normal project, `--gem` adds a gemspec (`my_engine.gemspec`),
+`require 'bundler/gem_tasks'` in `Rakefile`, `lib/my_engine/version.rb`, and
+`lib/my_engine.rb`, and omits `log/` and `tmp/`:
+
+```ruby
+# lib/my_engine.rb
+require 'padrino-core'
+
+module MyEngine
+  extend Padrino::Module
+  gem! 'my_engine'
+end
+```
+
+`gem! 'my_engine'` registers the gem's install path with Padrino so the mounter
+can locate `app/app.rb` inside the gem. In a host project, add the gem to the
+`Gemfile` and mount its app in `config/apps.rb`:
+
+```ruby
+# Gemfile
+gem 'my_engine'
+
+# config/apps.rb
+Padrino.mount('MyEngine::App').to('/my_engine')
+```
+
+### File layout and paths
+
+When a gemified app runs inside a host project:
+
+- `settings.root` (and `MyEngine.root`) points inside the installed gem
+  directory, where the gem's `app/`, views, and code live.
+- `Padrino.root` points to the **host project**, not the gem. Keep `config/`,
+  `log/`, and `tmp/` in the host project — installed gem directories are often
+  read-only and shared across projects.
+- Padrino automatically loads dependencies from `MyEngine.dependency_paths`
+  (`lib/**/*.rb`, `shared/lib/**/*.rb`, `models/**/*.rb`, and
+  `shared/models/**/*.rb` inside the gem). To add extra paths, override
+  `self.dependency_paths` on the module and add to `super`:
+
+```ruby
+module MyEngine
+  extend Padrino::Module
+  gem! 'my_engine'
+
+  def self.dependency_paths
+    super + ["#{root}/uploaders/*.rb"]
+  end
+end
+```
+
+During development, you can still run the gem project on its own with
+`bundle exec padrino start`.
+
 ---
 
 # Features: Development Commands
@@ -3002,6 +3067,45 @@ ActiveRecord/Sequel/Mongoid, etc ...) that are useful for web developers.
 
 If the extension is a gem put it in Gemfile, otherwise create a file under your
 lib directory.
+
+--------------------------------------------------------------------------------
+
+## Route Hooks
+
+When a route is defined, Padrino calls Sinatra's `invoke_hook` with
+`:route_added` and then `:padrino_route_added` on every module registered with
+`register`. Define the hook as a module method (`def self.padrino_route_added`)
+to inspect or wrap routes as they are declared:
+
+```ruby
+module RouteAudit
+  def self.recorded
+    @recorded ||= []
+  end
+
+  def self.padrino_route_added(route, verb, path, args, options, block)
+    recorded << [verb, path, route.name]
+  end
+end
+
+class MyApp < Padrino::Application
+  register RouteAudit
+
+  get :hello, map: '/hello' do
+    'hi'
+  end
+end
+
+RouteAudit.recorded # => [["GET", "/hello", :hello], ["HEAD", "/hello", :hello]]
+```
+
+- `padrino_route_added(route, verb, path, args, options, block)` runs after the
+  route has been added to the router and receives the `route` object (so an
+  extension can attach `before_filters`, `after_filters`, or `custom_conditions`,
+  which is how `padrino-cache` wires page caching).
+- `route_added(verb, path, block)` is the standard Sinatra hook and runs just
+  before the route is added to the router.
+- `get` definitions trigger the hook twice: once for `GET` and once for `HEAD`.
 
 --------------------------------------------------------------------------------
 
@@ -4023,7 +4127,7 @@ tiny             | false   | -i      | generate tiny project skeleton
 lean             | false   | -l      | generate a lean project without apps
 api              | false   | none    | generate a minimal project for APIs
 template         | nil     | -p      | generate the project from a template
-gem              | false   | -g      | generate the project as a gem
+gem              | false   | -g      | generate the project as a mountable gem (see [Mounting an App from a Gem](/guides/features/mounting-applications#mounting-an-app-from-a-gem))
 adapter          | sqlite  | -a      | specify orm db adapter (sqlite, mysql, mysql2, trilogy, postgres)
 migration\_format | number  | none    | format for migrations (number, timestamp)
 
@@ -6564,10 +6668,14 @@ A `form_for` using these basic fields might look like:
   - `form_for(@user, '/register', id: 'register') { |f| ...field-elements...  }`
   - `form_for(:user, '/register', id: 'register') { |f| ...field-elements...  }`
 - `fields_for(object, settings = {}, &block)`
-  - Constructs fields for a given object for use in an existing form
-  - Defaults to StandardFormBuilder but you can easily create your own!
-  - `fields_for @user.assignment do |assignment| ... end`
-  - `fields_for :assignment do |assignment| ... end`
+  - Standalone view helper that constructs fields for a separate object or
+    symbol (`fields_for @user.assignment` or `fields_for :assignment`) inside
+    an existing form, producing top-level names like `assignment[name]`.
+  - For nested attributes bound to a parent `form_for` builder (`f`), call
+    `f.fields_for :association` with the association **symbol** instead of a
+    model instance — see
+    [Nested Object Form Support](/guides/application-helpers/nested-object-form-support "Nested Object Form Support").
+  - Defaults to `StandardFormBuilder` but you can easily create your own!
 
 When `form_for` or `fields_for` is given a symbol such as `:user`, it uses the
 `@user` instance variable if it is set, and `User.new` otherwise.
@@ -6734,8 +6842,8 @@ Sinatra).
 
 # Nested Object Form Support
 
-Nested This allows forms to have arbitrarily complex nested forms that can
-build multiple related objects together. Let's take a simple example of a person
+Nested object forms allow a single form to build and update a parent record
+together with related child records. Let's take a simple example of a person
 with an address. Here are the related pseudo models:
 
 ```ruby
@@ -6769,10 +6877,24 @@ following view will allow nested form creation:
     = submit_tag 'Save'
 ```
 
-This will present a form that allows the person's name and color to be set along
-with their first address. Using this functionality, the controller does not need
-to change whatsoever as the nested data will be passed in and instantiated as
-part of the parent model.
+This produces nested field names such as `person[addresses_attributes][0][street]`
+so the controller can pass `params[:person]` straight through to the parent
+model.
+
+Pass the association name as a **symbol** (such as `f.fields_for :addresses`),
+not a model object — passing a model instance directly to `f.fields_for` raises
+a `TypeError`. To supply a specific record or collection, pass it as the second
+argument:
+
+```ruby
+f.fields_for :addresses                 # uses @person.addresses
+f.fields_for :addresses, address        # single record
+f.fields_for :addresses, @addresses     # explicit collection
+f.fields_for :addresses, address, index: i
+```
+
+Use the standalone view helper `fields_for(@address)` (without `f.`) only when
+you want unnested field names such as `address[street]`.
 
 ---
 

@@ -78,7 +78,7 @@ tiny             | false   | -i      | generate tiny project skeleton
 lean             | false   | -l      | generate a lean project without apps
 api              | false   | none    | generate a minimal project for APIs
 template         | nil     | -p      | generate the project from a template
-gem              | false   | -g      | generate the project as a gem
+gem              | false   | -g      | generate the project as a mountable gem (see [Mounting an App from a Gem](/guides/features/mounting-applications#mounting-an-app-from-a-gem))
 adapter          | sqlite  | -a      | specify orm db adapter (sqlite, mysql, mysql2, trilogy, postgres)
 migration\_format | number  | none    | format for migrations (number, timestamp)
 

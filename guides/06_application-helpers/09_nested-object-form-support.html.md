@@ -5,8 +5,8 @@ title: Nested Object Form Support
 
 # Nested Object Form Support
 
-Nested This allows forms to have arbitrarily complex nested forms that can
-build multiple related objects together. Let's take a simple example of a person
+Nested object forms allow a single form to build and update a parent record
+together with related child records. Let's take a simple example of a person
 with an address. Here are the related pseudo models:
 
 ```ruby
@@ -40,7 +40,21 @@ following view will allow nested form creation:
     = submit_tag 'Save'
 ```
 
-This will present a form that allows the person's name and color to be set along
-with their first address. Using this functionality, the controller does not need
-to change whatsoever as the nested data will be passed in and instantiated as
-part of the parent model.
+This produces nested field names such as `person[addresses_attributes][0][street]`
+so the controller can pass `params[:person]` straight through to the parent
+model.
+
+Pass the association name as a **symbol** (such as `f.fields_for :addresses`),
+not a model object — passing a model instance directly to `f.fields_for` raises
+a `TypeError`. To supply a specific record or collection, pass it as the second
+argument:
+
+```ruby
+f.fields_for :addresses                 # uses @person.addresses
+f.fields_for :addresses, address        # single record
+f.fields_for :addresses, @addresses     # explicit collection
+f.fields_for :addresses, address, index: i
+```
+
+Use the standalone view helper `fields_for(@address)` (without `f.`) only when
+you want unnested field names such as `address[street]`.
