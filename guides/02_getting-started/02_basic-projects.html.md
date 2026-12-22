@@ -58,10 +58,9 @@ $ padrino g project your_project -d sequel       -a sqlite   # Uses Sequel and S
 The adapters currently supported are `sqlite`, `mysql`, `mysql2`, `trilogy`,
 and `postgres` for use with `activerecord` or `sequel`.
 
-In Padrino 1.0, generated Gemfiles will require `activerecord >= 6.0` (`>= 7.1`
-with Trilogy), `activesupport >= 6.0`, and `mongoid >= 7.0` (Sequel stays
-unpinned); upgrade older Active Record or Mongoid versions before moving to
-1.0.
+Generated Gemfiles require `activerecord >= 6.0` (`>= 7.1` with Trilogy),
+`activesupport >= 6.0`, and `mongoid >= 7.0` (Sequel stays unpinned); upgrade
+older Active Record or Mongoid versions before moving to Padrino 1.0.
 
 --------------------------------------------------------------------------------
 
