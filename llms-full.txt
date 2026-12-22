@@ -5661,7 +5661,7 @@ admin/show.haml)
 
 ```haml
 %p= @name
-#profile{data: {name: @name}}
+#profile{'data-name' => @name}
 :javascript
   const name = document.getElementById('profile').dataset.name;
 ```
