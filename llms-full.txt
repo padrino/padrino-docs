@@ -2762,9 +2762,11 @@ SimpleApp.controllers do
 end
 ```
 
-Call `logger` without a receiver inside apps, models, and other classes; from
-outside, call `Padrino.logger` rather than `MyApp.logger` or `settings.logger`
-(`Kernel#logger` becomes private in Padrino 1.0).
+`Kernel#logger` is private: call `logger` without a receiver inside apps,
+models, and other classes, and call `Padrino.logger` instead of calling
+`.logger` on objects without their own `logger` method (such as Sequel models).
+Padrino application classes keep a public `logger` of their own, so
+`MyApp.logger` and `settings.logger` continue to work.
 
 The logger supports the levels `fatal`, `error`, `warn`, `info`, `debug` and
 `devel`, through `logger.info`, `logger.warn`, et al.
