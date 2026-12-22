@@ -331,8 +331,14 @@ Padrino.logger.info('saved')
 
 - **Haml 5 support removed:** upgrade to `haml >= 6` (or remove `haml` from your
   `Gemfile`). Loading `padrino-helpers` with Haml `< 6` in the bundle raises an
-  error even if your app does not render Haml templates.
-  *Placeholder: Haml 6 filter escaping changes will be documented here before 1.0.*
+  error even if your app does not render Haml templates. Haml 6 no longer
+  HTML-escapes `#{...}` inside filters such as `:javascript`; see
+  [Template Rendering](/guides/controllers/rendering "Template Rendering") for
+  what to write instead.
+
+- **Hamlit support removed:** replace the `hamlit` gem with `haml >= 6`, or
+  remove it if your app does not use it. Loading `padrino-helpers` with
+  `hamlit` in the bundle raises an error.
 
 - **ORM version floors:** upgrade to `activerecord >= 6.0` (`>= 7.1` with
   Trilogy), `activesupport >= 6.0`, and `mongoid >= 7.0` before moving to `1.0`
@@ -403,8 +409,15 @@ Use this path when your admin has few customizations.
     or `db/seeds.rb`, answer `n` if prompted to overwrite them. New admin views
     are generated as ERB even if the rest of your project uses Haml or Slim.
 
-3. Check `git diff HEAD -- admin` and port any custom roles, filters, or
-   controller logic into the new files, then start the app and test `/admin`.
+3. Compare the new files with your old ones, and port any custom roles,
+   filters, or controller logic:
+
+    ```shell
+    $ git add admin public/admin
+    $ git diff --cached -- admin
+    ```
+
+4. Start the app and test `/admin`.
 
 ### Option 2: Upgrade side by side
 
