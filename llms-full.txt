@@ -8070,34 +8070,23 @@ Here is the integration of jQuery into the generator, in
 # padrino-gen/lib/padrino-gen/generators/components/scripts/jquery.rb
 
 def setup_script
-  begin
-    get('https://raw.githubusercontent.com/padrino/padrino-static/master/js/jquery.js',  destination_root('/public/javascripts/jquery.js'))
-    get('https://raw.githubusercontent.com/padrino/padrino-static/master/ujs/jquery.js', destination_root('/public/javascripts/jquery-ujs.js'))
-  rescue StandardError
-    copy_file('templates/static/js/jquery.js',  destination_root('/public/javascripts/jquery.js'))
-    copy_file('templates/static/ujs/jquery.js', destination_root('/public/javascripts/jquery-ujs.js'))
-  end
-  create_file(destination_root('/public/javascripts/application.js'), '// Put your application scripts here')
+  # jQuery 3.7.1 and the Padrino jQuery UJS adapter, vendored so generating needs no network.
+  copy_file('templates/jquery/jquery.js',     destination_root('/public/javascripts/jquery.js'),     skip: true)
+  copy_file('templates/jquery/jquery-ujs.js', destination_root('/public/javascripts/jquery-ujs.js'), skip: true)
+  create_file(destination_root('/public/javascripts/application.js'), '// Put your application scripts here', skip: true)
 end
 ```
 
-This downloads the latest version of the library and its unobtrusive JavaScript
-adapter into the `public/javascripts` folder of the project, and constructs the
-`application.js` file. Without a network connection, it copies the versions
-that ship with the gem instead.
-
-The library itself doesn't live in padrino-gen: it lives in
-[padrino-static](https://github.com/padrino/padrino-static), in `js/` for the
-library and `ujs/` for the adapter. padrino-gen includes padrino-static as a git
-submodule at `padrino-gen/lib/padrino-gen/generators/templates/static`, which is
-where the `templates/static/...` paths above point. So the first step for a new
-library is a pull request to padrino-static that adds, for example,
-`js/mylib.js`.
+This copies the library and its unobtrusive JavaScript adapter into the
+`public/javascripts` folder of the project, and creates `application.js`. The two
+files ship with padrino-gen, in
+`padrino-gen/lib/padrino-gen/generators/templates/jquery/`, so generating a
+project needs no network connection. For a new library, add its files to a folder
+of its own there, such as `templates/mylib/`.
 
 `padrino g component` also runs `setup_script` in existing projects, where
-people have edited their files. For a file like `application.js`, pass
-`skip: true` to `create_file` so that a re-run keeps it. The jquery component
-doesn't, so a re-run asks whether to overwrite `application.js`.
+people have edited their files. `skip: true` keeps the files that are already
+there.
 
 ## Tests
 
@@ -8108,11 +8097,11 @@ expected in
 ```ruby
 # padrino-gen/test/test_project_generator.rb
 describe 'the generator for script component' do
-  it 'should properly generate for jquery' do
+  it 'should properly generate for jquery without fetching anything' do
     out, = capture_io { generate(:project, 'sample_project', "--root=#{@apptmp}", '--script=jquery') }
     assert_match(/applying.*?jquery.*?script/, out)
-    assert_file_exists("#{@apptmp}/sample_project/public/javascripts/jquery.js")
-    assert_file_exists("#{@apptmp}/sample_project/public/javascripts/jquery-ujs.js")
+    assert_match_in_file(/jQuery v/, "#{@apptmp}/sample_project/public/javascripts/jquery.js")
+    assert_match_in_file(/Padrino Javascript Jquery Adapter/, "#{@apptmp}/sample_project/public/javascripts/jquery-ujs.js")
     assert_file_exists("#{@apptmp}/sample_project/public/javascripts/application.js")
   end
   ...
@@ -8123,10 +8112,7 @@ end
 has tests for `padrino g component`, for example for running it again on a
 project that already uses jquery.
 
-The tests don't download anything: `stub_static_files` in
-[padrino-gen/test/helper.rb](https://github.com/padrino/padrino-framework/blob/0.17.0/padrino-gen/test/helper.rb#L23)
-answers the padrino-static URLs from a list of files, and any other request
-fails the test. Add `js/mylib.js` and `ujs/mylib.js` to that list. Run the
+The tests can't download anything: any request fails the test. Run the
 tests with:
 
 ```shell
@@ -8153,15 +8139,15 @@ JavaScript framework. For more information about UJS, check out the
 [UJS Helpers](/guides/application-helpers/ujs-helpers/)
 guide.
 
-To support UJS in a given JavaScript framework, simply create a new file such as
-`ujs/mylib.js` in your [padrino-static](https://github.com/padrino/padrino-static)
-fork and then follow the UJS
-[adapter template](https://github.com/padrino/padrino-static/blob/7ebb439866507988b249e14179e50e8d93a1dd13/ujs/jquery.js)
-used by the jQuery implementation. It listens on `document` with jQuery's `.on`,
+To support UJS in a given JavaScript framework, add a file such as
+`mylib-ujs.js` next to your library in `templates/mylib/`, and follow the
+adapter that the jQuery component uses,
+`padrino-gen/lib/padrino-gen/generators/templates/jquery/jquery-ujs.js`. It
+listens on `document` with jQuery's `.on`,
 so links and forms added to the page later are handled too:
 
 ```javascript
-// ujs/jquery.js
+// templates/jquery/jquery-ujs.js
 
 /* Remote Form Support
  * form_for @user, '/user', :remote => true
