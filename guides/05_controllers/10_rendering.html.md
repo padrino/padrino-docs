@@ -45,3 +45,14 @@ admin/show.haml)
   been removed; replace `gem 'erubis'` with `gem 'erubi'`.
 - **Haml:** Haml 5 support is deprecated (Padrino warns once when Haml 5 is
   loaded) and will be removed in Padrino 1.0; upgrade to Haml 6 or later.
+  Haml 5 HTML-escaped `#{...}` inside filters such as `:javascript`, `:plain`
+  and `:markdown` in Padrino apps; Haml 6 and later do that only in `:escaped`.
+  So when you upgrade, keep user input out of filters. Put text in normal Haml,
+  and pass a value to JavaScript in a `data-` attribute:
+
+```haml
+%p= @name
+#profile{'data-name' => @name}
+:javascript
+  const name = document.getElementById('profile').dataset.name;
+```
