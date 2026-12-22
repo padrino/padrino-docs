@@ -60,3 +60,79 @@ Padrino.mount('Foo').to('/foo').host('bar.example.org')
 
 This will configure each application to match to the given host pattern
 simplifying routing considerably.
+
+--------------------------------------------------------------------------------
+
+## Mounting an App from a Gem
+
+You can package a Padrino app as a Ruby gem and mount it inside another
+project. Generate the gem with `--gem` (`-g`):
+
+```shell
+$ padrino g project my_engine --gem
+```
+
+Compared to a normal project, `--gem` adds a gemspec (`my_engine.gemspec`),
+`require 'bundler/gem_tasks'` in `Rakefile`, `lib/my_engine/version.rb`, and
+`lib/my_engine.rb`, and omits `log/` and `tmp/`:
+
+```ruby
+# lib/my_engine.rb
+require 'padrino-core'
+
+module MyEngine
+  extend Padrino::Module
+  gem! 'my_engine'
+end
+```
+
+`gem! 'my_engine'` registers the gem's install path with Padrino so the mounter
+can locate `app/app.rb` inside the gem. In a host project, add the gem to the
+`Gemfile`. Here it is a folder next to the project; once you publish it, use its
+name and version instead:
+
+```ruby
+# Gemfile
+gem 'my_engine', path: '../my_engine'
+```
+
+Then mount its app in `config/apps.rb`. Padrino tries the mounted apps in order,
+so put it above the app that is mounted at `/`:
+
+```ruby
+# config/apps.rb
+Padrino.mount('MyEngine::App').to('/my_engine')
+Padrino.mount('Host::App', app_file: Padrino.root('app/app.rb')).to('/')
+```
+
+Before you build the gem, fill in the `TODO`s in `my_engine.gemspec` and commit
+your files to git, since the gemspec lists the files git tracks.
+
+### File layout and paths
+
+When a gemified app runs inside a host project:
+
+- `settings.root` (and `MyEngine.root`) points inside the installed gem
+  directory, where the gem's `app/`, views, and code live.
+- `Padrino.root` points to the **host project**, not the gem. Keep `config/`,
+  `log/`, and `tmp/` in the host project — installed gem directories are often
+  read-only and shared across projects. Files in `public/` are served from the
+  host project too, so copy the gem's there.
+- Padrino automatically loads dependencies from `MyEngine.dependency_paths`
+  (`lib/**/*.rb`, `shared/lib/**/*.rb`, `models/**/*.rb`, and
+  `shared/models/**/*.rb` inside the gem). To add extra paths, override
+  `self.dependency_paths` on the module and add to `super`:
+
+```ruby
+module MyEngine
+  extend Padrino::Module
+  gem! 'my_engine'
+
+  def self.dependency_paths
+    super + ["#{root}/uploaders/*.rb"]
+  end
+end
+```
+
+During development, you can still run the gem project on its own with
+`bundle exec padrino start`.
