@@ -52,11 +52,11 @@ RouteAudit.recorded # => [["GET", "/hello", :hello], ["HEAD", "/hello", :hello]]
 
 - `padrino_route_added(route, verb, path, args, options, block)` runs after the
   route has been added to the router and receives the `route` object (so an
-  extension can attach `before_filters`, `after_filters`, or `custom_conditions`,
-  which is how `padrino-cache` wires page caching).
+  extension can add a filter to it, as in `route.before_filters { ... }`).
 - `route_added(verb, path, block)` is the standard Sinatra hook and runs just
   before the route is added to the router.
 - `get` definitions trigger the hook twice: once for `GET` and once for `HEAD`.
+- Routes defined before `register` don't reach the hook.
 
 --------------------------------------------------------------------------------
 
