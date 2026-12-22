@@ -50,9 +50,9 @@ admin/show.haml)
   So when you upgrade, keep user input out of filters. Put text in normal Haml,
   and pass a value to JavaScript in a `data-` attribute:
 
-  ```haml
-  %p= @name
-  #profile{data: {name: @name}}
-  :javascript
-    const name = document.getElementById('profile').dataset.name;
-  ```
+```haml
+%p= @name
+#profile{data: {name: @name}}
+:javascript
+  const name = document.getElementById('profile').dataset.name;
+```
