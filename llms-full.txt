@@ -5654,11 +5654,12 @@ admin/show.haml)
   been removed; replace `gem 'erubis'` with `gem 'erubi'`.
 - **Haml:** Haml 5 support is deprecated (Padrino warns once when Haml 5 is
   loaded) and will be removed in Padrino 1.0; upgrade to Haml 6 or later.
-  Haml 6 and later don't HTML-escape `#{...}` inside filters (`:javascript`,
-  `:css`, `:plain`, `:preserve`, `:cdata`), as Haml 5 did in Padrino apps, so
-  escape those values yourself when you upgrade: `h(value)` in `:plain`,
-  `:preserve` and `:cdata`, `value.to_json.gsub('<', '\u003c')` in
-  `:javascript`, and keep user input out of `:css`.
+  Haml 5 HTML-escaped `#{...}` inside filters such as `:javascript`, `:plain`
+  and `:markdown` in Padrino apps; Haml 6 and later do that only in `:escaped`.
+  So when you upgrade, escape the values in your filters yourself: `h(value)` in
+  `:plain`, `:preserve`, `:cdata` and `:markdown`, and
+  `"#{js_escape_html(value.to_s)}"`, inside a quoted JavaScript string, in
+  `:javascript`. Keep user input out of the stylesheet and CoffeeScript filters.
 
 ---
 
