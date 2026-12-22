@@ -47,7 +47,12 @@ admin/show.haml)
   loaded) and will be removed in Padrino 1.0; upgrade to Haml 6 or later.
   Haml 5 HTML-escaped `#{...}` inside filters such as `:javascript`, `:plain`
   and `:markdown` in Padrino apps; Haml 6 and later do that only in `:escaped`.
-  So when you upgrade, escape the values in your filters yourself: `h(value)` in
-  `:plain`, `:preserve`, `:cdata` and `:markdown`, and
-  `"#{js_escape_html(value.to_s)}"`, inside a quoted JavaScript string, in
-  `:javascript`. Keep user input out of the stylesheet and CoffeeScript filters.
+  So when you upgrade, keep user input out of filters. Put text in normal Haml,
+  and pass a value to JavaScript in a `data-` attribute:
+
+  ```haml
+  %p= @name
+  #profile{data: {name: @name}}
+  :javascript
+    const name = document.getElementById('profile').dataset.name;
+  ```
