@@ -214,10 +214,14 @@ In this way you can customize project tasks.
 Using these commands can simplify common tasks making development that much
 smoother.
 
-Set the environment with `RACK_ENV` (not the deprecated `PADRINO_ENV` variable
-or constant) and migration versions with `MIGRATION_VERSION` (not `VERSION`).
-`Padrino.set_encoding`, the default `images_path` setting, and `AS_VERSION` are
-also deprecated and will be removed in Padrino 1.0.
+Set the environment with `RACK_ENV` (`PADRINO_ENV` has been removed; when
+`RACK_ENV` is unset, Padrino refuses to start if `PADRINO_ENV` names a
+non-development environment) and migration versions with `MIGRATION_VERSION`
+(an integer in `VERSION` without `MIGRATION_VERSION` stops the migration task).
+`Padrino.set_encoding`, the default `images_path` setting (use
+`File.join(settings.public_folder, 'images')` or `set :images_path` yourself),
+and `AS_VERSION` (require the ActiveSupport extensions your app uses before
+Padrino) have been removed.
 
 --------------------------------------------------------------------------------
 
