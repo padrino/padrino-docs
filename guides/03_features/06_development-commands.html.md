@@ -161,6 +161,25 @@ them in development when changes are detected). They load after
 contains certain paths known to contain important files such as controllers,
 mailers, models, urls, and helpers.
 
+The order of the files rarely matters: when a file needs a class that isn't
+loaded yet, Padrino loads the others first and then runs that file again from
+the top. For a model, that second run can add block callbacks and validations a
+second time, so name other models inside a method or a block rather than directly
+in the class body:
+
+```ruby
+# models/post.rb
+class Post < ActiveRecord::Base
+  after_create { Notifier.post_created(self) }
+
+  # Runs the file twice if user.rb hasn't loaded, and the callback with it:
+  #   AUTHOR_CLASS = User
+  def self.author_class
+    User
+  end
+end
+```
+
 --------------------------------------------------------------------------------
 
 ## Terminal Commands
