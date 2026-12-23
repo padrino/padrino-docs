@@ -357,7 +357,8 @@ Padrino.logger.info('saved')
 - **Session secret enforced in production:** set `SESSION_SECRET` in production
   to a new value (`bundle exec rake secret` prints one). An app whose session
   secret is a quoted string in `config/apps.rb` or the app file refuses to boot,
-  and so does one that keeps sessions in a cookie with an empty secret.
+  and so does one that keeps sessions in a cookie with an empty secret or an empty
+  `legacy_hmac_secret:`.
   Wherever a secret is written without reading that variable, change only the
   quoted value to `ENV.fetch('SESSION_SECRET') { 'current value' }`. That includes
   `secret:` and `secrets:` in `set :sessions`; remove older secrets listed in
@@ -368,16 +369,19 @@ Padrino.logger.info('saved')
   enable `sessions` without setting `protect_from_csrf` now protect `POST`,
   `PUT`, `PATCH`, and `DELETE` requests by default. Either send CSRF tokens
   (Padrino's form helpers include them automatically; `csrf_token` returns the
-  value) or explicitly add `disable :protect_from_csrf` if you do not want it.
+  value) or explicitly add `disable :protect_from_csrf` if you do not want it. For
+  a form that posts to another site, pass `protect_from_csrf: false` to the form
+  helper, so that it doesn't send the token there.
 
 - **If your app uses `padrino-cache`:** `moneta` becomes an optional dependency.
   - With the `:File` store, delete `tmp/<app>/cache` (or call `cache.clear`) when
     you deploy. Files written by earlier versions are no longer read.
   - Add `gem 'moneta'` to your `Gemfile` if you use any other store (such as
     `:Redis`, `:Memcached`, or `:Mongo`), a Moneta option such as `:serializer`,
-    or a Moneta method such as `with`, `values_at`, or `merge!`. For those options
-    and methods on a built-in store, also pass the store itself, for example
-    `set :cache, Moneta.new(:LRUHash, expires: true, threadsafe: true)`.
+    or something only Moneta's own stores do: `with`, `values_at`, `merge!`, or
+    `:prefix` or `:raw` on a single call, which the built-in stores refuse. For
+    those, also set the store yourself, for example
+    `set :cache, Moneta.new(:File, dir: Padrino.root('tmp', 'cache'), expires: true)`.
 
 - **If your app sends mail with `padrino-mailer`:** Padrino's additions moved from
   `Mail::Message` and `Mail::Part` to its own `Padrino::Mailer::Message` and
