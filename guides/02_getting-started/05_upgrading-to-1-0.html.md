@@ -335,7 +335,26 @@ more details.
 
 --------------------------------------------------------------------------------
 
-## 6. Mailer Changes
+## 6. Nested Forms with Sequel
+
+If your app uses Sequel's `nested_attributes` plugin, `f.fields_for` now sends
+the primary key of each saved child, so saving the form updates the children. In
+`0.19` it added them all again unless your form had its own field for the key.
+
+- Take out a `hidden_field :id` that only repeats the key. A key field you wrote
+  without the form builder has to go too, or pass `include_id: false`.
+- Pass `include_id: false` if the action deletes the old children and lets the
+  form add them again, or if it saves the children itself:
+  `f.fields_for :comments, include_id: false`.
+- The fields of a single child, such as a `one_to_one` association, are no longer
+  numbered. If your code takes them out of `'0'`, read them directly.
+
+See
+[Nested Object Form Support](/guides/application-helpers/nested-object-form-support "Nested Object Form Support").
+
+--------------------------------------------------------------------------------
+
+## 7. Mailer Changes
 
 Mail built with `mailer`, `email`, and `deliver` keeps working. Padrino's
 methods now live on `Padrino::Mailer::Message` (a subclass of `Mail::Message`)
@@ -406,7 +425,7 @@ Mail.new { content_type 'text/html; charset=UTF-8'; body '<p>Hello</p>' }
 
 --------------------------------------------------------------------------------
 
-## 7. Caching
+## 8. Caching
 
 `padrino-cache` ships built-in `:LRUHash` (default), `:Memory`, and `:File`
 stores and no longer depends on `moneta`.
@@ -449,7 +468,7 @@ cache.increment('hits', 1, expires: false)
 
 --------------------------------------------------------------------------------
 
-## 8. Requests and Routing
+## 9. Requests and Routing
 
 ### CSRF Protection Follows Sessions
 
@@ -524,7 +543,7 @@ instead of `200`.
 
 --------------------------------------------------------------------------------
 
-## 9. Existing Admin Panels
+## 10. Existing Admin Panels
 
 Existing `0.18` and `0.19` admins continue to work on Padrino `1.0`, including
 Haml and Slim admin views as long as their template gem remains in your
