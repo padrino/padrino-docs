@@ -374,8 +374,9 @@ Padrino.logger.info('saved')
   helper, so that it doesn't send the token there.
 
 - **If your app uses `padrino-cache`:** `moneta` becomes an optional dependency.
-  - With the `:File` store, delete `tmp/<app>/cache` (or call `cache.clear`) when
-    you deploy. Files written by earlier versions are no longer read.
+  - With the `:File` store, call `cache.clear` once when you deploy, or delete the
+    folder that `set :cache` names in `app/app.rb` (`tmp/demo/app/cache` for
+    `Demo::App`). Files written by earlier versions are no longer read.
   - Add `gem 'moneta'` to your `Gemfile` if you use any other store (such as
     `:Redis`, `:Memcached`, or `:Mongo`), a Moneta option such as `:serializer`,
     or something only Moneta's own stores do: `with`, `values_at`, `merge!`, or
@@ -463,8 +464,8 @@ Use this path when your admin has few customizations.
 2. Regenerate the admin and each model's admin page:
 
     ```shell
-    $ padrino g admin
-    $ padrino g admin_page post   # repeat for each model
+    $ bundle exec padrino g admin
+    $ bundle exec padrino g admin_page post   # repeat for each model
     ```
 
     `padrino g admin` reuses your existing `models/account.rb`, `db/seeds.rb`,
@@ -498,9 +499,12 @@ Use this path when your admin has heavy customizations and you want to keep
 
     ```shell
     $ git checkout -b admin-1-0
-    $ padrino g admin -a AdminV2
-    $ padrino g admin_page post -a AdminV2   # repeat for each model
+    $ bundle exec padrino g admin -a AdminV2
+    $ bundle exec padrino g admin_page post -a AdminV2   # repeat for each model
     ```
+
+    As in option 1, answer `n` if prompted to overwrite `models/account.rb` or
+    `db/seeds.rb`, and skip the `db:seed` step.
 
 2. Start the app and compare `/admin` and `/admin_v2` side by side while
    porting your custom roles, views, and controller changes.
