@@ -58,3 +58,31 @@ f.fields_for :addresses, address, index: i
 
 Use the standalone view helper `fields_for(@address)` (without `f.`) only when
 you want unnested field names such as `address[street]`.
+
+## Sequel
+
+With Sequel, load the `nested_attributes` plugin in the parent model:
+
+```ruby
+class Person < Sequel::Model
+  plugin :nested_attributes
+  one_to_many :addresses
+  nested_attributes :addresses, destroy: true
+end
+```
+
+The form differs from the one above in three places. Sequel models answer
+`new?` instead of `new_record?`, the box that removes a record is called
+`_delete`, and each saved record needs a hidden field with its primary key.
+Without that field, Sequel can't tell which record to update, so it adds the
+addresses again each time the form is saved:
+
+```haml
+= f.fields_for :addresses do |address_form|
+  = address_form.label :street
+  = address_form.text_field :street
+  - unless address_form.object.new?
+    = address_form.hidden_field :id
+    = address_form.check_box '_delete'
+    = address_form.label '_delete', caption: 'Remove'
+```
