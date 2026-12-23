@@ -9479,7 +9479,7 @@ the admin UI, see `Padrino::Auth` in the
 
 # Rack 3 and Sinatra 4
 
-Padrino 0.18 and later run on Rack 3 and Sinatra 4 (Padrino 0.19 requires
+Padrino 0.16 and later run on Rack 3 and Sinatra 4 (Padrino 0.19 requires
 Rack 3.1 or later). Most routes, controllers, helpers and models work without
 changes. This guide lists what changes in application code, tests, `config.ru`
 and custom middleware when upgrading an existing app or writing Rack-level code.
@@ -9507,8 +9507,10 @@ Watch for three places where older code breaks:
   `last_response.headers.keys` returns lowercase names (`'content-type'`), and
   `last_response.headers.to_h['Content-Type']` returns `nil`.
 - **Multi-value headers joined with `"\n"`:** Rack 3 rejects newline characters
-  in header values (`Rack::Lint::LintError: invalid header value`). Pass an
-  `Array` of strings (as with `Set-Cookie` above) or use `response.set_cookie`.
+  in header values (`Rack::Lint::LintError: invalid header value`). Without
+  `Rack::Lint` it can still go wrong: in an app with sessions on, Puma drops
+  cookies joined this way when the session cookie is sent too. Pass an `Array`
+  of strings (as with `Set-Cookie` above) or use `response.set_cookie`.
 - **Plain header hashes in custom middleware:** Returning a plain `Hash` with
   uppercase keys (such as `headers.to_h.merge('X-Legacy' => '1')`) or a
   non-string value (such as an integer `content-length`) violates the Rack 3
@@ -9525,24 +9527,24 @@ Inside Padrino routes:
 - Sinatra's `stream` helper continues to work as before (`Sinatra::Helpers::Stream`
   responds to `#each`):
 
-  ```ruby
-  get '/events' do
-    content_type 'text/plain'
-    stream do |out|
-      out << "first\n"
-      out << "second\n"
+    ```ruby
+    get '/events' do
+      content_type 'text/plain'
+      stream do |out|
+        out << "first\n"
+        out << "second\n"
+      end
     end
-  end
-  ```
+    ```
 
 - You can also return a Rack 3 callable body directly with `body`:
 
-  ```ruby
-  get '/stream' do
-    content_type 'text/plain'
-    body(proc { |out| out.write("first\n"); out.write("second\n"); out.close })
-  end
-  ```
+    ```ruby
+    get '/stream' do
+      content_type 'text/plain'
+      body(proc { |out| out.write("first\n"); out.write("second\n"); out.close })
+    end
+    ```
 
 - Do not return `Rack::Response#finish { |out| ... }` from a Padrino route:
   Sinatra unpacks the returned `[status, headers, response]` tuple and reads
@@ -9589,16 +9591,16 @@ longer work:
   own config file. See [Deployment](/guides/advanced-usage/deployment "Deployment").
 - **`Rack::Builder.parse_file` return value:** In Rack 3,
   `Rack::Builder.parse_file('config.ru')` returns the Rack app directly rather
-  than `[app, options]`. Update any script or test helper that destructured the
-  pair (`app, _options = Rack::Builder.parse_file('config.ru')`).
+  than `[app, options]`, so `Rack::Builder.parse_file('config.ru').first` (or
+  `[0]`) raises `NoMethodError`. Remove the `.first` or `[0]`.
 
 ## Host authorization
 
 Sinatra 4.1+ enables `Rack::Protection::HostAuthorization` by default in
-development for bare Sinatra apps (rejecting non-`localhost` hosts with `403
-Forbidden`). Padrino keeps host authorization **off** in every environment
-unless you explicitly set `host_authorization` to a `Hash` with
-`permitted_hosts:`. See
+development for bare Sinatra apps (only `localhost`, `.test` names and IP
+addresses are allowed; other hosts get `403 Forbidden`). Padrino keeps host
+authorization **off** in every environment unless you explicitly set
+`host_authorization` to a `Hash` with `permitted_hosts:`. See
 [CSRF and Request Protection](/guides/controllers/csrf-protection "CSRF Protection")
 for how to configure it.
 
@@ -9632,7 +9634,7 @@ Custom or third-party Rack 2 middleware commonly fails on Rack 3 in these ways:
 ## Other changed defaults
 
 - `.js` maps to `text/javascript` since Rack 3.1. See
-  [Provides Formats](/guides/controllers/provides-formats "Provides Formats").
+  [Provides Format](/guides/controllers/provides-formats "Provides Format").
 - Since Padrino 0.19, route parameters are percent-decoded once, as in
   Sinatra 4. See [Routing](/guides/controllers/routing "Routing").
 
