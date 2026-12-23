@@ -8276,7 +8276,7 @@ Here is the integration of jQuery into the generator, in
 # padrino-gen/lib/padrino-gen/generators/components/scripts/jquery.rb
 
 def setup_script
-  # jQuery 3.7.1 and the Padrino jQuery UJS adapter, vendored so generating needs no network.
+  # jQuery 3.8.0 and the Padrino jQuery UJS adapter, vendored so generating needs no network.
   copy_file('templates/jquery/jquery.js',     destination_root('/public/javascripts/jquery.js'),     skip: true)
   copy_file('templates/jquery/jquery-ujs.js', destination_root('/public/javascripts/jquery-ujs.js'), skip: true)
   create_file(destination_root('/public/javascripts/application.js'), '// Put your application scripts here', skip: true)
@@ -8419,13 +8419,8 @@ next to the library, as the jquery component does with `jquery-ujs.js`:
 ```ruby
 # padrino-gen/lib/padrino-gen/generators/components/scripts/mylib.rb
 def setup_script
-  begin
-    get('https://raw.githubusercontent.com/padrino/padrino-static/master/js/mylib.js',  destination_root('/public/javascripts/mylib.js'))
-    get('https://raw.githubusercontent.com/padrino/padrino-static/master/ujs/mylib.js', destination_root('/public/javascripts/mylib-ujs.js'))
-  rescue StandardError
-    copy_file('templates/static/js/mylib.js',  destination_root('/public/javascripts/mylib.js'))
-    copy_file('templates/static/ujs/mylib.js', destination_root('/public/javascripts/mylib-ujs.js'))
-  end
+  copy_file('templates/mylib/mylib.js',     destination_root('/public/javascripts/mylib.js'),     skip: true)
+  copy_file('templates/mylib/mylib-ujs.js', destination_root('/public/javascripts/mylib-ujs.js'), skip: true)
   create_file(destination_root('/public/javascripts/application.js'), '// Put your application scripts here', skip: true)
 end
 ```
@@ -8436,21 +8431,18 @@ and check for the adapter in the test, as the jquery test does with
 ## Contribute to Padrino
 
 This completes the full integration of a JavaScript library into Padrino. Once
-all of this has been finished in your GitHub forks, send us pull requests (one
-to padrino-static for the library and adapter, one to padrino-framework for
-the component, its tests, the README, a line in `CHANGES.rdoc` and a bump of the
-`templates/static` submodule to the padrino-static commit that adds the library)
-and,
-assuming you followed these instructions properly and the library actually
-works when generated, we will include the component into the next Padrino
-version crediting you for the contribution!
+all of this has been finished in your GitHub fork, send padrino-framework a pull
+request with the library and adapter, the component, its tests, a line in the
+README and a changelog entry in `changes/`. If the library works when generated,
+we will include the component in the next Padrino version and credit you for the
+contribution!
 
 The [commit](https://github.com/padrino/padrino-framework/commit/2b2c1a0500ab2c07035e7be8b2d98bb03c3ebfd5)
 that added the `vite` script component in 0.17.0 (from
 [@osbre](https://github.com/osbre)'s
 [#2334](https://github.com/padrino/padrino-framework/pull/2334)) is a recent
 example: the component file, its project and component generator tests, the
-README and the `CHANGES.rdoc` line.
+README and the changelog line.
 
 ---
 
