@@ -346,15 +346,11 @@ Padrino.cache.delete('val')
 Padrino.cache.clear
 ```
 
-The Padrino cache constructor `Padrino::Cache.new` calls `Moneta.new` to
-create a cache instance. In Padrino 1.0, `moneta` becomes an optional
-dependency (only `:File`, `:LRUHash`, and `:Memory` will work without it), and
-`Padrino::Cache.new` prints a deprecation warning once per process when called
-with another adapter (such as `:Redis`, `:Memcached`, or `:Mongo`) or with
-Moneta-specific options unless `gem 'moneta'` is listed in your `Gemfile`. Add
-`gem 'moneta'` to your `Gemfile` if you use those adapters or options or call
-`Moneta.new` / `Moneta.build` directly. Please refer to the [Moneta
-documentation](http://rubydoc.info/gems/moneta) if you have special
+The `:LRUHash`, `:Memory` and `:File` stores are built into `padrino-cache`. The
+other stores, such as `:Redis`, `:Memcached` and `:Mongo`, come from the
+[Moneta](http://rubydoc.info/gems/moneta) gem: add `gem 'moneta'` to your
+`Gemfile` to use one, or to pass a Moneta option such as `:serializer`. See the
+[Moneta documentation](http://rubydoc.info/gems/moneta) if you have special
 requirements, for example if you want to configure the marshalling mechanism
 or use a more exotic backend. For fragment caching, keep a serializer that
 preserves the string's class (such as Marshal, which the default stores use);

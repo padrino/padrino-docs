@@ -347,7 +347,8 @@ Padrino.logger.info('saved')
 
 - **Hamlit support removed:** replace the `hamlit` gem with `haml >= 6`, or
   remove it if your app does not use it. Loading `padrino-helpers` with
-  `hamlit` in the bundle raises an error.
+  `hamlit` in the bundle raises an error. The output handler class
+  `Padrino::Helpers::OutputHelpers::HamlitHandler` is now `HamlHandler`.
 
 - **ORM version floors:** upgrade to `activerecord >= 6.0` (`>= 7.1` with
   Trilogy), `activesupport >= 6.0`, and `mongoid >= 7.0` before moving to `1.0`
@@ -381,8 +382,8 @@ Padrino.logger.info('saved')
   - Remove any `require 'padrino-mailer/ext'`; `require 'padrino-mailer'` is
     enough.
   - Replace `message.class == Mail::Message` with `message.is_a?(Mail::Message)`.
-  - If you defined a method on `Mail::Message` to replace one of Padrino's helpers
-    (such as `asset_path`), move it to a module and include that in both
+  - If you defined a method on `Mail::Message` or `Mail::Part` to replace one of
+    Padrino's helpers (such as `asset_path`), move it to a module and include that in both
     `Padrino::Mailer::Message` and `Padrino::Mailer::Part`, which renders the parts
     of a multipart message. Until you do, mail goes out with Padrino's own helper
     and no error. Other helpers you added to `Mail::Message` still work.
@@ -392,6 +393,10 @@ Padrino.logger.info('saved')
   - Attachments, other parts the `mail` gem makes itself, and mail you read with
     `Mail.read` or `Mail.new` return the header's text from `content_type`, not a
     symbol such as `:html`. Compare `mime_type` with `'text/html'` instead.
+  - In mail you build yourself with `Mail.new` or `Mail.deliver`, replace
+    `content_type :html` with `content_type 'text/html; charset=UTF-8'`. The `mail`
+    gem doesn't know the symbol, and sends the message as plain text without an
+    error.
   - Mail sent with the gem's own `Mail.deliver` is no longer written to Padrino's
     log.
 
