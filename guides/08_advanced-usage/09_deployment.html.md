@@ -186,9 +186,17 @@ $ docker run --rm -e SESSION_SECRET=... -e DATABASE_URL=... your_project bundle 
 
 Files written inside a container go away with it. That includes
 `log/production.log`, so log to standard output as shown
-[above](#the-production-environment), and a SQLite database. To keep one, mount a
-volume and point the production entry in `config/database.rb` at a file on it.
-Don't mount it on `db/`, which also holds the migrations.
+[above](#the-production-environment).
+
+It includes a SQLite database too. To keep one, point the production entry in
+`config/database.rb` at a file in `storage/`, a folder the image has for this:
+
+```ruby
+when :production then Sequel.connect('sqlite://storage/production.db', loggers: [logger])
+```
+
+Then add `-v your_project-storage:/app/storage` to each `docker run` command,
+the one for the migrations included.
 
 ## Static files
 
