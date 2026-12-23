@@ -373,15 +373,25 @@ Padrino.logger.info('saved')
     `set :cache, Moneta.new(:LRUHash, expires: true, threadsafe: true)`.
 
 - **If your app sends mail with `padrino-mailer`:** Padrino's additions moved from
-  `Mail::Message` to its own `Padrino::Mailer::Message`.
+  `Mail::Message` and `Mail::Part` to its own `Padrino::Mailer::Message` and
+  `Padrino::Mailer::Part`. Mail built with `mailer`, `email` and `deliver` needs no
+  change. Otherwise:
   - Remove any `require 'padrino-mailer/ext'`; `require 'padrino-mailer'` is
     enough.
   - Replace `message.class == Mail::Message` with `message.is_a?(Mail::Message)`.
-  - Include your own mail helpers in both `Padrino::Mailer::Message` and
-    `Padrino::Mailer::Part`, which renders the parts of a multipart message.
-  - If you call Padrino helper methods on a standalone `Mail::Message`, use
-    Padrino's `mailer`, `deliver`, or `email` helpers instead (or the `mail` gem's
-    own `text_part { ... }` / `html_part { ... }` blocks).
+  - If you defined a method on `Mail::Message` to replace one of Padrino's helpers
+    (such as `asset_path`), move it to a module and include that in both
+    `Padrino::Mailer::Message` and `Padrino::Mailer::Part`, which renders the parts
+    of a multipart message. Until you do, mail goes out with Padrino's own helper
+    and no error. Other helpers you added to `Mail::Message` still work.
+  - Replace `Mail::Message.new(app)` with `Padrino::Mailer::Message.new(app)`, and
+    use `Padrino::Mailer::Part.new` for a `Mail::Part.new` that renders a template
+    or takes a content type such as `:html`.
+  - Attachments, other parts the `mail` gem makes itself, and mail you read with
+    `Mail.read` or `Mail.new` return the header's text from `content_type`, not a
+    symbol such as `:html`. Compare `mime_type` with `'text/html'` instead.
+  - Mail sent with the gem's own `Mail.deliver` is no longer written to Padrino's
+    log.
 
 - **If a route sets a content type and then calls `pass`:** the next route no
   longer inherits it, whether it came from `content_type`, `provides:`, or a

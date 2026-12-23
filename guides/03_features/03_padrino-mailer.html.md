@@ -12,11 +12,16 @@ rendering email templates, using a html content type and for file attachments.
 The Padrino Mailer uses a familiar Sinatra syntax similar to that of defining
 routes for a controller.
 
-Always send mail through Padrino's `mailer`, `deliver`, and `email` helpers
-rather than calling Padrino's template or helper extensions directly on a
-`Mail::Message` you constructed yourself: in Padrino 1.0 `padrino-mailer` will
-stop reopening `Mail::Message` process-wide (direct calls print a deprecation
-warning once per process in 0.19).
+Messages are `Padrino::Mailer::Message` objects, a subclass of the `mail` gem's
+`Mail::Message`, and the parts of a multipart message are
+`Padrino::Mailer::Part`. To use your own helpers in mailer templates, include
+them in both, for example in `config/boot.rb`:
+
+```ruby
+[Padrino::Mailer::Message, Padrino::Mailer::Part].each do |mail|
+  mail.include Padrino::Helpers::NumberHelpers
+end
+```
 
 --------------------------------------------------------------------------------
 
