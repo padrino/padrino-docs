@@ -165,6 +165,27 @@ padrino g project your_project [--dev] # Use padrino from a git checkout
 Visit [The Bleeding Edge](/guides/introduction/the-bleeding-edge "The Bleeding Edge") for
 more info how to setup a **dev** environment.
 
+## Docker, CI and AGENTS.md
+
+Three options add files you may want from the start. They can be combined, and a
+file that already exists is left as it is.
+
+```shell
+$ padrino g project your_project -d sequel -t minitest --docker --ci --agents
+```
+
+- `--docker` adds a `Dockerfile` and a `.dockerignore` for running the app in
+  production. See [Docker](/guides/advanced-usage/deployment#docker) in the
+  Deployment guide.
+- `--ci` adds a GitHub Actions workflow, `.github/workflows/ci.yml`, that runs
+  the project's tests on each push to `main` or `master` and on pull requests.
+  It needs a test framework. With PostgreSQL, MySQL or MongoDB, add a
+  [service container](https://docs.github.com/en/actions/tutorials/use-containerized-services)
+  for the database first; a comment in the file shows where. Commit your
+  `Gemfile.lock`, and with Vite your `package-lock.json`.
+- `--agents` adds an `AGENTS.md` that tells AI coding agents the project's stack,
+  commands and layout. Keep it up to date as the project grows.
+
 ## API Projects
 
 `padrino g project my_api --api` generates a minimal project without views,

@@ -156,6 +156,40 @@ $ RACK_ENV=production bundle exec rake assets:precompile
 The Tailwind and Vite generators add their build outputs to `.gitignore`, so
 they have to be built where you deploy, not committed.
 
+## Docker
+
+`padrino g project your_project --docker` adds a `Dockerfile` that fits the
+project: it installs the database's client library, builds the assets if there
+are any, and starts the server you chose as a user without root rights.
+
+Run `bundle install` first so that `Gemfile.lock` exists. On macOS or Windows,
+add the image's platform to it too:
+
+```bash
+$ bundle lock --add-platform x86_64-linux aarch64-linux
+```
+
+Then build the image and run it. The app listens on port 3000:
+
+```bash
+$ docker build -t your_project .
+$ docker run -p 3000:3000 -e SESSION_SECRET="$(ruby -rsecurerandom -e 'puts SecureRandom.hex(64)')" your_project
+```
+
+In a real deployment, keep one `SESSION_SECRET` in your host's settings, so
+people stay signed in when a container is replaced. Pass the database's address
+the same way (see [Database](#database)). Run the migrations in a container of their own:
+
+```bash
+$ docker run --rm -e SESSION_SECRET=... -e DATABASE_URL=... your_project bundle exec rake sq:migrate
+```
+
+Files written inside a container go away with it. That includes
+`log/production.log`, so log to standard output as shown
+[above](#the-production-environment), and a SQLite database. To keep one, mount a
+volume and point the production entry in `config/database.rb` at a file on it.
+Don't mount it on `db/`, which also holds the migrations.
+
 ## Static files
 
 Padrino serves the files in `public/` itself, in every environment. To let

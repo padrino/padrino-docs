@@ -4846,6 +4846,27 @@ padrino g project your_project [--dev] # Use padrino from a git checkout
 Visit [The Bleeding Edge](/guides/introduction/the-bleeding-edge "The Bleeding Edge") for
 more info how to setup a **dev** environment.
 
+## Docker, CI and AGENTS.md
+
+Three options add files you may want from the start. They can be combined, and a
+file that already exists is left as it is.
+
+```shell
+$ padrino g project your_project -d sequel -t minitest --docker --ci --agents
+```
+
+- `--docker` adds a `Dockerfile` and a `.dockerignore` for running the app in
+  production. See [Docker](/guides/advanced-usage/deployment#docker) in the
+  Deployment guide.
+- `--ci` adds a GitHub Actions workflow, `.github/workflows/ci.yml`, that runs
+  the project's tests on each push to `main` or `master` and on pull requests.
+  It needs a test framework. With PostgreSQL, MySQL or MongoDB, add a
+  [service container](https://docs.github.com/en/actions/tutorials/use-containerized-services)
+  for the database first; a comment in the file shows where. Commit your
+  `Gemfile.lock`, and with Vite your `package-lock.json`.
+- `--agents` adds an `AGENTS.md` that tells AI coding agents the project's stack,
+  commands and layout. Keep it up to date as the project grows.
+
 ## API Projects
 
 `padrino g project my_api --api` generates a minimal project without views,
@@ -9808,6 +9829,40 @@ $ RACK_ENV=production bundle exec rake assets:precompile
 
 The Tailwind and Vite generators add their build outputs to `.gitignore`, so
 they have to be built where you deploy, not committed.
+
+## Docker
+
+`padrino g project your_project --docker` adds a `Dockerfile` that fits the
+project: it installs the database's client library, builds the assets if there
+are any, and starts the server you chose as a user without root rights.
+
+Run `bundle install` first so that `Gemfile.lock` exists. On macOS or Windows,
+add the image's platform to it too:
+
+```bash
+$ bundle lock --add-platform x86_64-linux aarch64-linux
+```
+
+Then build the image and run it. The app listens on port 3000:
+
+```bash
+$ docker build -t your_project .
+$ docker run -p 3000:3000 -e SESSION_SECRET="$(ruby -rsecurerandom -e 'puts SecureRandom.hex(64)')" your_project
+```
+
+In a real deployment, keep one `SESSION_SECRET` in your host's settings, so
+people stay signed in when a container is replaced. Pass the database's address
+the same way (see [Database](#database)). Run the migrations in a container of their own:
+
+```bash
+$ docker run --rm -e SESSION_SECRET=... -e DATABASE_URL=... your_project bundle exec rake sq:migrate
+```
+
+Files written inside a container go away with it. That includes
+`log/production.log`, so log to standard output as shown
+[above](#the-production-environment), and a SQLite database. To keep one, mount a
+volume and point the production entry in `config/database.rb` at a file on it.
+Don't mount it on `db/`, which also holds the migrations.
 
 ## Static files
 
