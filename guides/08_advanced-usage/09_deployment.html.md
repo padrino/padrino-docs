@@ -80,9 +80,8 @@ set :session_secret, ENV.fetch('SESSION_SECRET') { '...' } # the generated value
 
 Set `SESSION_SECRET` on the server to a value of its own. A production app
 refuses to boot when its session secret appears as a quoted string in
-`config/apps.rb` or the app file. If
-`SESSION_SECRET` is set but empty or shorter than 64
-bytes, every request fails. Older projects have only the random value in
+`config/apps.rb` or the app file, or is empty. If it is shorter than 64 bytes,
+every request fails. Older projects have only the random value in
 `config/apps.rb`, so don't use that committed value in production. Read it
 from the environment instead:
 

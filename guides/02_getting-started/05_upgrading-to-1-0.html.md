@@ -356,7 +356,8 @@ Padrino.logger.info('saved')
 
 - **Session secret enforced in production:** set `SESSION_SECRET` in production
   to a new value (`bundle exec rake secret` prints one). An app whose session
-  secret is a quoted string in `config/apps.rb` or the app file refuses to boot.
+  secret is a quoted string in `config/apps.rb` or the app file refuses to boot,
+  and so does one that keeps sessions in a cookie with an empty secret.
   Wherever a secret is written without reading that variable, change only the
   quoted value to `ENV.fetch('SESSION_SECRET') { 'current value' }`. That includes
   `secret:` and `secrets:` in `set :sessions`; remove older secrets listed in

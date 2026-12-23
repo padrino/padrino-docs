@@ -1990,7 +1990,8 @@ Padrino.logger.info('saved')
 
 - **Session secret enforced in production:** set `SESSION_SECRET` in production
   to a new value (`bundle exec rake secret` prints one). An app whose session
-  secret is a quoted string in `config/apps.rb` or the app file refuses to boot.
+  secret is a quoted string in `config/apps.rb` or the app file refuses to boot,
+  and so does one that keeps sessions in a cookie with an empty secret.
   Wherever a secret is written without reading that variable, change only the
   quoted value to `ENV.fetch('SESSION_SECRET') { 'current value' }`. That includes
   `secret:` and `secrets:` in `set :sessions`; remove older secrets listed in
@@ -9750,9 +9751,8 @@ set :session_secret, ENV.fetch('SESSION_SECRET') { '...' } # the generated value
 
 Set `SESSION_SECRET` on the server to a value of its own. A production app
 refuses to boot when its session secret appears as a quoted string in
-`config/apps.rb` or the app file. If
-`SESSION_SECRET` is set but empty or shorter than 64
-bytes, every request fails. Older projects have only the random value in
+`config/apps.rb` or the app file, or is empty. If it is shorter than 64 bytes,
+every request fails. Older projects have only the random value in
 `config/apps.rb`, so don't use that committed value in production. Read it
 from the environment instead:
 
