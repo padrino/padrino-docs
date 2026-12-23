@@ -2016,6 +2016,10 @@ Padrino.logger.info('saved')
     `:prefix` on a single call, which the built-in stores refuse. For
     those, also set the store yourself, for example
     `set :cache, Moneta.new(:File, dir: Padrino.root('tmp', 'cache'), expires: true)`.
+  - Counters (`increment`, `decrement`) and values stored with `raw: true` now
+    follow the store's time limit, where they used to stay for good. To keep one,
+    pass `expires: false` on the call that creates it:
+    `Padrino.cache.increment('hits', 1, expires: false)`.
 
 - **If your app sends mail with `padrino-mailer`:** Padrino's additions moved from
   `Mail::Message` and `Mail::Part` to its own `Padrino::Mailer::Message` and
