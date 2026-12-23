@@ -78,9 +78,9 @@ its own. Projects generated with Padrino 0.18.0 or later read it from the
 set :session_secret, ENV.fetch('SESSION_SECRET') { '...' } # the generated value
 ```
 
-Set `SESSION_SECRET` on the server. In Padrino 0.19, a production app whose
-session secret appears as a literal in `config/apps.rb` or the app file prints
-a warning at boot, and in Padrino 1.0 it will refuse to boot. If
+Set `SESSION_SECRET` on the server to a value of its own. A production app
+refuses to boot when its session secret appears as a quoted string in
+`config/apps.rb` or the app file. If
 `SESSION_SECRET` is set but empty or shorter than 64
 bytes, every request fails. Older projects have only the random value in
 `config/apps.rb`, so don't use that committed value in production. Read it

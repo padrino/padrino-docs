@@ -1987,9 +1987,11 @@ Padrino.logger.info('saved')
   Trilogy), `activesupport >= 6.0`, and `mongoid >= 7.0` before moving to `1.0`
   (Sequel remains unpinned).
 
-- **Session secret enforced in production:** ensure `SESSION_SECRET` is set in
-  production and `config/apps.rb` reads `ENV.fetch('SESSION_SECRET')` rather
-  than using a secret literal in source, or the app will refuse to boot.
+- **Session secret enforced in production:** set `SESSION_SECRET` in production
+  to a new value (`padrino rake secret` prints one) and read it in
+  `config/apps.rb` with `ENV.fetch('SESSION_SECRET')`. An app whose session secret
+  is a quoted string in `config/apps.rb` or the app file refuses to boot. With a
+  new secret, users have to sign in again.
 
 - **CSRF protection defaults on whenever sessions are enabled:** apps that
   enable `sessions` without setting `protect_from_csrf` now protect `POST`,
@@ -6469,9 +6471,9 @@ end
 
 Projects generated with Padrino 0.18.0 or later already read `SESSION_SECRET`
 in `config/apps.rb`, with a fallback value generated with the project for when
-it isn't set. Don't rely on that committed value in production: in Padrino 0.19
-an app in production prints a warning at boot when its session secret appears in
-`config/apps.rb` or the app file, and in Padrino 1.0 it will refuse to boot.
+it isn't set. That committed value is for development: an app in production
+refuses to boot when its session secret appears as a quoted string in
+`config/apps.rb` or the app file.
 
 ```ruby
 set :session_secret, ENV.fetch('SESSION_SECRET') { '...' } # the generated value
@@ -9729,9 +9731,9 @@ its own. Projects generated with Padrino 0.18.0 or later read it from the
 set :session_secret, ENV.fetch('SESSION_SECRET') { '...' } # the generated value
 ```
 
-Set `SESSION_SECRET` on the server. In Padrino 0.19, a production app whose
-session secret appears as a literal in `config/apps.rb` or the app file prints
-a warning at boot, and in Padrino 1.0 it will refuse to boot. If
+Set `SESSION_SECRET` on the server to a value of its own. A production app
+refuses to boot when its session secret appears as a quoted string in
+`config/apps.rb` or the app file. If
 `SESSION_SECRET` is set but empty or shorter than 64
 bytes, every request fails. Older projects have only the random value in
 `config/apps.rb`, so don't use that committed value in production. Read it

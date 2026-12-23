@@ -353,9 +353,11 @@ Padrino.logger.info('saved')
   Trilogy), `activesupport >= 6.0`, and `mongoid >= 7.0` before moving to `1.0`
   (Sequel remains unpinned).
 
-- **Session secret enforced in production:** ensure `SESSION_SECRET` is set in
-  production and `config/apps.rb` reads `ENV.fetch('SESSION_SECRET')` rather
-  than using a secret literal in source, or the app will refuse to boot.
+- **Session secret enforced in production:** set `SESSION_SECRET` in production
+  to a new value (`padrino rake secret` prints one) and read it in
+  `config/apps.rb` with `ENV.fetch('SESSION_SECRET')`. An app whose session secret
+  is a quoted string in `config/apps.rb` or the app file refuses to boot. With a
+  new secret, users have to sign in again.
 
 - **CSRF protection defaults on whenever sessions are enabled:** apps that
   enable `sessions` without setting `protect_from_csrf` now protect `POST`,
