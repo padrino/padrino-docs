@@ -531,10 +531,11 @@ framework.
 
 # Press
 
-This is just a collection of links (news, blogs, etc) that mention Padrino and not directly authored by the core team:
+This is just a collection of links (news, talks, blogs, etc) that mention Padrino, most of them not by the core team:
 
 Name                                           | Description         | Author
 ---------------------------------------------- | ------------------- | ------------
+[RubyKaigi (Video)](https://www.youtube.com/watch?v=Yf7l4Yp461I&t=1870s) | [Padrino Travel Guide](https://rubykaigi.org/2015/presentations/lt), a lightning talk by a Padrino maintainer (2015). | [namusyaka](https://github.com/namusyaka)
 [Cerner Tech Talk (Video)](https://www.youtube.com/watch?v=CH_a3yNbYDM) |  This talk is part of Cerner's Tech Talk series (2013).  | [@CernerEng](https://www.youtube.com/@CernerEng)
 [O’Reilly Programming](https://web.archive.org/web/20240305064452/http://radar.oreilly.com/2013/12/how-setting-aside-rails-and-picking-up-padrino-might-make-you-a-better-ruby-developer.html) | How Setting Aside Rails and Picking Up Padrino Might Make You a Better Ruby Developer (2013). | [Aaron Sumner](https://web.archive.org/web/20240622052922/http://radar.oreilly.com/asumner/)
 [RubyInside](http://www.rubyinside.com/padrino-sinatra-webapp-framework-3198.html) | Padrino: A Webapp Framework Wrapped Around Sinatra (2010). | [Peter Cooper](https://web.archive.org/web/20250619180014/http://www.rubyinside.com/author/admin)
