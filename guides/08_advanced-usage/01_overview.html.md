@@ -15,4 +15,5 @@ Sometimes plain Padrino is not enough. Learn how to extend Padrino, doing things
 - [Running Padrino on JRuby](/guides/advanced-usage/running-padrino-on-jruby "Running Padrino on JRuby")
 - [Deployment](/guides/advanced-usage/deployment "Deployment")
 - [API Mode](/guides/advanced-usage/api-mode "API Mode")
+- [Rack 3 and Sinatra 4](/guides/advanced-usage/rack-3-and-sinatra-4 "Rack 3 and Sinatra 4")
 
