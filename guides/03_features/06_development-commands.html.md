@@ -257,5 +257,5 @@ This mean that you are free to store for example `models` where you prefer, if
 you have two or more apps with same models you can use `project/shared/models`
 or `root/models`.
 
-If you have only one app you still use `project/app/models`(this is the default
-`padrino g` choice)
+If you have only one app you can still use `project/app/models`. `padrino g model`
+writes to `project/models` unless you pass `--app`.

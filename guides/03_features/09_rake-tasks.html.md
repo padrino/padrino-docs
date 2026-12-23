@@ -183,6 +183,32 @@ yourself:
 Sequel.connect('postgres://localhost/blog_development', loggers: [logger], test: false)
 ```
 
+Sequel looks up a model's table when the class loads. These tasks don't load the
+models in the project's `models` folder, but an app's own models, such as
+`app/models/post.rb`, load with the app. On a new database, `sq:migrate` then
+stops with an error such as `no such table: posts`. The simplest fix is to move
+those models to `models`. That works unless another file of the app uses a model
+while it loads, such as a class that inherits from it.
+
+To keep them in the app, let Sequel load a model whose table is missing:
+
+```ruby
+# config/database.rb
+Sequel::Model.require_valid_table = false
+```
+
+On a new database, run the migrations and the seeds as two commands, so that the
+seeds see the new columns:
+
+```shell
+$ padrino rake sq:migrate
+$ padrino rake seed
+```
+
+With this setting, a missing or misspelled table no longer stops the app when it
+starts, only when the model is used. It also doesn't help `sq:create` on Postgres
+or MySQL, where the database itself is missing: create that one yourself.
+
 --------------------------------------------------------------------------------
 
 ## Mongoid Tasks
