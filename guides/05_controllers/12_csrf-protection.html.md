@@ -7,15 +7,16 @@ title: CSRF Protection
 
 Cross-site request forgery (CSRF) protection stops other sites from submitting
 forms to your app on behalf of a logged-in user. Padrino adds
-`Rack::Protection::AuthenticityToken` to an app when `protect_from_csrf` is on.
+`Rack::Protection::AuthenticityToken` to every app that has `sessions` on, unless
+`protect_from_csrf` says otherwise.
 Every request that is not a GET, HEAD, OPTIONS or TRACE must then carry a token
 that matches the one stored in the session, or it is rejected with
 `403 Forbidden`.
 
-## Turning it on
+## Turning it on or off
 
-Protection is off in a bare `Padrino::Application`. New projects turn it on for
-every app in `config/apps.rb`:
+An app that turns `sessions` on is protected. New projects also say so for every
+app in `config/apps.rb`, and turn protection off in tests:
 
 ```ruby
 Padrino.configure_apps do
@@ -25,13 +26,13 @@ Padrino.configure_apps do
 end
 ```
 
-You can also set it per app:
+You can also set it per app, for example to leave an app without protection:
 
 ```ruby
 module Demo
   class App < Padrino::Application
     enable :sessions
-    enable :protect_from_csrf
+    disable :protect_from_csrf
   end
 end
 ```
@@ -42,12 +43,9 @@ apps turn them on with
 sessions are off, Padrino prints a warning and every request, GETs included, is
 rejected with `403 Forbidden`.
 
-Conversely, an app that enables `sessions` without setting `protect_from_csrf`
-prints a deprecation warning once when its middleware is first built: in
-Padrino 1.0, CSRF protection will be on whenever sessions are enabled. Set
-`enable :protect_from_csrf` to turn it on now, or `disable :protect_from_csrf`
-(in the app or `Padrino.configure_apps`) to keep it off and silence the
-warning.
+The token belongs to one visitor's session, so don't cache a page that holds one:
+with `cache: true` everyone gets the first visitor's token, and their requests are
+rejected.
 
 To use another session store, pass it to the `sessions` setting so that Padrino
 adds it before the CSRF check:
@@ -144,10 +142,6 @@ response body is `Forbidden`, or the `message` you set:
 set :protect_from_csrf, message: 'Invalid form token'
 enable :allow_disabled_csrf
 ```
-
-Set these before your routes are defined, for example in `app/app.rb` or
-`config/apps.rb`. Routes defined before `allow_disabled_csrf` is enabled are
-not checked at all.
 
 A hash value for `protect_from_csrf` turns protection on in every environment,
 replacing the generated `Padrino.env != :test`. To keep tests free of tokens,
