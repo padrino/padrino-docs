@@ -1,454 +1,518 @@
 ---
 chapter: Getting Started
-title: Upgrading from 0.16 to 1.0
+title: Upgrading to 1.0
 ---
 
-# Upgrading from 0.16 to 1.0
+# Upgrading to 1.0
 
-This guide covers upgrading an existing Padrino application from `0.16.x` to
-`1.0`. Each section lists only the changes that can require action in your
-application, most common first.
+This guide walks through upgrading a Padrino `0.19` application to `1.0`. The
+steps follow the order you encounter them: updating your `Gemfile`, booting the
+app, running migrations, and running your test suite.
 
-**Recommended path:** upgrade to **`0.19.0` first**, run your test suite and
-boot the app in development and production until no Padrino deprecation
-warnings appear, and then upgrade to **`1.0`**. Padrino `0.19` prints a
+--------------------------------------------------------------------------------
+
+## Coming from 0.16, 0.17, or 0.18
+
+Upgrade to **`0.19.0` first**, then move to `1.0`. Padrino `0.19` prints a
 one-time warning for each deprecation that `1.0` removes.
 
---------------------------------------------------------------------------------
-
-## Before You Start: Ruby and Rack
-
-Check your Ruby and Rack versions before changing `Gemfile`:
-
-```shell
-$ ruby -v
-$ bundle info rack sinatra rackup
-```
-
-- **Ruby:** `>= 2.7.8` (Ruby 3.3 or newer recommended). On Ruby 4.0+, `ostruct`
-  and `cgi` are no longer default gems; add `gem 'ostruct'` or `gem 'cgi'` to
-  your `Gemfile` if your app uses them.
-- **Rack:** Padrino `0.19` and `1.0` require `rack >= 3.1`, `sinatra ~> 4`, and
-  `rackup ~> 2.1`. If your `Gemfile` pins `rack` to `3.0`, loosen it to
-  `gem 'rack', '~> 3.1'` (or remove the pin) before updating.
-
-Upgrade in two steps:
-
-```ruby
-# Step 1: get clean on 0.19
-gem 'padrino', '~> 0.19.0'
-```
-
-```shell
-$ bundle update padrino rack
-$ bundle exec padrino rake test
-```
-
-Once your tests pass and your app boots with no deprecation warnings, move to
-`1.0`:
-
-```ruby
-# Step 2: move to 1.0
-gem 'padrino', '~> 1.0'
-```
-
-```shell
-$ bundle update padrino
-$ bundle exec padrino rake test
-```
+1. Read the upgrade notes in the release posts for the versions you are
+   crossing: [Padrino 0.17.0](/blog/padrino-0-17-0/ "Padrino 0.17.0"),
+   [Padrino 0.18.0](/blog/padrino-0-18-0/ "Padrino 0.18.0"), and
+   [Padrino 0.19.0](/blog/padrino-0-19-0/ "Padrino 0.19.0").
+2. Set `gem 'padrino', '~> 0.19.0'` (and `gem 'rack', '~> 3.1'` if your
+   `Gemfile` pins Rack `3.0`) and run `bundle update padrino rack`.
+3. Boot the app, run your full test suite, and fix every Padrino deprecation
+   warning before continuing below.
 
 --------------------------------------------------------------------------------
 
-## 0.16 to 0.17
+## 1. Update Your Gemfile and Dependencies
 
-- **If your app uses `padrino-admin` access control rules:** string paths in
-  `role.allow` and `role.protect` no longer treat regex syntax as regular
-  expressions and now match on path boundaries (`/posts` matches `/posts`,
-  `/posts/...`, and `/posts.json`, not `/posts_admin`). Pass a `Regexp` for
-  pattern matching and list sibling prefixes explicitly:
+Padrino `1.0` requires Ruby `>= 2.7.8`, Rack `>= 3.1`, Sinatra `~> 4`, and
+Rackup `~> 2.1`. Check these dependency floors before updating:
 
-```ruby
-role.allow %r{\A/posts/\d+}
-role.allow '/posts_admin'
-```
+- **Active Record and Mongoid:** upgrade to `activerecord >= 6.0` (`>= 7.1`
+  with Trilogy), `activesupport >= 6.0`, and `mongoid >= 7.0`. Sequel has no
+  minimum pin.
+- **Haml 5 is removed:** upgrade to `haml >= 6`, or remove `haml` from your
+  `Gemfile`. Loading `padrino-helpers` with Haml `< 6` in the bundle raises an
+  error at boot, even if your app does not render Haml views.
+- **`padrino-flash` no longer loads:** remove `gem 'padrino-flash'` from your
+  `Gemfile`. Flash messages are built into `padrino-core` (see
+  [Removed Helpers and Constants](#4-removed-helpers-constants-and-logger) below
+  for helper changes).
+- **`moneta` is now optional for `padrino-cache`:** `:LRUHash`, `:Memory`, and
+  `:File` are built in. Add `gem 'moneta'` if you use another adapter
+  (`:Redis`, `:Memcached`, `:Mongo`, and so on) or Moneta-only options and
+  methods (see [Caching](#7-caching) below).
 
-- **If your app uses `CGI::Cookie`, `CGI.parse`, or other full `cgi` APIs on
-  Ruby < 4.0:** Padrino now requires `cgi/escape` instead of `cgi`. Add
-  `require 'cgi'` where your app needs it.
-
-- **If your app renders `link_to` or `form_tag` with custom URL schemes** (such
-  as `sms:` or a native app scheme): schemes other than `http`, `https`,
-  `mailto`, `tel`, and `ftp` now render as `#`. Render plain HTML tags if you
-  intentionally emit another scheme.
-
-- **If your app reloads outside development** (`enable :reload`,
-  `Padrino.reload!`, or `reload!` in the console): add
-  `Padrino::Reloader.enabled = true` in `config/boot.rb` before
-  `Padrino.load!`, otherwise changes to `lib/`, `models/`, and prerequisites are
-  skipped.
-
-- **If your project uses DataMapper, MongoMapper, CouchRest, Ripple,
-  Mongomatic, Compass, or ExtCore:** their generators and rake tasks were
-  removed. Switch ORMs (`bundle exec padrino g component --orm=sequel`,
-  `activerecord`, or `mongoid`) and update `PadrinoTasks.use(...)` in
-  `Rakefile`.
-
-- **Optional for `0.16` projects using Active Record 7.2+ or Minitest:**
-  upgrading to `0.17+` fixes `rake ar:migrate` schema dumping on Active Record
-  7.2+/8.x. If you generated model tests on `0.16`, check that
-  `test/models/*_test.rb` requires `'/../test_config.rb'` (not
-  `'/../../test_config.rb'`). In `config/apps.rb`, you can also change
-  `set :protect_from_csrf, true` to
-  `set :protect_from_csrf, Padrino.env != :test` so test requests do not need a
-  CSRF token.
-
---------------------------------------------------------------------------------
-
-## 0.17 to 0.18
-
-- **If your project has a generated `padrino-admin` app (important security
-  fix):** `0.16` and `0.17` generated a development login bypass. Delete the
-  `elsif Padrino.env == :development && params[:bypass]` branch (four lines)
-  from `admin/controllers/sessions.rb` and the bypass checkbox from
-  `admin/views/sessions/new.*`. If you use Mongoid, anchor the email lookup in
-  `models/account.rb`:
-
-```ruby
-where(email: /\A#{Object::Regexp.escape(email)}\z/i)
-```
-
-- **If your app uses `before` / `after` path filters, `except:` paths,
-  `protect_from_csrf except:`, or admin `protect` Regexps:** paths are now
-  matched decoded and across format/trailing-slash forms:
-  - Write filter and `except:` paths as decoded strings (`before('/café')`, not
-    `before('/caf%C3%A9')`). An `except:` string containing `%XX` exempts
-    nothing; name the route instead (`except: :name`).
-  - Check `protect_from_csrf except:` Regexps such as `/\.json\z/` or
-    `%r{\A/hooks/}`: a Regexp must now match every decoded/format-stripped form.
-    List exact decoded strings (`except: ['/hooks/stripe']`), or set
-    `enable :allow_disabled_csrf` on the app and `csrf_protection: false` on the
-    route.
-  - Guard path filters that redirect to a format or trailing slash
-    (`before('/feed') { redirect '/feed.rss' unless request.path_info == '/feed.rss' }`)
-    so they do not loop.
-  - Check `padrino-admin` `protect` Regexps and add `role.allow` for any path
-    that should stay accessible.
-
-- **If a sub-mounted app (such as `/admin`) has a route with the same path as a
-  file in `public/`:** sub-mounted apps now fall back to shared `public/` files
-  before routes (and without running filters). Remove or rename the colliding
-  file in `public/`, or set a separate `:public_folder` on that app.
-
-- **If your app defines routes after a nested `controller` block:** those routes
-  no longer inherit the outer controller's prefix, conditions, or filters. Move
-  them inside the outer `controller` block if they depended on that behavior.
-
-- **If your app uses `parent:` routes with `-ss` or `-sis` words without
-  ActiveSupport** (`status`, `address`, `class`, `process`, `analysis`, `basis`):
-  `Padrino::Inflections.singularize` no longer drops the trailing `s`, so
-  `parent: :status` now uses `params[:status_id]` (was `:statu_id`).
-
-- **If your app sets `:host_authorization` (Sinatra 4.1+):** Padrino now
-  enforces `set :host_authorization, permitted_hosts: [...]` and returns `403`
-  for unlisted hosts. Verify your permitted hosts list before deploying.
-
-- **If your project uses MiniRecord, Dynamoid, Ohm, or Less:** their generator
-  components were removed. Switch to `activerecord`, `sequel`, or `mongoid` (and
-  `sass`, `scss`, or `tailwind`), and replace `PadrinoTasks.use(:minirecord)`
-  with `PadrinoTasks.use(:activerecord)` in `Rakefile`.
-
---------------------------------------------------------------------------------
-
-## 0.18 to 0.19
-
-After running `bundle update padrino rack`, work through this checklist and then
-clear every deprecation warning before moving to `1.0`.
-
-- **Update `session_secret` in `config/apps.rb`:** projects generated on `0.16`
-  and `0.17` hardcode the secret in `config/apps.rb`. In `0.19`, booting in
-  production prints a warning; in `1.0`, it refuses to boot. Generate a new
-  secret with `bundle exec rake secret`, set `SESSION_SECRET` to it in
-  production, and change only the quoted value in `config/apps.rb`:
-
-```ruby
-set :session_secret, ENV.fetch('SESSION_SECRET') { 'current value' }
-```
-
-- **Check `.js` MIME types for Rack 3.1:** `content_type :js` now sends
-  `text/javascript` instead of `application/javascript`, and `provides: :js` /
-  `accepts: :js` match `text/javascript`. Update clients and tests, or list both
-  for legacy clients:
-
-```ruby
-get :script, provides: [:js, 'application/javascript'] do
-  # ...
-end
-```
-
-- **If your app calls String inflection methods (`pluralize`, `underscore`,
-  `camelize`, `classify`, `constantize`) or `Padrino::Generators` at runtime:**
-  `padrino` and `padrino-admin` no longer load `padrino-gen` into your app.
-  Replace those calls with `Padrino::Inflections.pluralize(str)` (etc.), or add
-  `require 'active_support/core_ext/string/inflections'` (Active Record already
-  loads it). Add `require 'padrino-gen'` if you use `Padrino::Generators`
-  outside generators.
-
-- **If your app uses `OpenStruct` or `Padrino.config`:** `Padrino.config` is
-  now a plain object and `padrino-core` no longer loads `ostruct`. Add
-  `require 'ostruct'` (and `gem 'ostruct'` on Ruby 4.0+) if your app uses
-  `OpenStruct`. Access keys that collide with Object or Padrino methods with
-  brackets (`Padrino.config[:logger]`, not `Padrino.config.logger`).
-
-- **If your app uses `erubis` or removed servers (`mongrel`, `spider-gazelle`,
-  `trinidad`):** replace `gem 'erubis'` with `gem 'erubi'`, delete any
-  `set :erb, engine_class: Padrino::Rendering::SafeEruby`, and note that ERB
-  blocks that write nothing now return their last value. Replace removed server
-  gems in `Gemfile` (and `-a` flags) with `puma`, `thin`, `falcon`, or
-  `webrick`.
-
-- **If your project uses removed generator components (`mysql-gem`, `bacon`,
-  `shoulda`, `dojo`, `mootools`, `prototype`) or deprecated `rr`:**
-  - `mysql-gem`: replace `gem 'mysql'` with `gem 'mysql2'`, switch
-    `config/database.rb` to `adapter: 'mysql2'` (or `mysql2://`), and set
-    `:adapter: mysql2` in `.components`.
-  - `bacon` / `shoulda`: run `bundle exec padrino g component --test=minitest`
-    (or `rspec` / `testunit`), remove `gem 'bacon'` or `gem 'shoulda'` from
-    `Gemfile`, and re-run `padrino g component -m <mock>` if you use a mock
-    library.
-  - `dojo` / `mootools` / `prototype`: existing files keep working; switch with
-    `bundle exec padrino g component --script=ujs` (or `htmx`, `jquery`) and
-    update layout script tags.
-  - `rr`: switch with `bundle exec padrino g component -m mocha` or your test
-    framework's built-in mocks.
-
-- **If your view tests or CSS/JS select `<script>` / `<link>` by `type` or
-  `input[type=datetime]`:**
-  - `javascript_include_tag` and `stylesheet_link_tag` omit `type="text/javascript"`
-    and `type="text/css"` unless you pass `type:`. Match by `src`, `href`, or
-    `rel` instead.
-  - `datetime_field_tag` and `datetime_field` render `type="datetime-local"`
-    with local wall-clock values (`2000-04-01T12:00:00`, no timezone). Update
-    selectors, apply timezone when parsing submitted values, and pass `step: 1`
-    (or `step: 'any'`) when `min` or the value includes seconds.
-
-- **If your app uses `padrino-admin` or `Padrino::Auth`:**
-  - `set_current_account` rotates the CSRF token on login, logout, and account
-    switch. Pages that log in or out over XHR must read the new `csrf_token` or
-    reload.
-  - `redirect_back_or_default` rejects absolute URLs in `session[:return_to]`;
-    store `request.fullpath` instead of `request.url`.
-  - Without `login_page`, logged-in unauthorized accounts now get `403` instead
-    of `401`.
-  - `Padrino::Admin::AccessControlError` is now `Padrino::Auth::Error` (update
-    checks on class name or message). If sessions are disabled, add
-    `enable :sessions` or define `current_account_from { ... }`.
-
-- **If your app uses `padrino-cache` page caching (`cache: true`):** default
-  keys are now namespaced (`"@<digest>#{PATH_INFO}"`). Clear old cached pages
-  after upgrading. Replace direct `App.cache.delete(path)` calls with
-  `expire('/foo')` / `expire(:route, id)` or an explicit `cache_key`. For
-  rolling deploys with a shared store (Redis, Memcached, File), set
-  `set :cache_namespace, ENV['RELEASE']`.
-
-- **If your app has `after` filters:** `after` filters now run on `error` and
-  `not_found` responses (and default Sinatra 404/500 pages). Start a filter with
-  `next if response.status >= 400` to skip error pages, and do not read `flash`
-  in cascading 404 responses.
-
-- **If your app uses `params:` whitelisting, nested controllers, or `pass`:**
-  - `params: nil` on a controller now blocks all non-captured params (use
-    `params: true` or omit it to disable filtering).
-  - Nested `controller` blocks inherit the outer controller's `params:` and
-    `conditions:` (override with `params: true` or `conditions: { ... }`).
-  - Nested `params:` collections require digit keys (`persons[0][name]`) or
-    arrays (`persons[][name]`), not arbitrary string keys; `String` entries keep
-    only strings; `params:` filters nested hashes in place (copy with
-    `Padrino::Utils.deep_dup` in a `before` filter if needed).
-  - Route params, splats, and `provides:` formats are percent-decoded once (stop
-    double-encoding values in clients), and `{name}` captures win over query or
-    body values.
-  - On `pass`, app-level `before` filter changes to `params` carry over to the
-    next route; route or controller-level top-level `params` changes do not.
-
-### Clear All 0.19 Deprecation Warnings Before Moving to 1.0
-
-Boot your app in development and production-like mode (`RACK_ENV=production`)
-and run your full test suite. Fix every Padrino deprecation warning before
-changing `Gemfile` to `1.0` — each one corresponds to a removal in the next
-section.
-
---------------------------------------------------------------------------------
-
-## 0.19 to 1.0
-
-If your app already runs on `0.19` with zero deprecation warnings, moving to
-`1.0` should be quick. Verify every item below:
-
-- **Removed shims and environment variables:**
-  - Delete any `Padrino.set_encoding` calls.
-  - Replace `PADRINO_ENV` (env var or constant) with `RACK_ENV`. If `RACK_ENV`
-    is unset and `PADRINO_ENV` is set to anything other than `development`,
-    Padrino `1.0` refuses to start.
-  - Replace `VERSION=...` on migration rake tasks with `MIGRATION_VERSION=...`
-    (for example `bundle exec padrino rake db:migrate MIGRATION_VERSION=2`; an
-    integer `VERSION` without `MIGRATION_VERSION` aborts the task).
-  - Replace `settings.images_path` with
-    `File.join(settings.public_folder, 'images')` (or `set :images_path`
-    yourself).
-  - Remove `AS_VERSION`; explicitly `require` the ActiveSupport core extensions
-    your app uses before loading Padrino.
-
-- **`Kernel#logger` is now private:** calling bare `logger` still works inside
-  apps, models, and classes, and `MyApp.logger`, `settings.logger`, and Active
-  Record model `Model.logger` still work. Replace `obj.logger` on objects that
-  do not define their own `logger` — notably Sequel models (`Post.logger`) —
-  with `Padrino.logger`:
+Update your `Gemfile` and bundle:
 
 ```ruby
 # Before
-Post.logger.info('saved')
-
-# After
-Padrino.logger.info('saved')
+gem 'padrino', '~> 0.19.0'
+gem 'haml', '~> 5.2'
 ```
 
-- **Removed top-level constants, core extensions, and `sanitize_html`:**
-  - `SafeBuffer` → `Padrino::SafeBuffer`
-  - `FileSet` → `Padrino::FileSet`
-  - `String#colorize` / `String::Colorizer` →
-    `Padrino::Colorizer.colorize(text, color, mode)` (and
-    `Padrino::Colorizer::COLORS` / `MODES`)
-  - `Module#_orig_klass_name` →
-    `Module.instance_method(:name).bind(mod).call` (or `mod.name`)
-  - `sanitize_html` helper → `escape_html` (or `h`)
-  - **If your `Gemfile` still lists the old `padrino-flash` gem:** remove it
-    (it references `FileSet` and fails to load; flash is built into
-    `padrino-core`). Add `enable :sessions` if that gem was enabling sessions,
-    replace `flash_message` / `flash_messages` with
-    `flash_tag :notice, :error`, translate symbols before assigning
-    (`flash[:notice] = t(:saved)`), use `flash.key?` instead of `has_key?` /
-    `include?`, and read a value before `flash.delete`.
+```ruby
+# After
+gem 'padrino', '~> 1.0'
+gem 'haml', '>= 6'
+```
 
-- **Haml 5 support removed:** upgrade to `haml >= 6` (or remove `haml` from your
-  `Gemfile`). Loading `padrino-helpers` with Haml `< 6` in the bundle raises an
-  error even if your app does not render Haml templates. Haml 6 no longer
-  HTML-escapes `#{...}` inside any filter (`:javascript`, `:plain`, `:markdown`
-  and so on), so a value a user can change would reach the page as raw HTML. Keep
-  such values out of filters: write normal Haml for text, and pass values to
-  JavaScript in a `data-` attribute. See
-  [Template Rendering](/guides/controllers/rendering "Template Rendering").
+```shell
+$ bundle update padrino haml
+```
 
-- **Haml 5's own view helpers are gone with it:** `haml_tag`, `haml_concat`,
-  `capture_haml`, `list_of`, `surround`, `precede`, `succeed` and
-  `find_and_preserve` don't exist in a Padrino app on Haml 6 or later, and a
-  view that calls one raises `NoMethodError`. Replace `capture_haml` with
-  `capture_html`, print the result of `content_tag` with `=` instead of using
-  `haml_tag` or `haml_concat`, and write the others out in the template.
+If your `Gemfile` lists individual `padrino-*` gems instead of `padrino`, update
+each of them to `'~> 1.0'` and pass their names to `bundle update`.
 
-- **Hamlit support removed:** replace the `hamlit` gem with `haml >= 6`, or
-  remove it if your app does not use it. Loading `padrino-helpers` with
-  `hamlit` in the bundle raises an error. The output handler class
-  `Padrino::Helpers::OutputHelpers::HamlitHandler` is now `HamlHandler`.
+--------------------------------------------------------------------------------
 
-- **ORM version floors:** upgrade to `activerecord >= 6.0` (`>= 7.1` with
-  Trilogy), `activesupport >= 6.0`, and `mongoid >= 7.0` before moving to `1.0`
-  (Sequel remains unpinned).
+## 2. Boot-Time Changes
 
-- **Session secret enforced in production:** set `SESSION_SECRET` in production
-  to a new value (`bundle exec rake secret` prints one). An app whose session
-  secret is a quoted string in `config/apps.rb` or the app file refuses to boot,
-  and so does one that keeps sessions in a cookie with an empty secret or an empty
-  `legacy_hmac_secret:`.
-  Wherever a secret is written without reading that variable, change only the
-  quoted value to `ENV.fetch('SESSION_SECRET') { 'current value' }`. That includes
-  `secret:` and `secrets:` in `set :sessions`; remove older secrets listed in
-  `secrets:`, and `legacy_hmac_secret:`. Don't move the old secret into the
-  variable: with a new one, users have to sign in again.
+Boot your app (`bundle exec padrino rake routes` or your test suite) and fix any
+startup errors.
 
-- **CSRF protection defaults on whenever sessions are enabled:** apps that
-  enable `sessions` without setting `protect_from_csrf` now protect `POST`,
-  `PUT`, `PATCH`, and `DELETE` requests by default. Either send CSRF tokens
-  (Padrino's form helpers include them automatically; `csrf_token` returns the
-  value) or explicitly add `disable :protect_from_csrf` if you do not want it. For
-  a form that posts to another site, pass `protect_from_csrf: false` to the form
-  helper, so that it doesn't send the token there.
+### Replace `PADRINO_ENV` with `RACK_ENV`
 
-- **If your app uses `padrino-cache`:** `moneta` becomes an optional dependency.
-  - With the `:File` store, call `cache.clear` once when you deploy, or delete the
-    folder that `set :cache` names in `app/app.rb` (`tmp/demo/app/cache` for
-    `Demo::App`). Files written by earlier versions are no longer read.
-  - Add `gem 'moneta'` to your `Gemfile` if you use any other store (such as
-    `:Redis`, `:Memcached`, or `:Mongo`), a Moneta option such as `:serializer`,
-    or something only Moneta's own stores do: `with`, `values_at`, `merge!`, or
-    `:prefix` on a single call, which the built-in stores refuse. For
-    those, also set the store yourself, for example
-    `set :cache, Moneta.new(:File, dir: Padrino.root('tmp', 'cache'), expires: true)`.
-  - Counters (`increment`, `decrement`) and values stored with `raw: true` now
-    follow the store's time limit, where they used to stay for good. To keep one,
-    pass `expires: false` on the call that creates it:
-    `Padrino.cache.increment('hits', 1, expires: false)`.
+Padrino `1.0` no longer reads the `PADRINO_ENV` environment variable or
+constant. If `RACK_ENV` is not set and `PADRINO_ENV` names an environment other
+than `development`, Padrino refuses to start.
 
-- **If your app sends mail with `padrino-mailer`:** Padrino's additions moved from
-  `Mail::Message` and `Mail::Part` to its own `Padrino::Mailer::Message` and
-  `Padrino::Mailer::Part`. Mail built with `mailer`, `email` and `deliver` needs no
-  change. Otherwise:
-  - Remove any `require 'padrino-mailer/ext'`; `require 'padrino-mailer'` is
-    enough.
-  - Replace `message.class == Mail::Message` with `message.is_a?(Mail::Message)`.
-  - If you defined a method on `Mail::Message` or `Mail::Part` to replace one of
-    Padrino's helpers (such as `asset_path`), move it to a module and include that in both
-    `Padrino::Mailer::Message` and `Padrino::Mailer::Part`, which renders the parts
-    of a multipart message. Until you do, mail goes out with Padrino's own helper
-    and no error. Other helpers you added to `Mail::Message` still work.
-  - Replace `Mail::Message.new(app)` with `Padrino::Mailer::Message.new(app)`, and
-    use `Padrino::Mailer::Part.new` for a `Mail::Part.new` that renders a template
-    or takes a content type such as `:html`.
-  - Attachments, other parts the `mail` gem makes itself, and mail you read with
-    `Mail.read` or `Mail.new` return the header's text from `content_type`, not a
-    symbol such as `:html`. Compare `mime_type` with `'text/html'` instead.
-  - In mail you build yourself with `Mail.new` or `Mail.deliver`, replace
-    `content_type :html` with `content_type 'text/html; charset=UTF-8'`. The `mail`
-    gem doesn't know the symbol, and sends the message as plain text without an
-    error.
-  - Mail sent with the gem's own `Mail.deliver` is no longer written to Padrino's
-    log.
+```shell
+# Before
+$ PADRINO_ENV=production bundle exec padrino start
 
-- **If a route sets a content type and then calls `pass`:** the next route no
-  longer inherits it, whether it came from `content_type`, `provides:`, or a
-  controller's `before` filter. Set `content_type` in the route that answers.
+# After
+$ RACK_ENV=production bundle exec padrino start
+```
 
-- **If your app has an admin panel:** existing 0.18 and 0.19 admins keep
-  working (including Haml and Slim views while their renderer gem stays in your
-  `Gemfile`). With Active Record, "delete selected" in those admins says it
-  worked but deletes nothing, or fails when one record is selected. To fix it,
-  edit `destroy_many` in each `admin/controllers/*.rb`: replace
-  `Post.destroy posts` with `posts.map(&:destroy).all?`, and in `accounts.rb`
-  replace `Account.destroy accounts` with `accounts.map(&:destroy).all?`. New admins generated with `padrino g admin` use
-  ERB templates and Bootstrap 5.3; see
-  [Upgrading an Existing Admin](#upgrading-an-existing-admin) below when you
-  want to migrate an existing admin.
+Check `config/boot.rb`, deploy scripts, systemd units, and CI config, and
+replace `PADRINO_ENV` with `RACK_ENV`.
 
-- **If your app calls `MyApp.reload!` outside development:** apps outside
-  development now load without reloader tracking and ignore `MyApp.reload!` with
-  a warning unless you set `set :reload, true` on the app or
-  `Padrino::Reloader.enabled = true` before `Padrino.load!`.
+### Remove `Padrino.set_encoding` and `AS_VERSION`
+
+Delete any `Padrino.set_encoding` call (commonly found in older `config/boot.rb`
+files):
+
+```ruby
+# Before (config/boot.rb)
+Padrino.set_encoding
+Padrino.load!
+
+# After (config/boot.rb)
+Padrino.load!
+```
+
+Padrino also no longer loads ActiveSupport extensions via the `AS_VERSION`
+environment variable. Remove `AS_VERSION` and explicitly `require` any
+ActiveSupport core extensions your app relies on before loading Padrino:
+
+```ruby
+# config/boot.rb
+require 'active_support/core_ext/string/inflections'
+```
+
+### Remove `require 'padrino-mailer/ext'`
+
+`padrino-mailer/ext` has been removed and raises `LoadError`. Delete the
+`require`:
+
+```ruby
+# Before
+require 'padrino-mailer/ext'
+
+# After
+# remove the line; require 'padrino-mailer' is enough
+```
+
+### Reloading Outside Development
+
+Outside development, apps that do not reload now load their files without
+reloader tracking. Calling `MyApp.reload!` logs a warning and leaves the app
+unchanged.
+
+If you intentionally reload an app outside development, opt in explicitly:
+
+```ruby
+# Option A: on the application class
+class MyApp < Padrino::Application
+  set :reload, true
+end
+
+# Option B: globally in config/boot.rb before Padrino.load!
+Padrino::Reloader.enabled = true
+Padrino.load!
+```
+
+Both options add a per-request lock so requests wait for reloads, and
+`set :reload, true` also checks files for changes (at most once a second).
+
+Also, outside development, when a file fails partway while loading and is
+retried later because of a load-order dependency, only constants defined in that
+file are removed before the retry; files it already `require`d stay loaded and
+constants created elsewhere (such as via `const_set`) remain, which can raise
+`superclass mismatch`. `require` dependencies explicitly in order, or enable
+`set :reload, true` on that app.
+
+--------------------------------------------------------------------------------
+
+## 3. Migrations and Rake Tasks
+
+Migration tasks that accept a target version no longer read `VERSION`. Passing
+an integer in `VERSION` without `MIGRATION_VERSION` aborts the task instead of
+migrating to the latest version.
+
+This applies to `ar:migrate`, `ar:migrate:up`, `ar:migrate:down`,
+`ar:migrate:redo`, `ar:migrate:reset`, `db:migrate` under Active Record, and
+`sq:migrate:to` when called without an argument.
+
+```shell
+# Before
+$ bundle exec padrino rake ar:migrate VERSION=2
+$ bundle exec padrino rake sq:migrate:to VERSION=2
+
+# After
+$ bundle exec padrino rake ar:migrate MIGRATION_VERSION=2
+$ bundle exec padrino rake sq:migrate:to MIGRATION_VERSION=2
+```
+
+--------------------------------------------------------------------------------
+
+## 4. Removed Helpers, Constants, and `logger`
+
+Run your test suite (`bundle exec rake test`) to catch removed methods and
+constants.
+
+### `Kernel#logger` Is Now Private
+
+Calling bare `logger` still works inside apps, models, and classes.
+`MyApp.logger`, `settings.logger`, and Active Record `Model.logger` also keep
+working. Calling `.logger` on an object that does not define its own `logger` —
+notably Sequel models — now raises `NoMethodError` (and `respond_to?(:logger)`
+is `false`). Call `Padrino.logger` instead:
+
+```ruby
+# Before
+Post.logger.info('listing posts')
+
+# After
+Padrino.logger.info('listing posts')
+```
+
+### Replace `settings.images_path`
+
+The default `images_path` setting is removed. Build the path from
+`settings.public_folder`, or set `:images_path` yourself in your app:
+
+```ruby
+# Before
+dir = settings.images_path
+
+# After
+dir = File.join(settings.public_folder, 'images')
+```
+
+### Replace Removed Constants, Core Extensions, and `sanitize_html`
+
+Update any references to top-level Padrino constants or removed helpers:
+
+```ruby
+# Before
+SafeBuffer.new('<b>hi</b>')
+FileSet.glob_require('lib/*.rb', __FILE__)
+'ok'.colorize(:green)
+MyApp._orig_klass_name
+sanitize_html(user_input)
+
+# After
+Padrino::SafeBuffer.new('<b>hi</b>')
+Padrino::FileSet.glob_require('lib/*.rb', __FILE__)
+Padrino::Colorizer.colorize('ok', :green)
+MyApp.name # or Module.instance_method(:name).bind(mod).call
+escape_html(user_input) # or h(user_input)
+```
+
+If your app previously used the removed `padrino-flash` gem:
+
+- Add `enable :sessions` if `padrino-flash` was what enabled sessions.
+- Replace `flash_message` and `flash_messages` with `flash_tag :notice, :error`
+  (naming each flash key to render; the tag uses the type as a CSS class and has
+  no `id` or `title`).
+- Translate symbol messages before assigning them (`flash[:notice] = t(:saved)`;
+  `redirect` still translates symbols for you).
+- Use `flash.key?` instead of `flash.has_key?` or `flash.include?`.
+- Read a value before calling `flash.delete`, which returns the flash hash
+  rather than the deleted value.
+
+--------------------------------------------------------------------------------
+
+## 5. Haml 6 and 7 Views
+
+After upgrading `haml` to `>= 6`, check your `.haml` templates for two breaking
+changes from Haml 5.
+
+### Replace Removed Haml 5 Helpers
+
+`haml_tag`, `haml_concat`, `capture_haml`, `list_of`, `surround`, `precede`,
+`succeed`, and `find_and_preserve` are not available on Haml 6 or later and
+raise `NoMethodError`. Use Padrino's `capture_html` and `content_tag` instead,
+and write the remaining helpers out in Haml directly:
+
+```haml
+-# Before (Haml 5)
+- box = capture_haml do
+  %span Hello
+- haml_tag :div, class: 'greeting' do
+  = box
+```
+
+```haml
+-# After (Haml 6+)
+- box = capture_html do
+  %span Hello
+= content_tag(:div, box, class: 'greeting')
+```
+
+### Keep User Input Out of Haml Filters
+
+Haml 5 HTML-escaped `#{...}` interpolation inside filters such as `:javascript`,
+`:plain`, and `:markdown`. Haml 6 and later only escape interpolation inside
+`:escaped`. Any interpolated value inside other filters reaches the page raw.
+
+Put text in normal Haml (`%p= @name`) and pass values to JavaScript through a
+`data-` attribute:
+
+```haml
+-# Before (Haml 5)
+:javascript
+  var user = "#{@name}";
+```
+
+```haml
+-# After (Haml 6+)
+#profile{ 'data-name' => @name }
+:javascript
+  var user = document.getElementById('profile').dataset.name;
+```
+
+See [Template Rendering](/guides/controllers/rendering "Template Rendering") for
+more details.
+
+--------------------------------------------------------------------------------
+
+## 6. Mailer Changes
+
+Mail built with `mailer`, `email`, and `deliver` keeps working. Padrino's
+methods now live on `Padrino::Mailer::Message` (a subclass of `Mail::Message`)
+and `Padrino::Mailer::Part` (a subclass of `Mail::Part`, used by `text_part`,
+`html_part`, `part`, and `provides`) instead of monkey-patching `Mail::Message`
+and `Mail::Part`.
+
+Check these cases if you customize mailers or build `Mail` objects directly:
+
+- **Class checks:** `message.class` is `Padrino::Mailer::Message`, so use
+  `is_a?`:
+
+```ruby
+# Before
+message.class == Mail::Message
+
+# After
+message.is_a?(Mail::Message)
+```
+
+- **Overriding Padrino helpers in mailers:** a method defined on `Mail::Message`
+  or `Mail::Part` to override a Padrino helper (such as `asset_path`) no longer
+  takes effect and silently falls back to Padrino's helper. Put the override in
+  a module and include it in both `Padrino::Mailer::Message` and
+  `Padrino::Mailer::Part`. (New helper methods you added to `Mail::Message` that
+  do not override a Padrino helper still reach mailer templates.)
+
+```ruby
+# Before
+class Mail::Message
+  def asset_path(kind, source = nil)
+    "/cdn/#{kind}/#{source}"
+  end
+end
+
+# After
+module CustomMailerHelpers
+  def asset_path(kind, source = nil)
+    "/cdn/#{kind}/#{source}"
+  end
+end
+
+Padrino::Mailer::Message.include(CustomMailerHelpers)
+Padrino::Mailer::Part.include(CustomMailerHelpers)
+```
+
+- **Constructing messages or parts directly:** replace `Mail::Message.new(app)`
+  with `Padrino::Mailer::Message.new(app)`, and `Mail::Part.new` (when rendering
+  a template or passing a symbol content type such as `:html`) with
+  `Padrino::Mailer::Part.new`.
+- **Mail built or read directly with the `mail` gem:** attachments, parts made
+  by `mail`, and messages read with `Mail.read` or `Mail.new` return the header
+  string from `content_type`, not a symbol; compare `mime_type` against
+  `'text/plain'` or `'text/html'`. In mail built with `Mail.new` or
+  `Mail.deliver`, `content_type :html` silently sends `text/plain` without an
+  error — pass a full header string instead:
+
+```ruby
+# Before
+Mail.new { content_type :html; body '<p>Hello</p>' }
+
+# After
+Mail.new { content_type 'text/html; charset=UTF-8'; body '<p>Hello</p>' }
+```
+
+- **Logging:** mail sent directly with `Mail.deliver` is no longer written to
+  Padrino's log.
+
+--------------------------------------------------------------------------------
+
+## 7. Caching
+
+`padrino-cache` ships built-in `:LRUHash` (default), `:Memory`, and `:File`
+stores and no longer depends on `moneta`.
+
+- **Clear existing `:File` caches on deploy:** the built-in `:File` store names
+  its files differently, so entries written by `0.19` are not read. Run
+  `cache.clear` once when you deploy, or delete your app's cache folder (for
+  example `tmp/<app>/cache`).
+- **Add `gem 'moneta'` if you need another adapter or Moneta-only features:**
+  use `gem 'moneta'` for `:Redis`, `:Memcached`, `:Mongo`, or other adapters, or
+  if you pass Moneta options such as `:serializer`. Built-in stores also do not
+  implement `values_at`, `merge!`, `with`, or per-call `:prefix` (which raises
+  `ArgumentError`). If you rely on those, instantiate Moneta directly:
+
+```ruby
+# Before (relied on Moneta through Padrino::Cache)
+set :cache, Padrino::Cache.new(:File, dir: Padrino.root('tmp', 'cache'))
+
+# After (when using Moneta-only methods or per-call :prefix)
+set :cache, Moneta.new(:File, dir: Padrino.root('tmp', 'cache'), expires: true)
+```
+
+- **Counters and `raw: true` values now expire with the store:** `increment`,
+  `decrement`, and `store(..., raw: true)` now follow the store's or call's
+  `:expires` limit instead of staying permanently. Pass `expires: false` on the
+  call that creates the entry to keep it forever:
+
+```ruby
+# Before (stayed forever in 0.19 even on an expiring store)
+cache.increment('hits')
+
+# After (explicitly never expires)
+cache.increment('hits', 1, expires: false)
+```
+
+- **Store `:expires` validation and `each_key`:** `:expires` on a store must be
+  a number of seconds (for example `3600` or `1.hour.to_i`), `true`, or `false`;
+  other values now raise `ArgumentError` instead of being ignored. `each_key`
+  now yields the plain keys instead of their marshaled form.
+
+--------------------------------------------------------------------------------
+
+## 8. Routing and Cascade Behavior
+
+### Content Type Does Not Carry Across `pass`
+
+A `content_type` set by a route that then calls `pass` — or by its `provides:`,
+conditions, or controller `before` / `after` filters — no longer carries over to
+the next route, the `404` / `405` page, or the block passed to `pass` (an
+app-level `before` filter still carries over). Set `content_type` in the route
+that answers:
+
+```ruby
+# Before (relied on :json carrying across pass)
+get '/items' do
+  content_type :json
+  pass
+end
+
+get '/items' do
+  '{"items":[]}'
+end
+
+# After
+get '/items' do
+  content_type :json
+  pass
+end
+
+get '/items' do
+  content_type :json
+  '{"items":[]}'
+end
+```
+
+### Error Handlers in Cascaded Apps
+
+When a request reaches a mounted app through `cascade` (or a Sinatra app wrapped
+around Padrino's router), that app's `not_found` and `error` blocks now run
+after `halt` or `status` sets a status they handle (`404`, `403`, `405`, `422`,
+and so on), matching how the app behaves when mounted alone. That means an
+`error(403)` block replaces a body the route gave, such as JSON:
+
+```ruby
+# Before (in 0.19, halt 403 skipped error(403) when reached via cascade)
+error(403) { 'HTML forbidden page' }
+get('/secret') { halt 403, '{"error":"denied"}' }
+
+# After (keep a route-supplied body when present)
+error(403) { response.body.empty? ? 'HTML forbidden page' : response.body }
+get('/secret') { halt 403, '{"error":"denied"}' }
+```
+
+Exceptions raised in an `after` filter of a cascaded app now answer `500`
+instead of `200`.
+
+--------------------------------------------------------------------------------
+
+## 9. Existing Admin Panels
+
+Existing `0.18` and `0.19` admins continue to work on Padrino `1.0`, including
+Haml and Slim admin views as long as their template gem remains in your
+`Gemfile`. You do not have to regenerate your admin during the `1.0` upgrade.
+
+### Fix Bulk Delete in Existing Active Record Admins
+
+In `0.18` and `0.19` Active Record admins, "delete selected" (`destroy_many`)
+reports success without deleting records or fails when one record is selected.
+In each `admin/controllers/*.rb`, replace `Model.destroy records` with
+`records.map(&:destroy).all?`:
+
+```ruby
+# Before (admin/controllers/posts.rb)
+elsif Post.destroy posts
+
+# After
+elsif posts.map(&:destroy).all?
+```
+
+Apply the same change in `admin/controllers/accounts.rb` (`Account.destroy accounts`
+to `accounts.map(&:destroy).all?`).
+
+### New Admin Templates Are ERB-Only
+
+New admins generated with `padrino g admin` always use ERB templates, even in a
+Haml, Slim, or Liquid project (`padrino g admin -e haml` and `-e slim` stop with
+a message). If your project overrides admin templates in
+`generators/templates/`, those apply only to legacy admins; place overrides for
+a `1.0` admin under `generators/templates/v2/`, mirroring the gem's
+`templates/v2/` layout with `app/` and `assets/` copied whole.
 
 --------------------------------------------------------------------------------
 
 ## Upgrading an Existing Admin
 
-Existing 0.18 and 0.19 admins continue to work after upgrading to Padrino 1.0 —
-including Haml and Slim views, as long as the renderer gem stays in your
-`Gemfile`. You do not have to regenerate your admin right away.
-
-When you want the 1.0 Bootstrap 5.3 admin (dashboard cards, list paging,
-sorting, and search, show pages, typed form fields, and `/admin/profile`), pick
-one of the two paths below on a git branch.
-
-If your project has its own admin templates in `generators/templates/`, those
-apply only to the older admin. Put templates for a 1.0 admin in
-`generators/templates/v2/`, laid out like the gem's `templates/v2/`, and copy the
-`app/` and `assets/` folders whole.
+When you are ready to move an existing admin to the `1.0` Bootstrap 5.3 admin
+(dashboard cards, list paging, sorting, and search, show pages, typed form
+fields, and `/admin/profile`), use one of the two paths below on a git branch.
 
 ### Option 1: Upgrade in place
 
@@ -473,12 +537,12 @@ Use this path when your admin has few customizations.
     or `db/seeds.rb`, answer `n` if prompted to overwrite them. New admin views
     are generated as ERB even if the rest of your project uses Haml or Slim.
 
-    The first command may print `Problem loading config/boot.rb`, because
-    `config/apps.rb` still mounts the admin you just removed. It then creates the
-    new one and finishes normally. Skip the `db:seed` step it suggests: your
+    The first command may print `Problem loading config/boot.rb` because
+    `config/apps.rb` still mounts the admin you just removed. It then creates
+    the new one and finishes normally. Skip the `db:seed` step it suggests: your
     accounts are still in the database.
 
-    In `.components`, remove `:admin_renderer:` if it is there.
+    In `.components`, remove `:admin_renderer:` if it is present.
 
 3. Compare the new files with your old ones, and port any custom roles,
    filters, or controller logic:
@@ -495,7 +559,7 @@ Use this path when your admin has few customizations.
 Use this path when your admin has heavy customizations and you want to keep
 `/admin` running while you port them.
 
-1. Create a branch and generate the 1.0 admin under a temporary name:
+1. Create a branch and generate the `1.0` admin under a temporary name:
 
     ```shell
     $ git checkout -b admin-1-0
@@ -523,6 +587,6 @@ Use this path when your admin has heavy customizations and you want to keep
 
 5. In `.components`, rename `admin_v2: 2` under `:admin_ui:` to `admin: 2`
    (and remove `:admin_renderer:` if present) so future `padrino g admin_page`
-   commands generate 1.0 ERB views.
+   commands generate `1.0` ERB views.
 
 6. Start the app and verify `/admin`.
