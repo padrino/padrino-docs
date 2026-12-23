@@ -6931,7 +6931,7 @@ following view will allow nested form creation:
     - unless address_form.object.new_record?
       = address_form.check_box '_destroy'
       = address_form.label '_destroy', caption: 'Remove'
-    = submit_tag 'Save'
+  = submit_tag 'Save'
 ```
 
 This produces nested field names such as `person[addresses_attributes][0][street]`
@@ -6967,9 +6967,10 @@ end
 
 The form differs from the one above in three places. Sequel models answer
 `new?` instead of `new_record?`, the box that removes a record is called
-`_delete`, and each saved record needs a hidden field with its primary key.
-Without that field, Sequel can't tell which record to update, so it adds the
-addresses again each time the form is saved:
+`_delete`, and each saved record needs a hidden field with its primary key, so
+that Sequel can tell which one to update. Without that field, saving this form
+raises an error about `_delete=`, and a form without the remove box adds the
+addresses again:
 
 ```haml
 = f.fields_for :addresses do |address_form|
