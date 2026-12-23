@@ -43,8 +43,8 @@ Watch for three places where older code breaks:
 
 ## Streaming and `Rack::Response` bodies
 
-Rack 3 adds **callable streaming bodies**—a `Proc` or object responding to
-`#call(stream)` rather than `#each`—alongside traditional enumerable bodies.
+Rack 3 adds **callable streaming bodies** (a `Proc` or another object with
+`#call(stream)` instead of `#each`) alongside traditional enumerable bodies.
 
 Inside Padrino routes:
 
@@ -108,10 +108,9 @@ followed by `run Padrino.application`) works unchanged. Two Rack 2 patterns no
 longer work:
 
 - **Option comment lines (`#\ ...`):** Rack 3 removed support for server option
-  comments on the first line of `config.ru` (such as `#\ -p 3000 -s puma`).
-  `Rack::Builder.parse_file` raises `RuntimeError: Parsing options from the
-  first comment line is no longer supported`, and `Rackup::Server` ignores them.
-  Pass options on the command line (`padrino start -p 3000 -a puma`,
+  comments on the first line of `config.ru` (such as `#\ -p 3000 -s puma`): the
+  app stops with `Parsing options from the first comment line is no longer
+  supported`. Remove the line and pass the options on the command line (`padrino start -p 3000 -a puma`,
   `bundle exec puma -p 3000`, `bundle exec rackup -p 3000`) or in the server's
   own config file. See [Deployment](/guides/advanced-usage/deployment "Deployment").
 - **`Rack::Builder.parse_file` return value:** In Rack 3,
@@ -140,7 +139,7 @@ and setting `SESSION_SECRET`.
 
 ## Middleware that breaks on Rack 3
 
-Custom or third-party Rack 2 middleware commonly fails on Rack 3 in five ways:
+Custom or third-party Rack 2 middleware commonly fails on Rack 3 in these ways:
 
 - **Removed Rack 2 constants:** Replace `Rack::Utils::HeaderHash` with
   `Rack::Headers`, `Rack::File` with `Rack::Files`, and remove `Rack::Chunked`
@@ -148,15 +147,17 @@ Custom or third-party Rack 2 middleware commonly fails on Rack 3 in five ways:
 - **Uppercase headers, integer values or string statuses:** Wrap your app with
   `Rack::Lint` in a test to catch violations before deployment.
 - **Calling `env['rack.input'].rewind` unconditionally:** Rack 3 no longer
-  requires `rack.input` to be rewindable (`Rack::Lint`'s input wrapper does not
-  define `rewind`, raising `NoMethodError`). Check `respond_to?(:rewind)` or
-  buffer the body if middleware needs to read it more than once.
+  requires `rack.input` to be rewindable, and since Rack 3.1 it can be missing
+  when a request has no body. Check `respond_to?(:rewind)`, and buffer the body
+  if the middleware needs to read it more than once.
 - **Assuming every response body responds to `#each`:** Middleware that calls
   `body.each` unconditionally raises `NoMethodError` on Rack 3 callable
   (`Proc`) streaming bodies. Guard with `body.respond_to?(:each)` or pass
   callable bodies through untouched.
-- **Other Sinatra 4 and Rack 3.1 defaults:** `.js` now maps to
-  `text/javascript` on Rack 3.1+ (see
-  [Provides Formats](/guides/controllers/provides-formats "Provides Formats")),
-  and route parameters are percent-decoded once to match Sinatra 4 (see
-  [Routing](/guides/controllers/routing "Routing")).
+
+## Other changed defaults
+
+- `.js` maps to `text/javascript` since Rack 3.1. See
+  [Provides Formats](/guides/controllers/provides-formats "Provides Formats").
+- Since Padrino 0.19, route parameters are percent-decoded once, as in
+  Sinatra 4. See [Routing](/guides/controllers/routing "Routing").
