@@ -58,7 +58,8 @@ Projects generated with Padrino 0.18.0 or later already read `SESSION_SECRET`
 in `config/apps.rb`, with a fallback value generated with the project for when
 it isn't set. That committed value is for development: an app in production
 refuses to boot when its session secret appears as a quoted string in
-`config/apps.rb` or the app file.
+`config/apps.rb` or the app file. An app that keeps its sessions in a cookie also
+refuses to boot in production when the secret is empty.
 
 ```ruby
 set :session_secret, ENV.fetch('SESSION_SECRET') { '...' } # the generated value
