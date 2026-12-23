@@ -1972,6 +1972,13 @@ Padrino.logger.info('saved')
   JavaScript in a `data-` attribute. See
   [Template Rendering](/guides/controllers/rendering "Template Rendering").
 
+- **Haml 5's own view helpers are gone with it:** `haml_tag`, `haml_concat`,
+  `capture_haml`, `list_of`, `surround`, `precede`, `succeed` and
+  `find_and_preserve` don't exist in a Padrino app on Haml 6 or later, and a
+  view that calls one raises `NoMethodError`. Replace `capture_haml` with
+  `capture_html`, print the result of `content_tag` with `=` instead of using
+  `haml_tag` or `haml_concat`, and write the others out in the template.
+
 - **Hamlit support removed:** replace the `hamlit` gem with `haml >= 6`, or
   remove it if your app does not use it. Loading `padrino-helpers` with
   `hamlit` in the bundle raises an error.
