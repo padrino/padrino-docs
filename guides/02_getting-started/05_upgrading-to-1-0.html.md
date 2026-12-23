@@ -166,12 +166,12 @@ clear every deprecation warning before moving to `1.0`.
 
 - **Update `session_secret` in `config/apps.rb`:** projects generated on `0.16`
   and `0.17` hardcode the secret in `config/apps.rb`. In `0.19`, booting in
-  production prints a warning; in `1.0`, it refuses to boot. Generate a secret
-  with `bundle exec padrino rake secret`, set `SESSION_SECRET` in production,
-  and update `config/apps.rb`:
+  production prints a warning; in `1.0`, it refuses to boot. Generate a new
+  secret with `bundle exec rake secret`, set `SESSION_SECRET` to it in
+  production, and change only the quoted value in `config/apps.rb`:
 
 ```ruby
-set :session_secret, ENV.fetch('SESSION_SECRET') { 'development-fallback-secret' }
+set :session_secret, ENV.fetch('SESSION_SECRET') { 'current value' }
 ```
 
 - **Check `.js` MIME types for Rack 3.1:** `content_type :js` now sends
@@ -355,10 +355,13 @@ Padrino.logger.info('saved')
   (Sequel remains unpinned).
 
 - **Session secret enforced in production:** set `SESSION_SECRET` in production
-  to a new value (`padrino rake secret` prints one) and read it in
-  `config/apps.rb` with `ENV.fetch('SESSION_SECRET')`. An app whose session secret
-  is a quoted string in `config/apps.rb` or the app file refuses to boot. With a
-  new secret, users have to sign in again.
+  to a new value (`bundle exec rake secret` prints one). An app whose session
+  secret is a quoted string in `config/apps.rb` or the app file refuses to boot.
+  Wherever a secret is written without reading that variable, change only the
+  quoted value to `ENV.fetch('SESSION_SECRET') { 'current value' }`. That includes
+  `secret:` and `secrets:` in `set :sessions`; remove older secrets listed in
+  `secrets:`, and `legacy_hmac_secret:`. Don't move the old secret into the
+  variable: with a new one, users have to sign in again.
 
 - **CSRF protection defaults on whenever sessions are enabled:** apps that
   enable `sessions` without setting `protect_from_csrf` now protect `POST`,

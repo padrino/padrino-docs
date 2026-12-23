@@ -65,7 +65,7 @@ set :session_secret, ENV.fetch('SESSION_SECRET') { '...' } # the generated value
 ```
 
 Older projects set only a random one there. The secret must be at least 64
-bytes long. Generate your own with `padrino rake secret`, or:
+bytes long. Generate your own with `bundle exec rake secret`, or:
 
 ```bash
 $ ruby -rsecurerandom -e 'puts SecureRandom.hex(64)'

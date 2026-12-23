@@ -93,7 +93,7 @@ end
 
 Register `Padrino::Auth` in your application, enable sessions, and declare
 your role rules. The session secret comes from `SESSION_SECRET` (generate one
-with `padrino rake secret`), so it never sits in your source:
+with `bundle exec rake secret`), so it never sits in your source:
 
 ```ruby
 # app/app.rb
