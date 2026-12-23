@@ -379,7 +379,7 @@ Padrino.logger.info('saved')
   - Add `gem 'moneta'` to your `Gemfile` if you use any other store (such as
     `:Redis`, `:Memcached`, or `:Mongo`), a Moneta option such as `:serializer`,
     or something only Moneta's own stores do: `with`, `values_at`, `merge!`, or
-    `:prefix` or `:raw` on a single call, which the built-in stores refuse. For
+    `:prefix` on a single call, which the built-in stores refuse. For
     those, also set the store yourself, for example
     `set :cache, Moneta.new(:File, dir: Padrino.root('tmp', 'cache'), expires: true)`.
 

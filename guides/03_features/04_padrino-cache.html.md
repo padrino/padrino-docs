@@ -350,7 +350,7 @@ The `:LRUHash`, `:Memory` and `:File` stores are built into `padrino-cache`. The
 other stores, such as `:Redis`, `:Memcached` and `:Mongo`, come from the
 [Moneta](http://rubydoc.info/gems/moneta) gem: add `gem 'moneta'` to your
 `Gemfile` to use one, or to pass a Moneta option such as `:serializer`. The
-built-in stores refuse `:prefix` and `:raw` on a single call; for those, set a
+built-in stores refuse `:prefix` on a single call; for that, set a
 store made with `Moneta.new`. See the
 [Moneta documentation](http://rubydoc.info/gems/moneta) if you have special
 requirements, for example if you want to configure the marshalling mechanism
