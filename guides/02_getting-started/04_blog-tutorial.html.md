@@ -456,7 +456,7 @@ interface a try.
 Visit <http://localhost:3000/admin> and login using the credentials you had
 setup during the seed.
 
-There should now be two tabs, one for **Posts** and one for **Accounts**.
+There should now be navigation items for **Dashboard**, **Posts**, and **Accounts**.
 
 Now click on 'Posts'. Padrino Admin allows you to easily create new records by clicking "New". It has
 a form all ready complete with the fields you had generated prior in the
@@ -614,7 +614,7 @@ BlogTutorial::Admin.controllers :posts do
   ...
 
   post :create do
-    @post = Post.new(params[:post])
+    @post = Post.new(params[:post] || {})
     @post.account = current_account
     ...
   end
@@ -659,7 +659,7 @@ author:
 ```
 
 Now, lets add another user. Revisit <http://localhost:3000/admin> and click on
-the Account tab. Now create a new Account record (don't forget to give the new
+**Accounts**. Now create a new Account record (don't forget to give the new
 account the admin role). Once you have a new account, try logging into it and
 then adding one more post in the admin interface. There you have it,
 multiple users and posts!

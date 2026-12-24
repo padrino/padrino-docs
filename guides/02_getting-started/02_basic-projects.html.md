@@ -143,8 +143,8 @@ $ bundle exec rake db:seed
 You will see this in your terminal:
 
 ```shell
-Which email do you want use to log into admin? info@padrino.local
-Tell me the password to use: secretpassword
+Which email do you want use for logging into admin? info@padrino.local
+Tell me the password to use:
 
 =================================================================
 Account has been successfully created, now you can login with:

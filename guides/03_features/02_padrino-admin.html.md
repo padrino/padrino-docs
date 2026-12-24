@@ -95,8 +95,8 @@ sortable and searchable columns:
 
 ```ruby
 get :index do
-  @title = 'Posts'
-  @list = admin_list(Post.all, sort: %w[id title body created_at], search: %w[title body])
+  @page_title = 'Posts'
+  @list = admin_list(Post.all, sort: ["id", "title", "body", "created_at", "updated_at"], search: ["title", "body"])
   @posts = @list.records
   render 'posts/index'
 end
