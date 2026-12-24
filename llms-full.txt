@@ -3776,6 +3776,87 @@ Both remove the stub when the test ends. The generator sets mocha up for RSpec,
 minitest and test-unit; with cucumber it only adds the gem and prints how to set
 it up.
 
+## Browser Tests with Capybara
+
+rack-test doesn't run JavaScript. To test a page that needs it (an htmx swap, a
+`data-confirm` link), drive a real browser with
+[Capybara](https://github.com/teamcapybara/capybara) and
+[Cuprite](https://github.com/rubycdp/cuprite). You need Chrome or Chromium
+installed; it runs without opening a window. Add the gems:
+
+```shell
+$ bundle add capybara cuprite --group test
+```
+
+Then add this to the end of the test helper:
+
+```ruby
+require 'capybara/minitest' # with RSpec: require 'capybara/rspec'
+require 'capybara/cuprite'
+
+Capybara.app = Padrino.application
+Capybara.default_driver = :cuprite
+```
+
+Here is a page whose button asks for confirmation, then changes the page:
+
+```ruby
+# app/controllers/posts.rb
+Demo::App.controllers :posts do
+  get :draft do
+    %(<button onclick="if (confirm('Sure?')) this.outerHTML = 'Published'">Publish</button>)
+  end
+end
+```
+
+Its test with RSpec, where `type: :feature` adds Capybara's methods:
+
+```ruby
+# spec/browser/posts_spec.rb
+require 'spec_helper'
+
+RSpec.describe 'a draft', type: :feature do
+  it 'is published after a confirmation' do
+    visit '/posts/draft'
+    accept_confirm('Sure?') { click_on 'Publish' }
+    expect(page).to have_text 'Published'
+  end
+end
+```
+
+The same test with minitest:
+
+```ruby
+# test/browser/posts_test.rb
+require File.expand_path("#{__dir__}/../test_config.rb")
+
+describe 'a draft' do
+  include Capybara::DSL
+  include Capybara::Minitest::Assertions
+
+  after { Capybara.reset_sessions! }
+
+  it 'is published after a confirmation' do
+    visit '/posts/draft'
+    accept_confirm('Sure?') { click_on 'Publish' }
+    assert_text 'Published'
+  end
+end
+```
+
+`rake spec` and `rake test` run these tests too. Unlike with rack-test:
+
+- The app runs in another thread, so the browser doesn't see rows from a
+  transaction the test hasn't committed. Delete test data after each test instead of
+  rolling it back.
+- A test can't set `rack.session`; sign in through the login form.
+- If the app sets `host_authorization` in the test environment, its
+  `permitted_hosts` must include `127.0.0.1`.
+
+Chrome's sandbox doesn't start when Chrome runs as root, as in many containers, and
+the test stops with `Browser did not produce websocket url`. Run the tests as another
+user, or set `FERRUM_CHROME_DOCKERIZE=true` to turn the sandbox off.
+
 ---
 
 # Features: Authentication Without the Admin
