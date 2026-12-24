@@ -14,7 +14,7 @@ folder and create a file as such:
 ```ruby
 # app/controllers/main.rb or app/controllers.rb
 
-SimpleApp.controller do
+Demo::App.controllers do
   get '/test' do
     'Text to return'
   end

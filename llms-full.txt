@@ -2762,7 +2762,9 @@ Padrino.mount('MyProject::Website', app_file: Padrino.root('website/app.rb')).to
 
 This will configure each application to match to the given host pattern
 simplifying routing considerably. Applications are tried in this order, so one
-with a broad pattern goes last.
+with a broad pattern goes last. A string has to match the whole `Host` header,
+port included. If the address has one, as in `blog.example.org:3000`, use a pattern
+such as `/blog\.example\.org/` instead.
 
 --------------------------------------------------------------------------------
 
@@ -2856,7 +2858,7 @@ method accessible within your app and any controller or views:
 
 ```ruby
 # controllers/example.rb
-SimpleApp.controllers do
+Demo::App.controllers do
   get('/test') { logger.info 'This is a test' }
 end
 ```
@@ -2927,9 +2929,12 @@ options:
 
 ```ruby
 # app.rb
-class SimpleApp < Padrino::Application
-  disable :reload # reload is disabled in all environments
-  enable  :reload # enabled in all environments
+module Demo
+  class App < Padrino::Application
+    disable :reload # never reload
+    # or
+    enable :reload # reload in every environment
+  end
 end
 ```
 
@@ -5089,7 +5094,7 @@ folder and create a file as such:
 ```ruby
 # app/controllers/main.rb or app/controllers.rb
 
-SimpleApp.controller do
+Demo::App.controllers do
   get '/test' do
     'Text to return'
   end
@@ -5364,11 +5369,13 @@ By default, templates are rendered in `views/layouts/application` if that file
 exists. With Padrino, a custom layout can be specified for the whole app:
 
 ```ruby
-class SimpleApp < Padrino::Application
-  register Padrino::Helpers
+module Demo
+  class App < Padrino::Application
+    register Padrino::Helpers
 
-  # Use the layout located in views/layouts/custom.haml
-  layout :custom
+    # Use the layout located in views/layouts/custom.haml
+    layout :custom
+  end
 end
 ```
 
@@ -5376,14 +5383,14 @@ Note that layouts are *scoped by controller*, so you can apply different layouts
 to different controllers:
 
 ```ruby
-SimpleApp.controllers :posts do
+Demo::App.controllers :posts do
   # Apply a layout for routes in this controller
   # Layout file would be in 'app/views/layouts/posts.haml'
   layout :posts
   get('/') { render :haml, 'Uses posts layout' }
 end
 
-SimpleApp.controllers :accounts do
+Demo::App.controllers :accounts do
   # Padrino allows you to apply a different layout for this controller
   # Layout file would be in 'app/views/layouts/accounts.haml'
   layout :accounts
@@ -5395,7 +5402,7 @@ If necessary, you also can overwrite the layout for a given route, or render
 without one:
 
 ```ruby
-SimpleApp.controllers :admin do
+Demo::App.controllers :admin do
   get :index do
     render 'admin/index', layout: :admin
   end
@@ -6451,8 +6458,8 @@ Rails view helpers.
 
 Output helpers are a collection of important methods for managing, capturing and
 displaying output in various ways and is used frequently to support higher-level
-helper functions. There are three output helpers worth mentioning:
-`content_for`, `capture_html`, and `concat_content`
+helper functions. The ones worth mentioning are `content_for`, `capture_html`,
+`concat_content` and `concat_safe_content`.
 
 The `content_for` functionality supports capturing content and then rendering
 this into a different place such as within a layout. One such popular example is
@@ -6509,7 +6516,10 @@ end
 This will capture the template body passed into the `form_tag` block and then
 append the content to the template through the use of `concat_safe_content`,
 which adds HTML as it is; `concat_content` escapes text that isn't marked as
-safe. These helpers work for both haml and erb templates using the same syntax.
+safe.
+
+In ERB, call such a helper with `<% %>`: `<% form_tag '/register' do %>`. In Haml
+and Slim it returns the HTML instead, so call it with `=`: `= form_tag '/register' do`.
 
 ## List of Output Helpers
 
@@ -6528,11 +6538,11 @@ safe. These helpers work for both haml and erb templates using the same syntax.
   - Captures the html from a block of template code for erb or haml
   - `capture_html(&block)` => "...html..."
 - `concat_content(text = '')`
-  - Outputs the given text to the templates buffer directly in erb or haml
-  - `concat_content("This will be output to the template buffer in erb or
-    haml")`
+  - Outputs the given text to the template, escaping it unless it's marked as
+    safe
+  - `concat_content("This text will be escaped")`
 - `concat_safe_content(text = '')`
-  - Outputs the given HTML to the templates buffer without escaping it
+  - Outputs the given HTML to the template without escaping it
   - `concat_safe_content("<b>bold</b>")`
 
 ---
@@ -8832,7 +8842,7 @@ You can access <http://localhost:3000/index> as you run padrino on MRI...
 
 [Warbler](https://github.com/jruby/warbler "Warbler") packages an app as a WAR
 file with [JRuby-Rack](https://github.com/jruby/jruby-rack "JRuby-Rack"),
-which doesn't support Rack 3. Padrino needs Rack 3 since 0.18, so a WAR built from a
+which doesn't support Rack 3. Padrino needs Rack 3 since 0.16, so a WAR built from a
 Padrino project fails to start (`cannot load such file -- rack/chunked`).
 Serve the project with a Rack server that runs on JRuby instead, such as Puma.
 Add it to your `Gemfile`:

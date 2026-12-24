@@ -7,8 +7,8 @@ title: Output Helpers
 
 Output helpers are a collection of important methods for managing, capturing and
 displaying output in various ways and is used frequently to support higher-level
-helper functions. There are three output helpers worth mentioning:
-`content_for`, `capture_html`, and `concat_content`
+helper functions. The ones worth mentioning are `content_for`, `capture_html`,
+`concat_content` and `concat_safe_content`.
 
 The `content_for` functionality supports capturing content and then rendering
 this into a different place such as within a layout. One such popular example is
@@ -65,7 +65,10 @@ end
 This will capture the template body passed into the `form_tag` block and then
 append the content to the template through the use of `concat_safe_content`,
 which adds HTML as it is; `concat_content` escapes text that isn't marked as
-safe. These helpers work for both haml and erb templates using the same syntax.
+safe.
+
+In ERB, call such a helper with `<% %>`: `<% form_tag '/register' do %>`. In Haml
+and Slim it returns the HTML instead, so call it with `=`: `= form_tag '/register' do`.
 
 ## List of Output Helpers
 
@@ -84,9 +87,9 @@ safe. These helpers work for both haml and erb templates using the same syntax.
   - Captures the html from a block of template code for erb or haml
   - `capture_html(&block)` => "...html..."
 - `concat_content(text = '')`
-  - Outputs the given text to the templates buffer directly in erb or haml
-  - `concat_content("This will be output to the template buffer in erb or
-    haml")`
+  - Outputs the given text to the template, escaping it unless it's marked as
+    safe
+  - `concat_content("This text will be escaped")`
 - `concat_safe_content(text = '')`
-  - Outputs the given HTML to the templates buffer without escaping it
+  - Outputs the given HTML to the template without escaping it
   - `concat_safe_content("<b>bold</b>")`

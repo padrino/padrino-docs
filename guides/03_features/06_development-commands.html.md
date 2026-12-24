@@ -15,7 +15,7 @@ method accessible within your app and any controller or views:
 
 ```ruby
 # controllers/example.rb
-SimpleApp.controllers do
+Demo::App.controllers do
   get('/test') { logger.info 'This is a test' }
 end
 ```
@@ -86,9 +86,12 @@ options:
 
 ```ruby
 # app.rb
-class SimpleApp < Padrino::Application
-  disable :reload # reload is disabled in all environments
-  enable  :reload # enabled in all environments
+module Demo
+  class App < Padrino::Application
+    disable :reload # never reload
+    # or
+    enable :reload # reload in every environment
+  end
 end
 ```
 
