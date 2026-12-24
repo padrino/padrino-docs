@@ -9932,7 +9932,9 @@ end
 
 `csrf: false` turns off Rodauth's own CSRF check, because Padrino's
 `protect_from_csrf` already covers these forms. Generated projects turn it on in
-`config/apps.rb`. Leave it on.
+`config/apps.rb`. Leave it on. For webhooks, leave out their paths with
+`set :protect_from_csrf, except: %r{\A/webhooks/}`. Don't use
+`allow_disabled_csrf`, which would leave Rodauth's forms unchecked.
 
 Restart the server after you change this file.
 
@@ -9994,9 +9996,14 @@ render it:
 ```
 
 The `<%==` matters: Rodauth's pages are plain strings, and `<%= yield %>` would
-escape their HTML. In this layout, use only Padrino's view helpers and
-`rodauth`: Rodauth's pages can't see the app's own helpers, `current_account`
-included. For a named route, call `Shop::App.url(:account, :index)`.
+escape their HTML. Rodauth's pages use this layout outside your app, so some
+things don't work in it:
+
+- The app's own helpers, `current_account` included, and `settings`, `params` and
+  `partial`.
+- Helpers that take a block written with `<% %>`, such as `<% form_tag ... do %>`.
+  Write the tag in HTML, with `<%= csrf_token_field %>` inside a form that posts.
+- `url(:account, :index)`. Call `Shop::App.url(:account, :index)` instead.
 
 ## 6. Protect a Controller
 
@@ -10036,6 +10043,9 @@ end
 <%# app/views/home/index.erb %>
 <h1>Welcome to the shop</h1>
 ```
+
+The filter covers the routes in its own `controllers` block, so add it to every
+block that needs it.
 
 Protect pages in the controller, as above, and not by path in `RodauthApp`.
 Padrino's router decodes a path before matching it and Roda doesn't, so
@@ -10082,20 +10092,27 @@ handles TLS, have it send `X-Forwarded-Proto: https`.
   in `RodauthApp`, create the same tables in an Active Record migration, and load
   the account with `Account.find_by(id: rodauth.session_value)`.
 - **An app mounted at `/shop`:** set `prefix '/shop'`, `default_redirect '/shop'`
-  and `login_redirect '/shop/account'` in `RodauthApp`. Leave `APP_URL` without
+  and `login_redirect '/shop/account'` in `RodauthApp`. In the layout, use
+  `Shop::App.url(:account, :index)` for the account link. Leave `APP_URL` without
   the path.
 - **A project with the Padrino admin:** the admin already has an `Account` model
   and an `accounts` table. Name Rodauth's `User` and `users`, and add
   `accounts_table :users`.
 - **Change a page:** Rodauth uses your template when one exists in `app/views`
-  under its name, such as `login.erb` or `reset-password-email.erb`. Copy the
-  original from the gem's `templates` folder. The built-in pages use Bootstrap's
-  class names.
-- **More features:** `:lockout` stops password guessing, `:active_sessions` lets
-  people sign out everywhere, and `:change_password`, `:change_login` and
-  `:close_account` let them manage the account. Add the name to `enable`, and its
-  table to a migration if it has one. See the
-  [Rodauth documentation](https://rodauth.jeremyevans.net/documentation.html).
+  under its name, such as `login.erb` or `reset-password-email.erb`. Start from
+  the original in the gem's `templates` folder, such as `login.str`, and change
+  each `#{...}` to `<%== ... %>`. The built-in pages use Bootstrap's class names.
+- **Sign out everywhere:** enable `:active_sessions`, create its table, and add
+  `rodauth.check_active_session` after `rodauth.load_memory`. Without that line,
+  the other sessions stay signed in. The choice is on the `/logout` page, so link
+  to it instead of posting straight to it.
+- **Change the email address:** enable `:change_login` together with
+  `:verify_login_change`, and create the table for the second one. Without it,
+  people can switch to an address that isn't theirs.
+- **More features:** `:lockout` stops password guessing, and `:change_password`
+  and `:close_account` let people manage the account. The
+  [Rodauth documentation](https://rodauth.jeremyevans.net/documentation.html)
+  lists each feature's settings and tables.
 
 ---
 
