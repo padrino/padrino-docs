@@ -90,7 +90,7 @@ module Demo
   class App < Padrino::Application
     disable :reload # never reload
     # or
-    enable :reload # reload the app's files in every environment
+    enable :reload # reload the app's Ruby files in every environment
   end
 end
 ```

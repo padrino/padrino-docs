@@ -2933,7 +2933,7 @@ module Demo
   class App < Padrino::Application
     disable :reload # never reload
     # or
-    enable :reload # reload the app's files in every environment
+    enable :reload # reload the app's Ruby files in every environment
   end
 end
 ```
@@ -8854,21 +8854,20 @@ $ bundle install
 $ padrino start -e production -a puma -h 0.0.0.0 -p 3000
 ```
 
-To deploy to a Java servlet container instead,
-[Warbler](https://github.com/jruby/warbler "Warbler") 2.1.3 or later packages the
-project as a WAR file with
-[JRuby-Rack](https://github.com/jruby/jruby-rack "JRuby-Rack"). This needs
-JRuby 10, Java 21 and a container for Jakarta Servlet 5 or later, such as
-Tomcat 10:
+To deploy to a Java servlet container such as Tomcat instead, build a WAR file
+with [Warbler](https://github.com/jruby/warbler "Warbler"). Padrino needs its
+[JRuby-Rack](https://github.com/jruby/jruby-rack "JRuby-Rack") gem to be 2.0.1
+or later, or 1.3.1 or later in the 1.3 series for a container like Tomcat 9.
+Older versions don't support Rack 3. Warbler packs folders such as `app`,
+`config` and `lib`, but not `models`, `admin` or your project's other apps, so
+list the ones you have in `config/warble.rb`:
 
-```shell
-$ gem install warbler
-$ warble war
+```ruby
+# config/warble.rb
+Warbler::Config.new do |config|
+  config.dirs += %w[models admin]
+end
 ```
-
-Set `SESSION_SECRET` in the container's environment. JRuby-Rack supports Rack 3,
-which Padrino needs, since 2.0.1; with an older version the app fails to start
-(`cannot load such file -- rack/chunked`).
 
 ---
 
