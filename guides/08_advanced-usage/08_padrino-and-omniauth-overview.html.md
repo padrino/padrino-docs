@@ -11,6 +11,10 @@ This guide shows how to combine Padrino's access control (`Padrino::Auth` or
 [Authentication Without the Admin](/guides/features/authentication-without-the-admin "Authentication Without the Admin")
 for using it on its own) with [OmniAuth 2](https://github.com/omniauth/omniauth) Rack middleware.
 
+To sign people in with an email and password instead, with password reset and
+two-factor login, see
+[Rodauth with Padrino](/guides/advanced-usage/rodauth-with-padrino "Rodauth with Padrino").
+
 ## 1. Create the Project and Account Model
 
 Start by creating a project with Active Record and ERB:

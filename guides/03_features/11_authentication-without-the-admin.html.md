@@ -17,6 +17,10 @@ require 'padrino-admin/auth'
 `gem 'padrino-admin'` to your `Gemfile` if your project does not already bundle
 the full `padrino` gem.
 
+For email verification, password reset, "remember me" or two-factor login, use
+[Rodauth with Padrino](/guides/advanced-usage/rodauth-with-padrino "Rodauth with Padrino")
+instead.
+
 > Note: `Padrino::Auth` shares its namespace with the separate `padrino-auth`
 > gem.
 
