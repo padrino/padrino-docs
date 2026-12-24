@@ -2217,7 +2217,9 @@ end
 ```
 
 Using defaults makes sending email even easier when certain attributes are
-repeated between messages.
+repeated between messages. In a mailer, what a message sets wins over the
+mailer's `defaults`, and those win over the app's `mailer_defaults`. In an
+`email do ... end` block, `mailer_defaults` win over what the block sets.
 
 --------------------------------------------------------------------------------
 
