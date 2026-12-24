@@ -51,12 +51,14 @@ A simple template (plugin) file might look like this:
 # my_template.rb
 
 project :test => :rspec, :orm => :activerecord
+require_dependencies 'nokogiri'
+run_bundler # the steps below need the project's gems
+
 generate 'model', 'account username:string password:string'
 generate 'model', 'post title:string body:text'
 generate 'controller', 'posts get:index get:new post:new'
 generate 'controller', 'users get:index'
 generate 'migration', 'AddEmailToAccount email:string'
-require_dependencies 'nokogiri'
 
 git :init
 git :add, "."

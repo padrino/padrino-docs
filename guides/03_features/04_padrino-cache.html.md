@@ -83,6 +83,7 @@ You can also provide a custom `cache_key` in any route:
 
 ```ruby
 class SimpleApp < Padrino::Application
+  register Padrino::Helpers
   register Padrino::Cache
   enable :caching
 
@@ -205,6 +206,7 @@ fragment to be cached. It can be used in within a route:
 ```ruby
 # Caching a fragment
 class MyTweets < Padrino::Application
+  register Padrino::Helpers
   register Padrino::Cache  # includes helpers
   enable :caching          # turns on caching
 
@@ -214,7 +216,7 @@ class MyTweets < Padrino::Application
 
       @feed = cache("feed_for_#{username}", expires: 3) do
         @tweets = Tweet.all(username: username)
-        render 'partials/feedcontent'
+        render 'partials/feedcontent', layout: false
       end
 
       # Below outputs @feed somewhere in its markup
@@ -236,6 +238,7 @@ key:
 ```ruby
 # Multiple routes sharing the same cached fragment
 class MyTweets < Padrino::Application
+  register Padrino::Helpers
   register Padrino::Cache  # includes helpers
   enable :caching          # turns on caching
 
@@ -245,7 +248,7 @@ class MyTweets < Padrino::Application
 
       @feed = cache("feed_for_#{username}", expires: 3) do
         @tweets = Tweet.all(username: username)
-        render 'partials/feedcontent'
+        render 'partials/feedcontent', layout: false
       end
 
       # Below outputs @feed somewhere in its markup
@@ -257,7 +260,7 @@ class MyTweets < Padrino::Application
 
       @feed = cache("feed_for_#{username}", expires: 3) do
         @tweets = Tweet.all(username: username)
-        render 'partials/feedcontent'
+        render 'partials/feedcontent', layout: false
       end
 
       render 'feeds/show.iphone'
@@ -275,6 +278,7 @@ Finally, to DRY up things a bit, we might do:
 ```ruby
 # Multiple routes sharing the same cached fragment
 class MyTweets < Padrino::Application
+  register Padrino::Helpers
   register Padrino::Cache  # includes helpers
   enable :caching          # turns on caching
 
@@ -283,7 +287,7 @@ class MyTweets < Padrino::Application
     before do
       @feed = cache("feed_for_#{params[:username]}", expires: 3) do
         @tweets = Tweet.all(username: params[:username])
-        render 'partials/feedcontent'
+        render 'partials/feedcontent', layout: false
       end
     end
 
@@ -320,7 +324,8 @@ cache_key { request.path_info + '?' + params.slice('page').to_param }
 
 ## Caching Store
 
-You can set a global caching option or a per app caching options.
+`Padrino.cache` is one store for the whole project that you read and write
+yourself. The page and fragment helpers above use the store of their app.
 
 ### Global Caching Options
 
@@ -369,6 +374,9 @@ set :cache, Padrino::Cache.new(:Redis)
 set :cache, Padrino::Cache.new(:File, dir: Padrino.root('tmp', app_name.to_s, 'cache')) # default for named app classes
 ```
 
+To set it for every app, put the same `set :cache` line in the
+`Padrino.configure_apps` block of `config/apps.rb`.
+
 You can manage your cache from anywhere in your app:
 
 ```ruby
@@ -396,6 +404,7 @@ user a favor and instantly re-render the feed.
 ```ruby
 # Expiring fragment-level cached content
 class MyTweets < Padrino::Application
+  register Padrino::Helpers
   register Padrino::Cache # includes helpers
   enable :caching         # turns on caching
   enable :sessions        # we'll use this to store last time visited
@@ -414,7 +423,7 @@ class MyTweets < Padrino::Application
       session[:last_visit] = Time.now
       @feed = cache("feed since #{last_visit}", expires: 60) do
         @tweets = @tweets.find_all { |t| !t.deleted? }
-        render 'partials/feedcontent'
+        render 'partials/feedcontent', layout: false
       end
 
       render 'feeds/show'

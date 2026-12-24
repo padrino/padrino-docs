@@ -9,7 +9,7 @@ Form helpers are the 'standard' form tag helpers you would come to expect when
 building forms. A simple example of constructing a non-object form would be:
 
 ```haml
-# app/views/example.haml
+-# app/views/example.haml
 = form_tag '/destroy', class: 'destroy-form', method: 'delete' do
   = flash_tag(:notice)
   = field_set_tag do

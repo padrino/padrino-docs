@@ -141,7 +141,7 @@ class Application < Sinatra::Base
   register Padrino::Rendering
 
   get('/') { render 'example/demo' } # Auto-renders 'views/example/demo.haml'
-  get('/demo') { render :haml, 'example/demo' } # Renders 'views/example/demo.haml'
+  get('/demo') { render :haml, :'example/demo' } # Renders 'views/example/demo.haml'
 end
 ```
 

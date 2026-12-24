@@ -33,7 +33,7 @@ Create the admin application:
 $ padrino g admin -e erb
 ```
 
-Then follow the instructions it prints. The last one, `db:seed`, asks for the
+Then follow the instructions it prints. One of them, `db:seed`, asks for the
 email and password (8 characters minimum, 72 bytes maximum) of your first admin
 account:
 
@@ -112,8 +112,9 @@ not be able to access those actions: they are redirected to our `:login_page`,
 
 `AccessControl` doesn't add that page, so your app needs its own `/login` route
 that checks the visitor's credentials and calls `set_current_account(account)`.
-A generated admin comes with one: `/sessions/new`, which asks for an account's
-email and password. Once logged in, they have access to the two protected pages.
+Once logged in, they have access to the two protected pages. A generated admin
+comes with its own login page, `/sessions/new`, which asks for an account's email
+and password.
 
 Without a `:login_page`, visitors who are not logged in receive `401`, while
 logged-in accounts denied by role rules receive `403`. `set_current_account`
