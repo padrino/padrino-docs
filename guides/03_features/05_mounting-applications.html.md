@@ -53,13 +53,14 @@ following in your `config/apps.rb` file:
 ```ruby
 # Adds support for matching an app to a host string or pattern
 Padrino.mount('MyProject::Blog', app_file: Padrino.root('blog/app.rb')).to('/').host('blog.example.org')
-Padrino.mount('MyProject::Admin', app_file: Padrino.root('admin/app.rb')).host('admin.example.org')
-Padrino.mount('MyProject::WebSite', app_file: Padrino.root('website/app.rb')).host(/.*\.?example.org/)
+Padrino.mount('MyProject::Admin', app_file: Padrino.root('admin/app.rb')).to('/').host('admin.example.org')
 Padrino.mount('MyProject::Foo', app_file: Padrino.root('foo/app.rb')).to('/foo').host('bar.example.org')
+Padrino.mount('MyProject::Website', app_file: Padrino.root('website/app.rb')).to('/').host(/example\.org/)
 ```
 
 This will configure each application to match to the given host pattern
-simplifying routing considerably.
+simplifying routing considerably. Applications are tried in this order, so one
+with a broad pattern goes last.
 
 --------------------------------------------------------------------------------
 

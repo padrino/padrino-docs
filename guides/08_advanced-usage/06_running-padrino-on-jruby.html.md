@@ -73,8 +73,8 @@ You can access <http://localhost:3000/index> as you run padrino on MRI...
 
 [Warbler](https://github.com/jruby/warbler "Warbler") packages an app as a WAR
 file with [JRuby-Rack](https://github.com/jruby/jruby-rack "JRuby-Rack"),
-which doesn't support Rack 3. Padrino 0.18 needs Rack 3, so a WAR built from a
-Padrino 0.18 project fails to start (`cannot load such file -- rack/chunked`).
+which doesn't support Rack 3. Padrino needs Rack 3 since 0.18, so a WAR built from a
+Padrino project fails to start (`cannot load such file -- rack/chunked`).
 Serve the project with a Rack server that runs on JRuby instead, such as Puma.
 Add it to your `Gemfile`:
 

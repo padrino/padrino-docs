@@ -33,11 +33,11 @@ which will generate the following unobtrusive markup:
 
 ```ruby
 # app/controllers/users.rb
-App.controllers :users do
+Demo::App.controllers :users do
   post :create, provides: :js do
     @user = User.new(params[:user])
     if @user.save
-      "$('form.content').html('#{partial("/users/form")}');"
+      "$('form .content').html('#{js_escape_html(partial('/users/form'))}');"
     else
       "alert('User is not valid');"
     end

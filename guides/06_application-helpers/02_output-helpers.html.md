@@ -63,8 +63,9 @@ end
 ```
 
 This will capture the template body passed into the `form_tag` block and then
-append the content to the template through the use of `concat_content`. Note
-have been built to work for both haml and erb templates using the same syntax.
+append the content to the template through the use of `concat_safe_content`,
+which adds HTML as it is; `concat_content` escapes text that isn't marked as
+safe. These helpers work for both haml and erb templates using the same syntax.
 
 ## List of Output Helpers
 
@@ -86,3 +87,6 @@ have been built to work for both haml and erb templates using the same syntax.
   - Outputs the given text to the templates buffer directly in erb or haml
   - `concat_content("This will be output to the template buffer in erb or
     haml")`
+- `concat_safe_content(text = '')`
+  - Outputs the given HTML to the templates buffer without escaping it
+  - `concat_safe_content("<b>bold</b>")`

@@ -29,6 +29,8 @@ Create file `api/api.rb` and put your Grape code there:
 ```ruby
 module Grappe
   class API < Grape::API
+    format :json
+
     get :hello do
       { hello: 'grape' }
     end
@@ -42,7 +44,9 @@ module Grappe
 end
 ```
 
-Go to file `config/apps.rb` and add to the end of it:
+Go to file `config/apps.rb` and add this above the line that mounts the main app
+(apps are tried in order, and that one answers everything), or at the end in a
+lean project, which has no main app:
 
 ```ruby
 Padrino.mount('API', app_file: Padrino.root('api/api.rb'), app_class: 'Grappe::API').to('/master')
@@ -51,16 +55,9 @@ Padrino.mount('API', app_file: Padrino.root('api/api.rb'), app_class: 'Grappe::A
 Now you can run `bundle exec padrino start` (or `bundle exec rackup -p 3000`) from your `grappe` folder and visit
 <http://127.0.0.1:3000/master/hello> or <http://127.0.0.1:3000/master/status>
 
-```html
-<?xml version="1.0" encoding="UTF-8"?>
-<hash>
-  <hello>grape</hello>
-</hash>
-
-<?xml version="1.0" encoding="UTF-8"?>
-<hash>
-  <status-count type="integer">1</status-count>
-</hash>
+```json
+{"hello":"grape"}
+{"status_count":1}
 ```
 
 You can find the code on [Github](https://github.com/padrino/grape-example "Github").

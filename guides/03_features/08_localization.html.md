@@ -183,7 +183,7 @@ automatically translated:
       %td=f.text_field :surname
     %tr
       %td=f.label :role
-      %td=f.select :role, :options => access_control.roles
+      %td=f.select :role, options: %w[admin editor]
 ```
 
 It looks for translations with a key of `models.MODEL.attributes.ATTRIBUTE` where `MODEL` is
