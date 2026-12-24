@@ -10181,8 +10181,9 @@ handles TLS, have it send `X-Forwarded-Proto: https`.
   `accounts_table :users`.
 - **Change a page:** Rodauth uses your template when one exists in `app/views`
   under its name, such as `login.erb` or `reset-password-email.erb`. Start from
-  the original in the gem's `templates` folder, such as `login.str`, and change
-  each `#{...}` to `<%== ... %>`. The built-in pages use Bootstrap's class names.
+  the original in the gem's `templates` folder, such as `login.str`, wrap each
+  `#{...}` as `<%== "#{...}" %>`, and restart the server. The built-in pages use
+  Bootstrap's class names.
 - **Sign out everywhere:** enable `:active_sessions`, create its table, and add
   `rodauth.check_active_session` after `rodauth.load_memory`. Without that line,
   the other sessions stay signed in. The choice is on the `/logout` page, so link
