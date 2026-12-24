@@ -117,7 +117,7 @@ our application.
 # Gemfile
 source 'https://rubygems.org'
 gem 'rake'
-gem 'padrino', '0.18.6'
+gem 'padrino', '0.19.0'
 ```
 
 This manifest file uses the standard `bundler` gem syntax of which details can

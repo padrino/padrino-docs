@@ -48,7 +48,7 @@ Go to file `config/apps.rb` and add to the end of it:
 Padrino.mount('API', app_file: Padrino.root('api/api.rb'), app_class: 'Grappe::API').to('/master')
 ```
 
-Now you can run `rackup` from your `gapp` folder and visit
+Now you can run `bundle exec padrino start` (or `bundle exec rackup -p 3000`) from your `grappe` folder and visit
 <http://127.0.0.1:3000/master/hello> or <http://127.0.0.1:3000/master/status>
 
 ```html

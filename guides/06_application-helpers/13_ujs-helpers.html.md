@@ -16,29 +16,31 @@ javascript adapter, you can utilize the baked in support with the `link_to` and
 To generate a 'remote' form in a view:
 
 ```haml
-= form_for :user, url(:create, format: :js), remote: true do |f|
+= form_for :user, url(:users, :create, format: :js), remote: true do |f|
   .content=partial '/users/form'
 ```
 
 which will generate the following unobtrusive markup:
 
 ```html
-<form data-remote="true" action="/items/create.js" method="post">
+<form data-remote="true" action="/users/create.js" method="post">
   <div class="content">
-    <input type="text" id="post_title" name="post[title]">
+    <input type="text" id="user_name" name="user[name]">
     <input type="submit" value="Create">
   </div>
 </form>
 ```
 
 ```ruby
-# /app/controllers/users.rb
-post :create, provides: :js do
-  @user = User.new(params[:user])
-  if @user.save
-    "$('form.content').html('#{partial("/users/form")}');"
-  else
-    "alert('User is not valid');"
+# app/controllers/users.rb
+App.controllers :users do
+  post :create, provides: :js do
+    @user = User.new(params[:user])
+    if @user.save
+      "$('form.content').html('#{partial("/users/form")}');"
+    else
+      "alert('User is not valid');"
+    end
   end
 end
 ```
@@ -75,7 +77,7 @@ link_to "delete item", url(:items, :destroy, format: :js), confirm: 'Are You Sur
 which will generate the following unobtrusive markup:
 
 ```html
-<a data-confirm="Are You Sure?" href="/posts/destroy/7">[destroy]</a>
+<a href="/items/destroy.js" data-confirm="Are You Sure?">delete item</a>
 ```
 
 A link with confirmation, when clicked by the user, displays an alert box
@@ -92,7 +94,7 @@ link_to "logout", url(:session, :destroy, format: :js), method: :delete
 which will generate the following unobtrusive markup:
 
 ```html
-<a data-method="delete" href="/posts/destroy/7" rel="nofollow">[destroy]</a>
+<a href="/session/destroy.js" data-method="delete" rel="nofollow">logout</a>
 ```
 
 A link with a custom method, when clicked by the user, visits the link using the
@@ -105,7 +107,7 @@ include the chosen javascript framework and ujs adapter in your views (or
 layout). For instance, if I selected jquery for my project:
 
 ```haml
--# /apps/views/layouts/application.haml
+-# app/views/layouts/application.haml
 = javascript_include_tag 'jquery', 'jquery-ujs', 'application'
 ```
 

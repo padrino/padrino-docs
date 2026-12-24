@@ -27,7 +27,7 @@ Added to a template, this will capture the includes from the block and allow
 them to be yielded into the layout:
 
 ```erb
-<%# app/views/layout.erb %>
+<%# app/views/layouts/application.erb %>
 <head>
   <title>Example</title>
   <%= stylesheet_link_tag 'style' %>
@@ -42,7 +42,7 @@ You can also check if a `content_for` block exists for a given key using
 `content_for?`:
 
 ```erb
-<%# app/views/layout.erb %>
+<%# app/views/layouts/application.erb %>
 <% if content_for?(:assets) %>
   <div><%= yield_content :assets %></div>
 <% end %>
@@ -58,7 +58,7 @@ constructing a simplified `form_tag` helper which accepts a block.
 def form_tag(url, options = {}, &block)
   # ... truncated ...
   inner_form_html = capture_html(&block)
-  concat_content '<form>' + inner_form_html + '</form>'
+  concat_safe_content '<form>' + inner_form_html + '</form>'
 end
 ```
 
