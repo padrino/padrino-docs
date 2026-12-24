@@ -1680,7 +1680,7 @@ Rackup `~> 2.1`. Check these dependency floors before updating:
 - **`moneta` is now optional for `padrino-cache`:** `:LRUHash`, `:Memory`, and
   `:File` are built in. Add `gem 'moneta'` if you use another adapter
   (`:Redis`, `:Memcached`, `:Mongo`, and so on) or Moneta-only options and
-  methods (see [Caching](#7-caching) below).
+  methods (see [Caching](#8-caching) below).
 
 Update your `Gemfile` and bundle:
 
