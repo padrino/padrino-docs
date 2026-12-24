@@ -5,7 +5,7 @@ title: Running Padrino on JRuby
 
 # Running Padrino on JRuby
 
-You can run Padrino on JRuby. Padrino 0.18.6 is tested on JRuby 10.1.
+You can run Padrino on JRuby. Padrino 0.19.0 is tested on JRuby 10.1.
 
 --------------------------------------------------------------------------------
 
@@ -18,7 +18,7 @@ You can easily install Padrino on jruby when you use
 $ rvm install jruby
 $ rvm use --create jruby@padrino
 $ gem install bundler
-$ gem install padrino -v=0.18.6
+$ gem install padrino -v=0.19.0
 ```
 
 Create Padrino project just as you do when using MRI:
@@ -71,12 +71,8 @@ You can access <http://localhost:3000/index> as you run padrino on MRI...
 
 ## Deploying on JRuby
 
-[Warbler](https://github.com/jruby/warbler "Warbler") packages an app as a WAR
-file with [JRuby-Rack](https://github.com/jruby/jruby-rack "JRuby-Rack"),
-which doesn't support Rack 3. Padrino 0.18 needs Rack 3, so a WAR built from a
-Padrino 0.18 project fails to start (`cannot load such file -- rack/chunked`).
-Serve the project with a Rack server that runs on JRuby instead, such as Puma.
-Add it to your `Gemfile`:
+The simplest way is a Rack server that runs on JRuby, such as Puma. Add it to
+your `Gemfile`:
 
 ```ruby
 gem 'puma'
@@ -87,4 +83,19 @@ Then run:
 ```shell
 $ bundle install
 $ padrino start -e production -a puma -h 0.0.0.0 -p 3000
+```
+
+To deploy to a Java servlet container such as Tomcat instead, build a WAR file
+with [Warbler](https://github.com/jruby/warbler "Warbler"). Padrino needs its
+[JRuby-Rack](https://github.com/jruby/jruby-rack "JRuby-Rack") gem to be 2.0.1
+or later, or 1.3.1 or later in the 1.3 series for a container like Tomcat 9.
+Older versions don't support Rack 3. Warbler packs folders such as `app`,
+`config` and `lib`, but not `models`, `admin` or your project's other apps, so
+list the ones you have in `config/warble.rb`:
+
+```ruby
+# config/warble.rb
+Warbler::Config.new do |config|
+  config.dirs += %w[models admin]
+end
 ```

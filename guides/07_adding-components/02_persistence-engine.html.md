@@ -241,11 +241,11 @@ also work with Padrino Admin, so that `padrino g admin` and
 ## Padrino Admin Support
 
 First, add `:myorm` to the list returned by `supported_orm` in
-[padrino-admin/generators/actions.rb](https://github.com/padrino/padrino-framework/blob/f64b4c3ffc1e1e2febbb66007ac3016cc617530b/padrino-admin/lib/padrino-admin/generators/actions.rb#L29-L31).
+[padrino-admin/generators/actions.rb](https://github.com/padrino/padrino-framework/blob/0.19.0/padrino-admin/lib/padrino-admin/generators/actions.rb#L29-L31).
 `padrino g admin` refuses to run for an ORM that isn't in this list.
 
 Next, teach the `Orm` class in
-[padrino-admin/generators/orm.rb](https://github.com/padrino/padrino-framework/blob/f64b4c3ffc1e1e2febbb66007ac3016cc617530b/padrino-admin/lib/padrino-admin/generators/orm.rb)
+[padrino-admin/generators/orm.rb](https://github.com/padrino/padrino-framework/blob/0.19.0/padrino-admin/lib/padrino-admin/generators/orm.rb)
 how to talk to your models. The admin controller and view templates call its
 methods to get the Ruby code they write out. Most of them branch on the ORM
 name. These are the Sequel branches:
@@ -284,14 +284,15 @@ def update_attributes(params = nil)
 end
 ```
 
-`columns`, `find` and `update_attributes` raise an error for an unknown ORM, so
-`myorm` needs a branch in each. `columns` must return objects that respond to
-`name` and `type`; the `Column` struct defined in the same file works. The
-other methods have a default branch that suits ActiveRecord-like libraries.
-Check each one and add a branch where the default is wrong for `myorm`:
+`columns`, `find`, `update_attributes` and `find_by_ids` raise an error for an
+unknown ORM, so `myorm` needs a branch in each. `columns` must return objects
+that respond to `name` and `type`; the `Column` struct defined in the same file
+works. The other methods have a default branch that suits ActiveRecord-like
+libraries. Check each one and add a branch where the default is wrong for
+`myorm`:
 
 - `save`, `destroy`;
-- `find_by_ids`, `multiple_destroy` (bulk delete on the index page);
+- `multiple_destroy` (bulk delete on the index page);
 - `has_error` (form field errors).
 
 `all` and `build` are the same for every ORM.
@@ -344,7 +345,7 @@ Finally, add the ORM to the `Orm Agnostic` line of the
 and to the adapter list in the dashboard's `base/index` templates (one per
 renderer, under `padrino-admin/lib/padrino-admin/generators/templates`).
 
-On master, `orm.rb` also has a `MODEL_BASES` table, which maps each ORM to its
+`orm.rb` also has a `MODEL_BASES` table, which maps each ORM to its
 model base class (`sequel: 'Sequel::Model'`). `padrino g admin_page` uses it to
 check that a model belongs to the project's ORM. Add an entry for `myorm` there
 too.

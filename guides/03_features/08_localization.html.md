@@ -173,7 +173,7 @@ column names of grids, forms, `error_messages` etc ...
 automatically translated:
 
 ```haml
-= form_for :account, url(:accounts_create, :format => :js), :remote => true do |f|
+= form_for :account, url(:accounts, :create, format: :js), remote: true do |f|
   %table
     %tr
       %td=f.label :name
@@ -183,8 +183,8 @@ automatically translated:
       %td=f.text_field :surname
     %tr
       %td=f.label :role
-      %td=f.select :role, :options => access_control.roles
+      %td=f.select :role, options: %w[admin editor]
 ```
 
-It looks for translations with a key of `MODEL.attributes.ATTRIBUTE` where `MODEL` is
+It looks for translations with a key of `models.MODEL.attributes.ATTRIBUTE` where `MODEL` is
 the name of the model passed to `form_for` and `ATTRIBUTE` is the given attribute name.

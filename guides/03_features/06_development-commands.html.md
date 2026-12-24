@@ -15,7 +15,7 @@ method accessible within your app and any controller or views:
 
 ```ruby
 # controllers/example.rb
-SimpleApp.controllers do
+Demo::App.controllers do
   get('/test') { logger.info 'This is a test' }
 end
 ```
@@ -86,14 +86,17 @@ options:
 
 ```ruby
 # app.rb
-class SimpleApp < Padrino::Application
-  disable :reload # reload is disabled in all environments
-  enable  :reload # enabled in all environments
+module Demo
+  class App < Padrino::Application
+    disable :reload # never reload
+    # or
+    enable :reload # reload the app's Ruby files in every environment
+  end
 end
 ```
 
-Files are only tracked for reloading in development. To reload in another
-environment, also set `Padrino::Reloader.enabled = true` in `config/boot.rb`
+Files in `models` and `lib` are only tracked for reloading in development. To
+reload them in another environment, also set `Padrino::Reloader.enabled = true` in `config/boot.rb`
 before `Padrino.load!`.
 
 On multi-threaded servers such as Puma, reloads wait for in-flight requests to
@@ -117,7 +120,7 @@ our application.
 # Gemfile
 source 'https://rubygems.org'
 gem 'rake'
-gem 'padrino', '0.18.6'
+gem 'padrino', '0.19.0'
 ```
 
 This manifest file uses the standard `bundler` gem syntax of which details can

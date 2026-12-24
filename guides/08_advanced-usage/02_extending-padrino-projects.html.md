@@ -26,7 +26,7 @@ gem 'rake'
 # ...more gems...
 
 # Padrino Stable Gem
-gem 'padrino', '0.18.6'
+gem 'padrino', '0.19.0'
 ```
 
 All dependencies and libraries required for your project should be declared in

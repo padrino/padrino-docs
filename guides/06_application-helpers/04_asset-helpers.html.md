@@ -45,9 +45,8 @@ and `button_to` do the same for the form's action.
 - `link_to(*args, &block)`
   - Creates a link element with given name, url and options
   - `link_to 'click me', '/dashboard', class: 'linky'`
-  - `link_to 'click me', '/dashboard', class: 'linky', if: @foo.present?`
-  - `link_to 'click me', '/dashboard', class: 'linky', unless:
-    @foo.blank?`
+  - `link_to 'click me', '/dashboard', class: 'linky', if: @foo`
+  - `link_to 'click me', '/dashboard', class: 'linky', unless: @foo.nil?`
   - `link_to 'click me', '/dashboard', class: 'linky', unless: :current`
   - `link_to('/dashboard', class: 'blocky') { ...content... }`
 - `mail_to(email, caption = nil, mail_options = {})`
