@@ -78,8 +78,13 @@ startup errors.
 ### Replace `PADRINO_ENV` with `RACK_ENV`
 
 Padrino `1.0` no longer reads the `PADRINO_ENV` environment variable or
-constant. If `RACK_ENV` is not set and `PADRINO_ENV` names an environment other
-than `development`, Padrino refuses to start.
+constant. An app that got its environment from it, because nothing set
+`RACK_ENV` before Padrino loaded, refuses to start unless `PADRINO_ENV` names
+`development`.
+
+In an app whose `config/boot.rb` sets `RACK_ENV` itself, as Padrino generates
+it, `PADRINO_ENV` had no effect in `0.19` either: without `RACK_ENV` the app
+runs in `development`.
 
 ```shell
 # Before
@@ -431,9 +436,10 @@ Mail.new { content_type 'text/html; charset=UTF-8'; body '<p>Hello</p>' }
 stores and no longer depends on `moneta`.
 
 - **Clear existing `:File` caches on deploy:** the built-in `:File` store names
-  its files differently, so entries written by `0.19` are not read. Run
-  `cache.clear` once when you deploy, or delete your app's cache folder (for
-  example `tmp/<app>/cache`).
+  its files differently, so entries written by `0.19` are not read. Clear
+  the cache once when you deploy, with `bundle exec padrino runner
+  'MyApp::App.cache.clear'`, or delete your app's cache folder (for example
+  `tmp/<app>/cache`).
 - **Add `gem 'moneta'` if you need another adapter or Moneta-only features:**
   use `gem 'moneta'` for `:Redis`, `:Memcached`, `:Mongo`, or other adapters, or
   if you pass Moneta options such as `:serializer`. Built-in stores also do not
