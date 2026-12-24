@@ -2933,13 +2933,13 @@ module Demo
   class App < Padrino::Application
     disable :reload # never reload
     # or
-    enable :reload # reload in every environment
+    enable :reload # reload the app's files in every environment
   end
 end
 ```
 
-Files are only tracked for reloading in development. To reload in another
-environment, also set `Padrino::Reloader.enabled = true` in `config/boot.rb`
+Files in `models` and `lib` are only tracked for reloading in development. To
+reload them in another environment, also set `Padrino::Reloader.enabled = true` in `config/boot.rb`
 before `Padrino.load!`.
 
 On multi-threaded servers such as Puma, reloads wait for in-flight requests to
@@ -7690,11 +7690,11 @@ also work with Padrino Admin, so that `padrino g admin` and
 ## Padrino Admin Support
 
 First, add `:myorm` to the list returned by `supported_orm` in
-[padrino-admin/generators/actions.rb](https://github.com/padrino/padrino-framework/blob/f64b4c3ffc1e1e2febbb66007ac3016cc617530b/padrino-admin/lib/padrino-admin/generators/actions.rb#L29-L31).
+[padrino-admin/generators/actions.rb](https://github.com/padrino/padrino-framework/blob/0.19.0/padrino-admin/lib/padrino-admin/generators/actions.rb#L29-L31).
 `padrino g admin` refuses to run for an ORM that isn't in this list.
 
 Next, teach the `Orm` class in
-[padrino-admin/generators/orm.rb](https://github.com/padrino/padrino-framework/blob/f64b4c3ffc1e1e2febbb66007ac3016cc617530b/padrino-admin/lib/padrino-admin/generators/orm.rb)
+[padrino-admin/generators/orm.rb](https://github.com/padrino/padrino-framework/blob/0.19.0/padrino-admin/lib/padrino-admin/generators/orm.rb)
 how to talk to your models. The admin controller and view templates call its
 methods to get the Ruby code they write out. Most of them branch on the ORM
 name. These are the Sequel branches:
@@ -7827,7 +7827,7 @@ file and then
 [call its `setup_script` method](https://github.com/padrino/padrino-framework/blob/0.17.0/padrino-gen/lib/padrino-gen/generators/actions.rb#L41-L46).
 
 Here is the integration of jQuery into the generator, in
-[padrino-gen/generators/components/scripts/jquery.rb](https://github.com/padrino/padrino-framework/blob/0.17.0/padrino-gen/lib/padrino-gen/generators/components/scripts/jquery.rb#L1-L10):
+[padrino-gen/generators/components/scripts/jquery.rb](https://github.com/padrino/padrino-framework/blob/0.19.0/padrino-gen/lib/padrino-gen/generators/components/scripts/jquery.rb#L1-L10):
 
 ```ruby
 # padrino-gen/lib/padrino-gen/generators/components/scripts/jquery.rb
@@ -8840,12 +8840,8 @@ You can access <http://localhost:3000/index> as you run padrino on MRI...
 
 ## Deploying on JRuby
 
-[Warbler](https://github.com/jruby/warbler "Warbler") packages an app as a WAR
-file with [JRuby-Rack](https://github.com/jruby/jruby-rack "JRuby-Rack"),
-which doesn't support Rack 3. Padrino needs Rack 3 since 0.16, so a WAR built from a
-Padrino project fails to start (`cannot load such file -- rack/chunked`).
-Serve the project with a Rack server that runs on JRuby instead, such as Puma.
-Add it to your `Gemfile`:
+The simplest way is a Rack server that runs on JRuby, such as Puma. Add it to
+your `Gemfile`:
 
 ```ruby
 gem 'puma'
@@ -8857,6 +8853,22 @@ Then run:
 $ bundle install
 $ padrino start -e production -a puma -h 0.0.0.0 -p 3000
 ```
+
+To deploy to a Java servlet container instead,
+[Warbler](https://github.com/jruby/warbler "Warbler") 2.1.3 or later packages the
+project as a WAR file with
+[JRuby-Rack](https://github.com/jruby/jruby-rack "JRuby-Rack"). This needs
+JRuby 10, Java 21 and a container for Jakarta Servlet 5 or later, such as
+Tomcat 10:
+
+```shell
+$ gem install warbler
+$ warble war
+```
+
+Set `SESSION_SECRET` in the container's environment. JRuby-Rack supports Rack 3,
+which Padrino needs, since 2.0.1; with an older version the app fails to start
+(`cannot load such file -- rack/chunked`).
 
 ---
 

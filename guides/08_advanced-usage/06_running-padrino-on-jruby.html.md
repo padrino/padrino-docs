@@ -71,12 +71,8 @@ You can access <http://localhost:3000/index> as you run padrino on MRI...
 
 ## Deploying on JRuby
 
-[Warbler](https://github.com/jruby/warbler "Warbler") packages an app as a WAR
-file with [JRuby-Rack](https://github.com/jruby/jruby-rack "JRuby-Rack"),
-which doesn't support Rack 3. Padrino needs Rack 3 since 0.16, so a WAR built from a
-Padrino project fails to start (`cannot load such file -- rack/chunked`).
-Serve the project with a Rack server that runs on JRuby instead, such as Puma.
-Add it to your `Gemfile`:
+The simplest way is a Rack server that runs on JRuby, such as Puma. Add it to
+your `Gemfile`:
 
 ```ruby
 gem 'puma'
@@ -88,3 +84,19 @@ Then run:
 $ bundle install
 $ padrino start -e production -a puma -h 0.0.0.0 -p 3000
 ```
+
+To deploy to a Java servlet container instead,
+[Warbler](https://github.com/jruby/warbler "Warbler") 2.1.3 or later packages the
+project as a WAR file with
+[JRuby-Rack](https://github.com/jruby/jruby-rack "JRuby-Rack"). This needs
+JRuby 10, Java 21 and a container for Jakarta Servlet 5 or later, such as
+Tomcat 10:
+
+```shell
+$ gem install warbler
+$ warble war
+```
+
+Set `SESSION_SECRET` in the container's environment. JRuby-Rack supports Rack 3,
+which Padrino needs, since 2.0.1; with an older version the app fails to start
+(`cannot load such file -- rack/chunked`).

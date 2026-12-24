@@ -90,13 +90,13 @@ module Demo
   class App < Padrino::Application
     disable :reload # never reload
     # or
-    enable :reload # reload in every environment
+    enable :reload # reload the app's files in every environment
   end
 end
 ```
 
-Files are only tracked for reloading in development. To reload in another
-environment, also set `Padrino::Reloader.enabled = true` in `config/boot.rb`
+Files in `models` and `lib` are only tracked for reloading in development. To
+reload them in another environment, also set `Padrino::Reloader.enabled = true` in `config/boot.rb`
 before `Padrino.load!`.
 
 On multi-threaded servers such as Puma, reloads wait for in-flight requests to
