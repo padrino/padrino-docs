@@ -16,7 +16,7 @@ class MyCustomFormBuilder < Padrino::Helpers::FormBuilder::AbstractFormBuilder
   # ** object    (the record for this form) (ex. object.valid?)
   # ** model_name (object's underscored type) (ex. model_name => 'admin_user')
   #
-  # We also have access to self.field_types => [:text_field, :text_area, ...]
+  # We also have access to self.class.field_types => [:text_field, :text_area, ...]
   # In addition, we have access to all the existing field tag
   # helpers (text_field, hidden_field, file_field, ...)
 end
