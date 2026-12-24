@@ -15,19 +15,19 @@ this into a different place such as within a layout. One such popular example is
 including assets onto the layout from a template:
 
 ```erb
-# app/views/site/index.erb
-# ...
+<%# app/views/site/index.erb %>
+<%# ... %>
 <% content_for :assets do %>
   <%= stylesheet_link_tag 'index', 'custom' %>
 <% end %>
-# ...
+<%# ... %>
 ```
 
 Added to a template, this will capture the includes from the block and allow
 them to be yielded into the layout:
 
 ```erb
-# app/views/layout.erb
+<%# app/views/layout.erb %>
 <head>
   <title>Example</title>
   <%= stylesheet_link_tag 'style' %>
@@ -42,7 +42,7 @@ You can also check if a `content_for` block exists for a given key using
 `content_for?`:
 
 ```erb
-# app/views/layout.erb
+<%# app/views/layout.erb %>
 <% if content_for?(:assets) %>
   <div><%= yield_content :assets %></div>
 <% end %>

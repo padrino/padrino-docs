@@ -68,6 +68,9 @@ If an API project later needs views, mailers, or an admin panel:
 3. Register the extensions you added in each existing app (`register Padrino::Helpers`
    and, if bundled, `register Padrino::Mailer`). Apps generated afterwards
    register them automatically.
+4. Enable sessions in each existing app that needs them, for logins or flash
+   messages for example. This also turns on CSRF protection:
+   `set :sessions, same_site: :lax, secure: Padrino.env == :production`.
 
 ## Minimal JSON API Walkthrough
 

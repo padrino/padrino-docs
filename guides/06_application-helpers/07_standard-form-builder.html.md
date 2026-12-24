@@ -48,7 +48,7 @@ a `form_for` or `fields_for`:
 - `check_box_block(field, options = {}, label_options = {})`
   - `check_box_block(:remember_me, class: 'big')`
 - `select_block(field, options = {}, label_options = {})`
-  - `select_block(:country, option: ['USA', 'Canada'])`
+  - `select_block(:country, options: ['USA', 'Canada'])`
 - `submit_block(caption, options = {})`
   - `submit_block(:username, class: 'big')`
 - `image_submit_block(source, options = {})`

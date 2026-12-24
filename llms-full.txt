@@ -1680,7 +1680,7 @@ Create the admin application:
 $ padrino g admin -e erb
 ```
 
-Then follow the instructions it prints. The last one, `db:seed`, asks for the
+Then follow the instructions it prints. One of them, `db:seed`, asks for the
 email and password (8 characters minimum, 72 bytes maximum) of your first admin
 account:
 
@@ -1759,8 +1759,9 @@ not be able to access those actions: they are redirected to our `:login_page`,
 
 `AccessControl` doesn't add that page, so your app needs its own `/login` route
 that checks the visitor's credentials and calls `set_current_account(account)`.
-A generated admin comes with one: `/sessions/new`, which asks for an account's
-email and password. Once logged in, they have access to the two protected pages.
+Once logged in, they have access to the two protected pages. A generated admin
+comes with its own login page, `/sessions/new`, which asks for an account's email
+and password.
 
 Without a `:login_page`, visitors who are not logged in receive `401`, while
 logged-in accounts denied by role rules receive `403`. `set_current_account`
@@ -2005,8 +2006,9 @@ set :delivery_method, smtp: {
 }
 ```
 
-Once those have been defined, the default will become SMTP delivery unless
-overwritten in an individual mail definition.
+Once those have been defined, every email is delivered through SMTP. An email
+sent directly from a controller can choose another method with `via`, as shown
+in [Quick Usage](#quick-usage).
 
 You can also configure the mailer to not send emails during development or
 testing. This can be done with:
@@ -2034,13 +2036,15 @@ Delivering an email within your controller is simple:
 
 ```ruby
 # app/controllers/session.rb
-post :create do
-  email(
-    from: 'tony@reyes.com',
-    to: 'john@smith.com',
-    subject: 'Welcome!',
-    body: 'Body'
-  )
+MyAppName.controllers :session do
+  post :create do
+    email(
+      from: 'tony@reyes.com',
+      to: 'john@smith.com',
+      subject: 'Welcome!',
+      body: 'Body'
+    )
+  end
 end
 ```
 
@@ -2050,13 +2054,15 @@ the body and specify a delivery method:
 
 ```ruby
 # app/controllers/session.rb
-post :create do
-  email do
-    from 'tony@reyes.com'
-    to 'john@smith.com'
-    subject 'Welcome!'
-    body render('email/registered')
-    via :sendmail
+MyAppName.controllers :session do
+  post :create do
+    email do
+      from 'tony@reyes.com'
+      to 'john@smith.com'
+      subject 'Welcome!'
+      body render('email/registered')
+      via :sendmail
+    end
   end
 end
 ```
@@ -2079,9 +2085,8 @@ MyAppName.mailer :sample do
     to email
     subject 'Welcome to the site!'
     locals :name => name, :email => email
-    render 'sample/registration_email'
     content_type :html # optional, defaults to :plain
-    via :sendmail, location: "/usr/bin/sendmail"  # optional, to smtp if defined otherwise sendmail
+    render 'sample/registration_email'
   end
 end
 ```
@@ -2101,7 +2106,7 @@ should be defined in `[views_path]/mailers/sample/registration_email.erb` as
 shown below:
 
 ```erb
-# ./views/mailers/sample/registration_email.erb
+<%# ./views/mailers/sample/registration_email.erb %>
 This is the body of the email and can access the <%= name %> variable.
 That‘s all there is to defining the body of the email which can be in plain text
 or html.
@@ -2136,12 +2141,12 @@ quite easily:
 
 ```ruby
 # app/mailers/sample_mailer.rb
-mailer :sample do
+MyAppName.mailer :sample do
   email :email_with_parts do
     from 'admin@site.com'
     # ...
     text_part { render('path/to/basic.text')  }
-    html_part render('path/to/basic.html') # shorter part syntax
+    html_part { render('path/to/basic.html') }
   end
 end
 ```
@@ -2150,7 +2155,7 @@ You can even specify multiple part types using the `provides` declaration:
 
 ```ruby
 # app/mailers/sample_mailer.rb
-mailer :sample do
+MyAppName.mailer :sample do
   email :email_with_parts do
     from 'admin@site.com'
     # ...
@@ -2172,7 +2177,7 @@ Using the mailer attaching files to a message is easy:
 
 ```ruby
 # app/mailers/sample_mailer.rb
-mailer :sample do
+MyAppName.mailer :sample do
   email :email_with_files do
     from 'admin@site.com'
     # ...
@@ -2200,7 +2205,7 @@ set :mailer_defaults, from: 'admin@padrinorb.com'
 
 # app/mailers/sample_mailer.rb
 MyAppName.mailers :sample do
-  defaults content_type: 'html'
+  defaults content_type: 'text/html'
   email :registration do |name, age|
     # Uses default 'content_type' and 'from' values but can also overwrite them
     to      'user@domain.com'
@@ -2222,7 +2227,7 @@ To render a short body inline:
 
 ```ruby
 # app/mailers/sample_mailer.rb
-mailer :sample do
+MyAppName.mailer :sample do
   email :short_email do |name, user|
     # ...
     body 'This is a short body defined right in the mailer itself'
@@ -2234,7 +2239,7 @@ To render a different template:
 
 ```ruby
 # app/mailers/sample_mailer.rb
-mailer :sample do
+MyAppName.mailer :sample do
   email :custom_email do |name, user|
     # ...
     render('path/to/template') # relative to views_path/mailers
@@ -2326,6 +2331,7 @@ You can also provide a custom `cache_key` in any route:
 
 ```ruby
 class SimpleApp < Padrino::Application
+  register Padrino::Helpers
   register Padrino::Cache
   enable :caching
 
@@ -2448,6 +2454,7 @@ fragment to be cached. It can be used in within a route:
 ```ruby
 # Caching a fragment
 class MyTweets < Padrino::Application
+  register Padrino::Helpers
   register Padrino::Cache  # includes helpers
   enable :caching          # turns on caching
 
@@ -2457,7 +2464,7 @@ class MyTweets < Padrino::Application
 
       @feed = cache("feed_for_#{username}", expires: 3) do
         @tweets = Tweet.all(username: username)
-        render 'partials/feedcontent'
+        render 'partials/feedcontent', layout: false
       end
 
       # Below outputs @feed somewhere in its markup
@@ -2479,6 +2486,7 @@ key:
 ```ruby
 # Multiple routes sharing the same cached fragment
 class MyTweets < Padrino::Application
+  register Padrino::Helpers
   register Padrino::Cache  # includes helpers
   enable :caching          # turns on caching
 
@@ -2488,7 +2496,7 @@ class MyTweets < Padrino::Application
 
       @feed = cache("feed_for_#{username}", expires: 3) do
         @tweets = Tweet.all(username: username)
-        render 'partials/feedcontent'
+        render 'partials/feedcontent', layout: false
       end
 
       # Below outputs @feed somewhere in its markup
@@ -2500,7 +2508,7 @@ class MyTweets < Padrino::Application
 
       @feed = cache("feed_for_#{username}", expires: 3) do
         @tweets = Tweet.all(username: username)
-        render 'partials/feedcontent'
+        render 'partials/feedcontent', layout: false
       end
 
       render 'feeds/show.iphone'
@@ -2518,6 +2526,7 @@ Finally, to DRY up things a bit, we might do:
 ```ruby
 # Multiple routes sharing the same cached fragment
 class MyTweets < Padrino::Application
+  register Padrino::Helpers
   register Padrino::Cache  # includes helpers
   enable :caching          # turns on caching
 
@@ -2526,7 +2535,7 @@ class MyTweets < Padrino::Application
     before do
       @feed = cache("feed_for_#{params[:username]}", expires: 3) do
         @tweets = Tweet.all(username: params[:username])
-        render 'partials/feedcontent'
+        render 'partials/feedcontent', layout: false
       end
     end
 
@@ -2563,7 +2572,8 @@ cache_key { request.path_info + '?' + params.slice('page').to_param }
 
 ## Caching Store
 
-You can set a global caching option or a per app caching options.
+`Padrino.cache` is one store for the whole project that you read and write
+yourself. The page and fragment helpers above use the store of their app.
 
 ### Global Caching Options
 
@@ -2612,6 +2622,9 @@ set :cache, Padrino::Cache.new(:Redis)
 set :cache, Padrino::Cache.new(:File, dir: Padrino.root('tmp', app_name.to_s, 'cache')) # default for named app classes
 ```
 
+To set it for every app, put the same `set :cache` line in the
+`Padrino.configure_apps` block of `config/apps.rb`.
+
 You can manage your cache from anywhere in your app:
 
 ```ruby
@@ -2632,42 +2645,43 @@ re-generate.
 #### Fragment-level expiration
 
 Using the example above of a tweet server, let's suppose our users have a
-tendency to post things they quickly regret. When we query our database for
-new tweets, let's check to see if any have been deleted. If so, we'll do our
-user a favor and instantly re-render the feed.
+tendency to post things they quickly regret. When a tweet is deleted, we'll do
+our user a favor and instantly re-render the feed.
 
 ```ruby
 # Expiring fragment-level cached content
 class MyTweets < Padrino::Application
+  register Padrino::Helpers
   register Padrino::Cache # includes helpers
   enable :caching         # turns on caching
-  enable :sessions        # we'll use this to store last time visited
-
-  COMPANY_FOUNDING = Time.utc(2010, 4)
 
   controller :tweets do
     get :feed, map: '/:username' do
-      last_visit = session[:last_visit] || params[:since] || COMPANY_FOUNDING
-
       username = params[:username]
-      @tweets = Tweet.since(last_visit, username: username).limit(100)
 
-      expire("feed since #{last_visit}") if @tweets.any? { |t| t.deleted_since?(last_visit) }
-
-      session[:last_visit] = Time.now
-      @feed = cache("feed since #{last_visit}", expires: 60) do
-        @tweets = @tweets.find_all { |t| !t.deleted? }
-        render 'partials/feedcontent'
+      @feed = cache("feed_for_#{username}", expires: 60) do
+        @tweets = Tweet.all(username: username)
+        render 'partials/feedcontent', layout: false
       end
 
       render 'feeds/show'
+    end
+
+    delete :destroy, map: '/:username/tweets/:id' do
+      username = params[:username]
+
+      # check here that the visitor may delete this tweet
+      Tweet.first(username: username, id: params[:id]).destroy
+      expire("feed_for_#{username}")
+
+      redirect url(:tweets, :feed, username: username)
     end
   end
 end
 ```
 
 Normally, this example will only re-cache feed content every 60 seconds, but
-it will do so immediately if any tweets have been deleted.
+it will do so immediately after a tweet is deleted.
 
 #### Page-level expiration
 
@@ -4373,8 +4387,10 @@ Generators respect that setting: `padrino g app` generates API sub-apps, while
 than `none`, `padrino g admin` refuses to run, and `padrino g mailer` stops
 until `padrino-mailer` and `padrino-helpers` are added to the `Gemfile`. To
 convert an API project into a full project later, set `:api: false` in
-`.components` and add the needed gems (`padrino-helpers`, `padrino-mailer`,
-`padrino-admin`) and `register` calls.
+`.components`, add the needed gems (`padrino-helpers`, `padrino-mailer`,
+`padrino-admin`) and `register` calls, and
+[enable sessions](/guides/advanced-usage/api-mode#switching-to-a-full-project-later),
+which also turns on CSRF protection.
 
 See the [API Mode](/guides/advanced-usage/api-mode "API Mode") guide for a full
 walkthrough, JSON responses, and bearer-token authentication.
@@ -4545,12 +4561,14 @@ A simple template (plugin) file might look like this:
 # my_template.rb
 
 project :test => :rspec, :orm => :activerecord
+require_dependencies 'nokogiri'
+run_bundler # the steps below need the project's gems
+
 generate 'model', 'account username:string password:string'
 generate 'model', 'post title:string body:text'
 generate 'controller', 'posts get:index get:new post:new'
 generate 'controller', 'users get:index'
 generate 'migration', 'AddEmailToAccount email:string'
-require_dependencies 'nokogiri'
 
 git :init
 git :add, "."
@@ -4900,7 +4918,7 @@ $ padrino g project tiny_app -d mongoid --tiny
 To use the tiny skeleton generator for app run in your project:
 
 ```shell
-$ padrino g app tiny_app --tiny
+$ padrino g app sub_app --tiny
 ```
 
 ---
@@ -5342,13 +5360,12 @@ mark the current section in a layout:
 
 # Layouts
 
-With Padrino, a custom layout can be specified or the layout can be disabled
-altogether:
+By default, templates are rendered in `views/layouts/application` if that file
+exists. With Padrino, a custom layout can be specified for the whole app:
 
 ```ruby
 class SimpleApp < Padrino::Application
-  # Disable layouts
-  disable :layout
+  register Padrino::Helpers
 
   # Use the layout located in views/layouts/custom.haml
   layout :custom
@@ -5374,7 +5391,8 @@ SimpleApp.controllers :accounts do
 end
 ```
 
-If necessary, you also can overwrite the layout for a given route:
+If necessary, you also can overwrite the layout for a given route, or render
+without one:
 
 ```ruby
 SimpleApp.controllers :admin do
@@ -5877,11 +5895,12 @@ render 'account/index'
 
 It will choose the first one that is discovered, without regards to the type of
 rendering (erb, haml, slim). Otherwise you can explicitly specify the type of
-rendering of your choice (erb, haml, slim).
+rendering of your choice (erb, haml, slim). When you do, name the template with a
+symbol, because a string is rendered as the template itself:
 
 ```ruby
-# will use example.haml
-render :haml, 'account/index'
+# will use account/index.haml
+render :haml, :'account/index'
 ```
 
 Padrino also automatically considers your current locale and/or `content_type`.
@@ -6440,19 +6459,19 @@ this into a different place such as within a layout. One such popular example is
 including assets onto the layout from a template:
 
 ```erb
-# app/views/site/index.erb
-# ...
+<%# app/views/site/index.erb %>
+<%# ... %>
 <% content_for :assets do %>
   <%= stylesheet_link_tag 'index', 'custom' %>
 <% end %>
-# ...
+<%# ... %>
 ```
 
 Added to a template, this will capture the includes from the block and allow
 them to be yielded into the layout:
 
 ```erb
-# app/views/layout.erb
+<%# app/views/layout.erb %>
 <head>
   <title>Example</title>
   <%= stylesheet_link_tag 'style' %>
@@ -6467,7 +6486,7 @@ You can also check if a `content_for` block exists for a given key using
 `content_for?`:
 
 ```erb
-# app/views/layout.erb
+<%# app/views/layout.erb %>
 <% if content_for?(:assets) %>
   <div><%= yield_content :assets %></div>
 <% end %>
@@ -6603,14 +6622,14 @@ javascript. An example of their uses would be on a simple view template:
 
 
 ```haml
-# app/views/example.haml
-...
+-# app/views/example.haml
+-# ...
 %head
   = stylesheet_link_tag 'layout'
   = javascript_include_tag 'application'
   = favicon_tag 'favicon.png'
 %body
-  ...
+  -# ...
   = flash_tag :notice
   %p= link_to 'Blog', '/blog', class: 'example'
   %p Mail me at #{mail_to 'fake@faker.com', 'Fake Email Link', cc: "test@demo.com"}
@@ -6676,7 +6695,7 @@ Form helpers are the 'standard' form tag helpers you would come to expect when
 building forms. A simple example of constructing a non-object form would be:
 
 ```haml
-# app/views/example.haml
+-# app/views/example.haml
 = form_tag '/destroy', class: 'destroy-form', method: 'delete' do
   = flash_tag(:notice)
   = field_set_tag do
@@ -6939,7 +6958,7 @@ a `form_for` or `fields_for`:
 - `check_box_block(field, options = {}, label_options = {})`
   - `check_box_block(:remember_me, class: 'big')`
 - `select_block(field, options = {}, label_options = {})`
-  - `select_block(:country, option: ['USA', 'Canada'])`
+  - `select_block(:country, options: ['USA', 'Canada'])`
 - `submit_block(caption, options = {})`
   - `submit_block(:username, class: 'big')`
 - `image_submit_block(source, options = {})`
@@ -6955,14 +6974,14 @@ You can also easily build your own FormBuilder which allows for customized
 fields and behavior:
 
 ```ruby
-class MyCustomFormBuilder < AbstractFormBuilder
+class MyCustomFormBuilder < Padrino::Helpers::FormBuilder::AbstractFormBuilder
   # Here we have access to a number of useful variables
   #
   # ** template  (use this to invoke any helpers)(ex. template.hidden_field_tag(...))
   # ** object    (the record for this form) (ex. object.valid?)
-  # ** object_name (object's underscored type) (ex. object_name => 'admin_user')
+  # ** model_name (object's underscored type) (ex. model_name => 'admin_user')
   #
-  # We also have access to self.field_types => [:text_field, :text_area, ...]
+  # We also have access to self.class.field_types => [:text_field, :text_area, ...]
   # In addition, we have access to all the existing field tag
   # helpers (text_field, hidden_field, file_field, ...)
 end
@@ -6972,7 +6991,7 @@ Once a custom builder is defined, any call to `form_for` can use the new builder
 
 ```haml
 = form_for @user, '/register', builder: 'MyCustomFormBuilder', id: 'register' do |f|
-  ...fields here...
+  -# ...fields here...
 ```
 
 The form builder can even be made into the default builder when `form_for` is
@@ -7172,13 +7191,13 @@ Using render plugin helpers is extremely simple. If you want to render an erb
 template in your view path:
 
 ```ruby
-render :erb, 'path/to/erb/template'
+render :erb, :'path/to/erb/template'
 ```
 
 or using haml templates works just as well:
 
 ```ruby
-render :haml, 'path/to/haml/template'
+render :haml, :'path/to/haml/template'
 ```
 
 There is also a method which renders the first view matching the path and
@@ -7209,7 +7228,7 @@ partial 'photo/item', collection: @photos
 - `render(engine, data, options, locals)`
   - Renders the specified template with the given options
   - `render 'user/new'`
-  - `render :erb, 'users/new', layout: false`
+  - `render :erb, :'users/new', layout: false`
 - `partial(template, *args)`
   - Renders the html related to the partial template for object or collection
   - `partial 'photo/item', object: @photo, locals: { foo: 'bar' }`
@@ -8873,6 +8892,7 @@ register this mailer within your Sinatra application:
 ```ruby
 # app.rb
 require 'sinatra/base'
+require 'padrino-helpers'
 require 'padrino-mailer'
 
 class Application < Sinatra::Base
@@ -8956,7 +8976,7 @@ class Application < Sinatra::Base
   register Padrino::Rendering
 
   get('/') { render 'example/demo' } # Auto-renders 'views/example/demo.haml'
-  get('/demo') { render :haml, 'example/demo' } # Renders 'views/example/demo.haml'
+  get('/demo') { render :haml, :'example/demo' } # Renders 'views/example/demo.haml'
 end
 ```
 
@@ -9458,6 +9478,9 @@ If an API project later needs views, mailers, or an admin panel:
 3. Register the extensions you added in each existing app (`register Padrino::Helpers`
    and, if bundled, `register Padrino::Mailer`). Apps generated afterwards
    register them automatically.
+4. Enable sessions in each existing app that needs them, for logins or flash
+   messages for example. This also turns on CSRF protection:
+   `set :sessions, same_site: :lax, secure: Padrino.env == :production`.
 
 ## Minimal JSON API Walkthrough
 

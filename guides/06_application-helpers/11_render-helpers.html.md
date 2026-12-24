@@ -14,13 +14,13 @@ Using render plugin helpers is extremely simple. If you want to render an erb
 template in your view path:
 
 ```ruby
-render :erb, 'path/to/erb/template'
+render :erb, :'path/to/erb/template'
 ```
 
 or using haml templates works just as well:
 
 ```ruby
-render :haml, 'path/to/haml/template'
+render :haml, :'path/to/haml/template'
 ```
 
 There is also a method which renders the first view matching the path and
@@ -51,7 +51,7 @@ partial 'photo/item', collection: @photos
 - `render(engine, data, options, locals)`
   - Renders the specified template with the given options
   - `render 'user/new'`
-  - `render :erb, 'users/new', layout: false`
+  - `render :erb, :'users/new', layout: false`
 - `partial(template, *args)`
   - Renders the html related to the partial template for object or collection
   - `partial 'photo/item', object: @photo, locals: { foo: 'bar' }`

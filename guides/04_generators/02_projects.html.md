@@ -174,8 +174,10 @@ Generators respect that setting: `padrino g app` generates API sub-apps, while
 than `none`, `padrino g admin` refuses to run, and `padrino g mailer` stops
 until `padrino-mailer` and `padrino-helpers` are added to the `Gemfile`. To
 convert an API project into a full project later, set `:api: false` in
-`.components` and add the needed gems (`padrino-helpers`, `padrino-mailer`,
-`padrino-admin`) and `register` calls.
+`.components`, add the needed gems (`padrino-helpers`, `padrino-mailer`,
+`padrino-admin`) and `register` calls, and
+[enable sessions](/guides/advanced-usage/api-mode#switching-to-a-full-project-later),
+which also turns on CSRF protection.
 
 See the [API Mode](/guides/advanced-usage/api-mode "API Mode") guide for a full
 walkthrough, JSON responses, and bearer-token authentication.

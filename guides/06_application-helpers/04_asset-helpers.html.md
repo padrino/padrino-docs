@@ -11,14 +11,14 @@ javascript. An example of their uses would be on a simple view template:
 
 
 ```haml
-# app/views/example.haml
-...
+-# app/views/example.haml
+-# ...
 %head
   = stylesheet_link_tag 'layout'
   = javascript_include_tag 'application'
   = favicon_tag 'favicon.png'
 %body
-  ...
+  -# ...
   = flash_tag :notice
   %p= link_to 'Blog', '/blog', class: 'example'
   %p Mail me at #{mail_to 'fake@faker.com', 'Fake Email Link', cc: "test@demo.com"}
