@@ -33,8 +33,8 @@ Create the admin application:
 $ padrino g admin -e erb
 ```
 
-Follow the instructions in your terminal and provide a valid email and
-password (8 characters minimum, 72 bytes maximum) for your newly created admin
+Then follow the instructions it prints. The last one, `db:seed`, asks for the
+email and password (8 characters minimum, 72 bytes maximum) of your first admin
 account:
 
 - install the gems it added to your `Gemfile`: `$ bundle install`
@@ -107,11 +107,13 @@ end
 
 In the above example we protect paths starting with `/customer/orders`
 and `/cart/checkout`. The result will be that an unauthenticated user will
-not be able to access those actions, and they will be asked to authenticate;
-first by visiting our `:login_page` defined as `/login` and by providing their
-login credentials (default authentication behavior will use email and password).
+not be able to access those actions: they are redirected to our `:login_page`,
+`/login`.
 
-When successfully logged in, they will be granted access to the two protected pages.
+`AccessControl` doesn't add that page, so your app needs its own `/login` route
+that checks the visitor's credentials and calls `set_current_account(account)`.
+A generated admin comes with one: `/sessions/new`, which asks for an account's
+email and password. Once logged in, they have access to the two protected pages.
 
 Without a `:login_page`, visitors who are not logged in receive `401`, while
 logged-in accounts denied by role rules receive `403`. `set_current_account`
@@ -294,8 +296,14 @@ that names its element instead:
 
 ## Sharing Sessions Between Mounted Applications
 
-Sessions can be shared between mounted applications by setting a `:session_id`
-with the line `set :session_id, "your_session_id"` in each apps `app.rb`.
+Mounted applications that turn sessions on share one session, because
+`config/apps.rb` gives them the same `:session_secret`: a value that one stores
+in `session` can be read by the others.
+
+The logged-in account is kept in that session under a key of its own for each
+application. To log in once for several applications that register
+`Padrino::Admin::AccessControl`, give them the same key with
+`set :session_id, "your_session_id"` in each application's `app.rb`.
 
 --------------------------------------------------------------------------------
 
