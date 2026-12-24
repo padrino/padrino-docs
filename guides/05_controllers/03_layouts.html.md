@@ -36,6 +36,9 @@ SimpleApp.controllers :accounts do
 end
 ```
 
+`layout false`, in the app or in a controller, renders without a layout unless a
+controller or a `render` call names one.
+
 If necessary, you also can overwrite the layout for a given route, or render
 without one:
 

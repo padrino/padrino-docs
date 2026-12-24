@@ -41,9 +41,9 @@ set :delivery_method, smtp: {
 }
 ```
 
-Once those have been defined, every email is delivered through SMTP. An email
-sent directly from a controller can choose another method with `via`, as shown
-in [Quick Usage](#quick-usage).
+Once those have been defined, email is delivered through SMTP. A single message
+can choose another method with `via`, in a mailer or as shown in
+[Quick Usage](#quick-usage).
 
 You can also configure the mailer to not send emails during development or
 testing. This can be done with:
@@ -53,11 +53,33 @@ testing. This can be done with:
 set :delivery_method, :test
 ```
 
-When set, messages are added to the test mailer and can be retrieved with:
+When set, messages are added to the test mailer, except those with a `via` of
+their own, which are sent that way. Retrieve them with:
 
 ```ruby
 Mail::TestMailer.deliveries
 ```
+
+To send real email, but all of it to one address, as on a staging server, change
+every message just before it's delivered:
+
+```ruby
+# app/app.rb
+configure :staging do
+  require 'mail'
+
+  Mail.register_interceptor(Class.new do
+    def self.delivering_email(message)
+      message.to  = 'staging@padrinorb.com'
+      message.cc  = nil
+      message.bcc = nil
+    end
+  end)
+end
+```
+
+Don't use `mailer_defaults to: ...` for this: a message that sets its own `to`
+is sent there.
 
 --------------------------------------------------------------------------------
 
@@ -240,7 +262,7 @@ set :mailer_defaults, from: 'admin@padrinorb.com'
 
 # app/mailers/sample_mailer.rb
 MyAppName.mailers :sample do
-  defaults content_type: 'text/html'
+  defaults content_type: :html
   email :registration do |name, age|
     # Uses default 'content_type' and 'from' values but can also overwrite them
     to      'user@domain.com'
@@ -253,8 +275,12 @@ end
 
 Using defaults makes sending email even easier when certain attributes are
 repeated between messages. In a mailer, what a message sets wins over the
-mailer's `defaults`, and those win over the app's `mailer_defaults`. In an
-`email do ... end` block, `mailer_defaults` win over what the block sets.
+mailer's `defaults`, and those win over the app's `mailer_defaults`. An email sent
+with `email` uses `mailer_defaults` for what its block and attributes don't set.
+
+Defaults can also be settings of the message, such as `locals`, `via` or
+`add_file`. A default `render` or `body` is for the messages that have no body
+of their own.
 
 --------------------------------------------------------------------------------
 
