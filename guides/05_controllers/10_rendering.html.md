@@ -14,11 +14,12 @@ render 'account/index'
 
 It will choose the first one that is discovered, without regards to the type of
 rendering (erb, haml, slim). Otherwise you can explicitly specify the type of
-rendering of your choice (erb, haml, slim).
+rendering of your choice (erb, haml, slim). When you do, name the template with a
+symbol, because a string is rendered as the template itself:
 
 ```ruby
-# will use example.haml
-render :haml, 'account/index'
+# will use account/index.haml
+render :haml, :'account/index'
 ```
 
 Padrino also automatically considers your current locale and/or `content_type`.

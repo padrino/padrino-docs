@@ -61,9 +61,12 @@ These helpers can be invoked from any route or view within your application.
   - Highlights one or more words everywhere in text by inserting it into a
     `:highlighter` string.
   - `highlight('Lorem ipsum dolor sit amet', 'dolor')`
-- `escape_html` (alias `h` and `h!`)
+- `escape_html` (alias `h`)
   - (from RackUtils) Escape ampersands, brackets and quotes to their HTML/XML
     entities.
+- `h!(text, blank_text = '&nbsp;')`
+  - Escapes `text` with `escape_html`, or returns `blank_text` when `text` is
+    `nil` or empty.
 - `strip_tags(html)`
   - Remove all html tags and return only a clean text.
 - `distance_of_time_in_words(from_time, to_time = 0)`

@@ -46,8 +46,9 @@ set :delivery_method, smtp: {
 }
 ```
 
-Once those have been defined, the default will become SMTP delivery unless
-overwritten in an individual mail definition.
+Once those have been defined, every email is delivered through SMTP. An email
+sent directly from a controller can choose another method with `via`, as shown
+in [Quick Usage](#quick-usage).
 
 You can also configure the mailer to not send emails during development or
 testing. This can be done with:
@@ -75,13 +76,15 @@ Delivering an email within your controller is simple:
 
 ```ruby
 # app/controllers/session.rb
-post :create do
-  email(
-    from: 'tony@reyes.com',
-    to: 'john@smith.com',
-    subject: 'Welcome!',
-    body: 'Body'
-  )
+MyAppName.controllers :session do
+  post :create do
+    email(
+      from: 'tony@reyes.com',
+      to: 'john@smith.com',
+      subject: 'Welcome!',
+      body: 'Body'
+    )
+  end
 end
 ```
 
@@ -91,13 +94,15 @@ the body and specify a delivery method:
 
 ```ruby
 # app/controllers/session.rb
-post :create do
-  email do
-    from 'tony@reyes.com'
-    to 'john@smith.com'
-    subject 'Welcome!'
-    body render('email/registered')
-    via :sendmail
+MyAppName.controllers :session do
+  post :create do
+    email do
+      from 'tony@reyes.com'
+      to 'john@smith.com'
+      subject 'Welcome!'
+      body render('email/registered')
+      via :sendmail
+    end
   end
 end
 ```
@@ -120,9 +125,8 @@ MyAppName.mailer :sample do
     to email
     subject 'Welcome to the site!'
     locals :name => name, :email => email
-    render 'sample/registration_email'
     content_type :html # optional, defaults to :plain
-    via :sendmail, location: "/usr/bin/sendmail"  # optional, to smtp if defined otherwise sendmail
+    render 'sample/registration_email'
   end
 end
 ```
@@ -142,7 +146,7 @@ should be defined in `[views_path]/mailers/sample/registration_email.erb` as
 shown below:
 
 ```erb
-# ./views/mailers/sample/registration_email.erb
+<%# ./views/mailers/sample/registration_email.erb %>
 This is the body of the email and can access the <%= name %> variable.
 That‘s all there is to defining the body of the email which can be in plain text
 or html.
@@ -177,12 +181,12 @@ quite easily:
 
 ```ruby
 # app/mailers/sample_mailer.rb
-mailer :sample do
+MyAppName.mailer :sample do
   email :email_with_parts do
     from 'admin@site.com'
     # ...
     text_part { render('path/to/basic.text')  }
-    html_part render('path/to/basic.html') # shorter part syntax
+    html_part { render('path/to/basic.html') }
   end
 end
 ```
@@ -191,7 +195,7 @@ You can even specify multiple part types using the `provides` declaration:
 
 ```ruby
 # app/mailers/sample_mailer.rb
-mailer :sample do
+MyAppName.mailer :sample do
   email :email_with_parts do
     from 'admin@site.com'
     # ...
@@ -213,7 +217,7 @@ Using the mailer attaching files to a message is easy:
 
 ```ruby
 # app/mailers/sample_mailer.rb
-mailer :sample do
+MyAppName.mailer :sample do
   email :email_with_files do
     from 'admin@site.com'
     # ...
@@ -241,7 +245,7 @@ set :mailer_defaults, from: 'admin@padrinorb.com'
 
 # app/mailers/sample_mailer.rb
 MyAppName.mailers :sample do
-  defaults content_type: 'html'
+  defaults content_type: 'text/html'
   email :registration do |name, age|
     # Uses default 'content_type' and 'from' values but can also overwrite them
     to      'user@domain.com'
@@ -263,7 +267,7 @@ To render a short body inline:
 
 ```ruby
 # app/mailers/sample_mailer.rb
-mailer :sample do
+MyAppName.mailer :sample do
   email :short_email do |name, user|
     # ...
     body 'This is a short body defined right in the mailer itself'
@@ -275,7 +279,7 @@ To render a different template:
 
 ```ruby
 # app/mailers/sample_mailer.rb
-mailer :sample do
+MyAppName.mailer :sample do
   email :custom_email do |name, user|
     # ...
     render('path/to/template') # relative to views_path/mailers

@@ -1,7 +1,6 @@
 # Padrino Framework - Complete Documentation
 
 Generated from https://github.com/padrino/padrino-docs
-Version: 0.18.6
 
 ---
 
@@ -439,7 +438,7 @@ Next, we should mark the version as dev(elopment) to get a fresh set of gems:
 ```ruby
 # /tmp/padrino-framework/padrino-core/lib/padrino-core/version.rb
 module Padrino
-  VERSION = '0.18.1' unless defined?(Padrino::VERSION) # Change to bump version
+  VERSION = '0.19.0' unless defined?(Padrino::VERSION) # Change to bump version
   #...
 end
 ```
@@ -449,11 +448,11 @@ Finally, run the `fresh` rake command to install the latest version:
 ```shell
 padrino-framework$ rake fresh
   ~/.rvm/rubies/ruby-3.4.7/bin/ruby -S rake install
-  padrino-support 0.18.1 built to pkg/padrino-support-0.18.1.gem.
-  padrino-support (0.18.1) installed.
+  padrino-support 0.19.0 built to pkg/padrino-support-0.19.0.gem.
+  padrino-support (0.19.0) installed.
   ~/.rvm/rubies/ruby-3.4.7/bin/ruby -S rake install
-  padrino-core 0.18.1 built to pkg/padrino-core-0.18.1.gem.
-  padrino-core (0.18.1) installed.
+  padrino-core 0.19.0 built to pkg/padrino-core-0.19.0.gem.
+  padrino-core (0.19.0) installed.
   ...
 ```
 
@@ -463,7 +462,7 @@ project's Gemfile depends on the edge version you installed:
 ```ruby
 # Gemfile
 # Padrino
-gem 'padrino', '0.18.1'
+gem 'padrino', '0.19.0'
 ```
 
 or you can generate a new project easily and you can use padrino commands
@@ -507,7 +506,7 @@ This will point the Padrino gems in your test-project/Gemfile at your checkout:
 
 ```ruby
 # Padrino Stable Gem
-# gem 'padrino', '0.18.1'
+# gem 'padrino', '0.19.0'
 
 # Or Padrino Edge
 # gem 'padrino', github: 'padrino/padrino-framework'
@@ -2361,8 +2360,8 @@ versions keep working at runtime; see
 [Upgrading an Existing Admin](/guides/getting-started/upgrading-to-1-0#upgrading-an-existing-admin "Upgrading an Existing Admin")
 when you are ready to move an older admin to 1.0.
 
-Follow the instructions in your terminal and provide a valid email and
-password (8 characters minimum, 72 bytes maximum) for your newly created admin
+Then follow the instructions it prints. One of them, `db:seed`, asks for the
+email and password (8 characters minimum, 72 bytes maximum) of your first admin
 account:
 
 - install the gems it added to your `Gemfile`: `$ bundle install`
@@ -2512,11 +2511,14 @@ end
 
 In the above example we protect paths starting with `/customer/orders`
 and `/cart/checkout`. The result will be that an unauthenticated user will
-not be able to access those actions, and they will be asked to authenticate;
-first by visiting our `:login_page` defined as `/login` and by providing their
-login credentials (default authentication behavior will use email and password).
+not be able to access those actions: they are redirected to our `:login_page`,
+`/login`.
 
-When successfully logged in, they will be granted access to the two protected pages.
+`AccessControl` doesn't add that page, so your app needs its own `/login` route
+that checks the visitor's credentials and calls `set_current_account(account)`.
+Once logged in, they have access to the two protected pages. A generated admin
+comes with its own login page, `/sessions/new`, which asks for an account's email
+and password.
 
 Without a `:login_page`, visitors who are not logged in receive `401`, while
 logged-in accounts denied by role rules receive `403`. `set_current_account`
@@ -2708,8 +2710,14 @@ dialog, add `data-confirm` (and optionally `data-confirm-title`) to its form.
 
 ## Sharing Sessions Between Mounted Applications
 
-Sessions can be shared between mounted applications by setting a `:session_id`
-with the line `set :session_id, "your_session_id"` in each apps `app.rb`.
+Mounted applications that turn sessions on share one session, because
+`config/apps.rb` gives them the same `:session_secret`: a value that one stores
+in `session` can be read by the others.
+
+The logged-in account is kept in that session under a key of its own for each
+application. To log in once for several applications that register
+`Padrino::Admin::AccessControl`, give them the same key with
+`set :session_id, "your_session_id"` in each application's `app.rb`.
 
 --------------------------------------------------------------------------------
 
@@ -2769,8 +2777,9 @@ set :delivery_method, smtp: {
 }
 ```
 
-Once those have been defined, the default will become SMTP delivery unless
-overwritten in an individual mail definition.
+Once those have been defined, every email is delivered through SMTP. An email
+sent directly from a controller can choose another method with `via`, as shown
+in [Quick Usage](#quick-usage).
 
 You can also configure the mailer to not send emails during development or
 testing. This can be done with:
@@ -2798,13 +2807,15 @@ Delivering an email within your controller is simple:
 
 ```ruby
 # app/controllers/session.rb
-post :create do
-  email(
-    from: 'tony@reyes.com',
-    to: 'john@smith.com',
-    subject: 'Welcome!',
-    body: 'Body'
-  )
+MyAppName.controllers :session do
+  post :create do
+    email(
+      from: 'tony@reyes.com',
+      to: 'john@smith.com',
+      subject: 'Welcome!',
+      body: 'Body'
+    )
+  end
 end
 ```
 
@@ -2814,13 +2825,15 @@ the body and specify a delivery method:
 
 ```ruby
 # app/controllers/session.rb
-post :create do
-  email do
-    from 'tony@reyes.com'
-    to 'john@smith.com'
-    subject 'Welcome!'
-    body render('email/registered')
-    via :sendmail
+MyAppName.controllers :session do
+  post :create do
+    email do
+      from 'tony@reyes.com'
+      to 'john@smith.com'
+      subject 'Welcome!'
+      body render('email/registered')
+      via :sendmail
+    end
   end
 end
 ```
@@ -2843,9 +2856,8 @@ MyAppName.mailer :sample do
     to email
     subject 'Welcome to the site!'
     locals :name => name, :email => email
-    render 'sample/registration_email'
     content_type :html # optional, defaults to :plain
-    via :sendmail, location: "/usr/bin/sendmail"  # optional, to smtp if defined otherwise sendmail
+    render 'sample/registration_email'
   end
 end
 ```
@@ -2865,7 +2877,7 @@ should be defined in `[views_path]/mailers/sample/registration_email.erb` as
 shown below:
 
 ```erb
-# ./views/mailers/sample/registration_email.erb
+<%# ./views/mailers/sample/registration_email.erb %>
 This is the body of the email and can access the <%= name %> variable.
 That‘s all there is to defining the body of the email which can be in plain text
 or html.
@@ -2900,12 +2912,12 @@ quite easily:
 
 ```ruby
 # app/mailers/sample_mailer.rb
-mailer :sample do
+MyAppName.mailer :sample do
   email :email_with_parts do
     from 'admin@site.com'
     # ...
     text_part { render('path/to/basic.text')  }
-    html_part render('path/to/basic.html') # shorter part syntax
+    html_part { render('path/to/basic.html') }
   end
 end
 ```
@@ -2914,7 +2926,7 @@ You can even specify multiple part types using the `provides` declaration:
 
 ```ruby
 # app/mailers/sample_mailer.rb
-mailer :sample do
+MyAppName.mailer :sample do
   email :email_with_parts do
     from 'admin@site.com'
     # ...
@@ -2936,7 +2948,7 @@ Using the mailer attaching files to a message is easy:
 
 ```ruby
 # app/mailers/sample_mailer.rb
-mailer :sample do
+MyAppName.mailer :sample do
   email :email_with_files do
     from 'admin@site.com'
     # ...
@@ -2964,7 +2976,7 @@ set :mailer_defaults, from: 'admin@padrinorb.com'
 
 # app/mailers/sample_mailer.rb
 MyAppName.mailers :sample do
-  defaults content_type: 'html'
+  defaults content_type: 'text/html'
   email :registration do |name, age|
     # Uses default 'content_type' and 'from' values but can also overwrite them
     to      'user@domain.com'
@@ -2986,7 +2998,7 @@ To render a short body inline:
 
 ```ruby
 # app/mailers/sample_mailer.rb
-mailer :sample do
+MyAppName.mailer :sample do
   email :short_email do |name, user|
     # ...
     body 'This is a short body defined right in the mailer itself'
@@ -2998,7 +3010,7 @@ To render a different template:
 
 ```ruby
 # app/mailers/sample_mailer.rb
-mailer :sample do
+MyAppName.mailer :sample do
   email :custom_email do |name, user|
     # ...
     render('path/to/template') # relative to views_path/mailers
@@ -3090,6 +3102,7 @@ You can also provide a custom `cache_key` in any route:
 
 ```ruby
 class SimpleApp < Padrino::Application
+  register Padrino::Helpers
   register Padrino::Cache
   enable :caching
 
@@ -3212,6 +3225,7 @@ fragment to be cached. It can be used in within a route:
 ```ruby
 # Caching a fragment
 class MyTweets < Padrino::Application
+  register Padrino::Helpers
   register Padrino::Cache  # includes helpers
   enable :caching          # turns on caching
 
@@ -3221,7 +3235,7 @@ class MyTweets < Padrino::Application
 
       @feed = cache("feed_for_#{username}", expires: 3) do
         @tweets = Tweet.all(username: username)
-        render 'partials/feedcontent'
+        render 'partials/feedcontent', layout: false
       end
 
       # Below outputs @feed somewhere in its markup
@@ -3243,6 +3257,7 @@ key:
 ```ruby
 # Multiple routes sharing the same cached fragment
 class MyTweets < Padrino::Application
+  register Padrino::Helpers
   register Padrino::Cache  # includes helpers
   enable :caching          # turns on caching
 
@@ -3252,7 +3267,7 @@ class MyTweets < Padrino::Application
 
       @feed = cache("feed_for_#{username}", expires: 3) do
         @tweets = Tweet.all(username: username)
-        render 'partials/feedcontent'
+        render 'partials/feedcontent', layout: false
       end
 
       # Below outputs @feed somewhere in its markup
@@ -3264,7 +3279,7 @@ class MyTweets < Padrino::Application
 
       @feed = cache("feed_for_#{username}", expires: 3) do
         @tweets = Tweet.all(username: username)
-        render 'partials/feedcontent'
+        render 'partials/feedcontent', layout: false
       end
 
       render 'feeds/show.iphone'
@@ -3282,6 +3297,7 @@ Finally, to DRY up things a bit, we might do:
 ```ruby
 # Multiple routes sharing the same cached fragment
 class MyTweets < Padrino::Application
+  register Padrino::Helpers
   register Padrino::Cache  # includes helpers
   enable :caching          # turns on caching
 
@@ -3290,7 +3306,7 @@ class MyTweets < Padrino::Application
     before do
       @feed = cache("feed_for_#{params[:username]}", expires: 3) do
         @tweets = Tweet.all(username: params[:username])
-        render 'partials/feedcontent'
+        render 'partials/feedcontent', layout: false
       end
     end
 
@@ -3327,7 +3343,8 @@ cache_key { request.path_info + '?' + params.slice('page').to_param }
 
 ## Caching Store
 
-You can set a global caching option or a per app caching options.
+`Padrino.cache` is one store for the whole project that you read and write
+yourself. The page and fragment helpers above use the store of their app.
 
 ### Global Caching Options
 
@@ -3374,6 +3391,9 @@ set :cache, Padrino::Cache.new(:Redis)
 set :cache, Padrino::Cache.new(:File, dir: Padrino.root('tmp', app_name.to_s, 'cache')) # default for named app classes
 ```
 
+To set it for every app, put the same `set :cache` line in the
+`Padrino.configure_apps` block of `config/apps.rb`.
+
 You can manage your cache from anywhere in your app:
 
 ```ruby
@@ -3394,42 +3414,43 @@ re-generate.
 #### Fragment-level expiration
 
 Using the example above of a tweet server, let's suppose our users have a
-tendency to post things they quickly regret. When we query our database for
-new tweets, let's check to see if any have been deleted. If so, we'll do our
-user a favor and instantly re-render the feed.
+tendency to post things they quickly regret. When a tweet is deleted, we'll do
+our user a favor and instantly re-render the feed.
 
 ```ruby
 # Expiring fragment-level cached content
 class MyTweets < Padrino::Application
+  register Padrino::Helpers
   register Padrino::Cache # includes helpers
   enable :caching         # turns on caching
-  enable :sessions        # we'll use this to store last time visited
-
-  COMPANY_FOUNDING = Time.utc(2010, 4)
 
   controller :tweets do
     get :feed, map: '/:username' do
-      last_visit = session[:last_visit] || params[:since] || COMPANY_FOUNDING
-
       username = params[:username]
-      @tweets = Tweet.since(last_visit, username: username).limit(100)
 
-      expire("feed since #{last_visit}") if @tweets.any? { |t| t.deleted_since?(last_visit) }
-
-      session[:last_visit] = Time.now
-      @feed = cache("feed since #{last_visit}", expires: 60) do
-        @tweets = @tweets.find_all { |t| !t.deleted? }
-        render 'partials/feedcontent'
+      @feed = cache("feed_for_#{username}", expires: 60) do
+        @tweets = Tweet.all(username: username)
+        render 'partials/feedcontent', layout: false
       end
 
       render 'feeds/show'
+    end
+
+    delete :destroy, map: '/:username/tweets/:id' do
+      username = params[:username]
+
+      # check here that the visitor may delete this tweet
+      Tweet.first(username: username, id: params[:id]).destroy
+      expire("feed_for_#{username}")
+
+      redirect url(:tweets, :feed, username: username)
     end
   end
 end
 ```
 
 Normally, this example will only re-cache feed content every 60 seconds, but
-it will do so immediately if any tweets have been deleted.
+it will do so immediately after a tweet is deleted.
 
 #### Page-level expiration
 
@@ -3477,9 +3498,9 @@ applications are mounted to which URI's. An `apps.rb` file has the following
 structure:
 
 ```ruby
-Padrino.mount('blog').to('/blog')
-Padrino.mount('website').to('/website')
-Padrino.mount('app').to('/')
+Padrino.mount('MyProject::Blog', app_file: Padrino.root('blog/app.rb')).to('/blog')
+Padrino.mount('MyProject::Website', app_file: Padrino.root('website/app.rb')).to('/website')
+Padrino.mount('MyProject::App', app_file: Padrino.root('app/app.rb')).to('/')
 ```
 
 This would mount three applications onto the Padrino project, one served from
@@ -3503,14 +3524,17 @@ following in your `config/apps.rb` file:
 
 ```ruby
 # Adds support for matching an app to a host string or pattern
-Padrino.mount('Blog').to('/').host('blog.example.org')
-Padrino.mount('Admin').host('admin.example.org')
-Padrino.mount('WebSite').host(/.*\.?example.org/)
-Padrino.mount('Foo').to('/foo').host('bar.example.org')
+Padrino.mount('MyProject::Blog', app_file: Padrino.root('blog/app.rb')).to('/').host('blog.example.org')
+Padrino.mount('MyProject::Admin', app_file: Padrino.root('admin/app.rb')).to('/').host('admin.example.org')
+Padrino.mount('MyProject::Foo', app_file: Padrino.root('foo/app.rb')).to('/foo').host('bar.example.org')
+Padrino.mount('MyProject::Website', app_file: Padrino.root('website/app.rb')).to('/').host(/example\.org/)
 ```
 
 This will configure each application to match to the given host pattern
-simplifying routing considerably.
+simplifying routing considerably. Applications are tried in this order, so one
+with a broad pattern goes last. A string has to match the whole `Host` header,
+port included. If the address has one, as in `blog.example.org:3000`, use a pattern
+such as `/blog\.example\.org/` instead.
 
 --------------------------------------------------------------------------------
 
@@ -3604,7 +3628,7 @@ method accessible within your app and any controller or views:
 
 ```ruby
 # controllers/example.rb
-SimpleApp.controllers do
+Demo::App.controllers do
   get('/test') { logger.info 'This is a test' }
 end
 ```
@@ -3677,14 +3701,17 @@ options:
 
 ```ruby
 # app.rb
-class SimpleApp < Padrino::Application
-  disable :reload # reload is disabled in all environments
-  enable  :reload # enabled in all environments
+module Demo
+  class App < Padrino::Application
+    disable :reload # never reload
+    # or
+    enable :reload # reload the app's Ruby files in every environment
+  end
 end
 ```
 
-Files are only tracked for reloading in development. To reload in another
-environment, also set `Padrino::Reloader.enabled = true` in `config/boot.rb`
+Files in `models` and `lib` are only tracked for reloading in development. To
+reload them in another environment, also set `Padrino::Reloader.enabled = true` in `config/boot.rb`
 before `Padrino.load!`.
 
 On multi-threaded servers such as Puma, reloads wait for in-flight requests to
@@ -3708,7 +3735,7 @@ our application.
 # Gemfile
 source 'https://rubygems.org'
 gem 'rake'
-gem 'padrino', '0.18.6'
+gem 'padrino', '0.19.0'
 ```
 
 This manifest file uses the standard `bundler` gem syntax of which details can
@@ -4100,7 +4127,7 @@ column names of grids, forms, `error_messages` etc ...
 automatically translated:
 
 ```haml
-= form_for :account, url(:accounts_create, :format => :js), :remote => true do |f|
+= form_for :account, url(:accounts, :create, format: :js), remote: true do |f|
   %table
     %tr
       %td=f.label :name
@@ -4110,10 +4137,10 @@ automatically translated:
       %td=f.text_field :surname
     %tr
       %td=f.label :role
-      %td=f.select :role, :options => access_control.roles
+      %td=f.select :role, options: %w[admin editor]
 ```
 
-It looks for translations with a key of `MODEL.attributes.ATTRIBUTE` where `MODEL` is
+It looks for translations with a key of `models.MODEL.attributes.ATTRIBUTE` where `MODEL` is
 the name of the model passed to `form_for` and `ATTRIBUTE` is the given attribute name.
 
 ---
@@ -4556,6 +4583,87 @@ Both remove the stub when the test ends. The generator sets mocha up for RSpec,
 minitest and test-unit; with cucumber it only adds the gem and prints how to set
 it up.
 
+## Browser Tests with Capybara
+
+rack-test doesn't run JavaScript. To test a page that needs it (an htmx swap, a
+`data-confirm` link), drive a real browser with
+[Capybara](https://github.com/teamcapybara/capybara) and
+[Cuprite](https://github.com/rubycdp/cuprite). You need Chrome or Chromium
+installed; it runs without opening a window. Add the gems:
+
+```shell
+$ bundle add capybara cuprite --group test
+```
+
+Then add this to the end of the test helper:
+
+```ruby
+require 'capybara/minitest' # with RSpec: require 'capybara/rspec'
+require 'capybara/cuprite'
+
+Capybara.app = Padrino.application
+Capybara.default_driver = :cuprite
+```
+
+Here is a page whose button asks for confirmation, then changes the page:
+
+```ruby
+# app/controllers/posts.rb
+Demo::App.controllers :posts do
+  get :draft do
+    %(<button onclick="if (confirm('Sure?')) this.outerHTML = 'Published'">Publish</button>)
+  end
+end
+```
+
+Its test with RSpec, where `type: :feature` adds Capybara's methods:
+
+```ruby
+# spec/browser/posts_spec.rb
+require 'spec_helper'
+
+RSpec.describe 'a draft', type: :feature do
+  it 'is published after a confirmation' do
+    visit '/posts/draft'
+    accept_confirm('Sure?') { click_on 'Publish' }
+    expect(page).to have_text 'Published'
+  end
+end
+```
+
+The same test with minitest:
+
+```ruby
+# test/browser/posts_test.rb
+require File.expand_path("#{__dir__}/../test_config.rb")
+
+describe 'a draft' do
+  include Capybara::DSL
+  include Capybara::Minitest::Assertions
+
+  after { Capybara.reset_sessions! }
+
+  it 'is published after a confirmation' do
+    visit '/posts/draft'
+    accept_confirm('Sure?') { click_on 'Publish' }
+    assert_text 'Published'
+  end
+end
+```
+
+`rake spec` and `rake test` run these tests too. Unlike with rack-test:
+
+- The app runs in another thread, so the browser doesn't see rows from a
+  transaction the test hasn't committed. Delete test data after each test instead of
+  rolling it back.
+- A test can't set `rack.session`; sign in through the login form.
+- If the app sets `host_authorization` in the test environment, its
+  `permitted_hosts` must include `127.0.0.1`.
+
+Chrome's sandbox doesn't start when Chrome runs as root, or in a Docker container with
+the default settings, and the test stops with `Browser did not produce websocket url`.
+Set `FERRUM_CHROME_DOCKERIZE=true` to turn the sandbox off.
+
 ---
 
 # Features: Authentication Without the Admin
@@ -4573,6 +4681,10 @@ require 'padrino-admin/auth'
 `padrino-admin/auth` loads only `padrino-core` and `Padrino::Auth`. Add
 `gem 'padrino-admin'` to your `Gemfile` if your project does not already bundle
 the full `padrino` gem.
+
+For email verification, password reset, "remember me" or two-factor login, use
+[Rodauth with Padrino](/guides/advanced-usage/rodauth-with-padrino "Rodauth with Padrino")
+instead.
 
 > Note: `Padrino::Auth` shares its namespace with the separate `padrino-auth`
 > gem.
@@ -4989,6 +5101,9 @@ project name, or any models or controllers overlap. Avoid naming your app
 written. To use another Rack server, generate the project with a supported
 server and replace the server gem in its `Gemfile` afterwards.
 
+On Ruby 4.1, choose a server other than `thin` for now: `bundle install` can't compile
+the current release (1.2.7) of EventMachine, the gem it runs on.
+
 ## Examples
 
 **Generate a project with a different application name from the project path**
@@ -5081,8 +5196,10 @@ Generators respect that setting: `padrino g app` generates API sub-apps, while
 than `none`, `padrino g admin` refuses to run, and `padrino g mailer` stops
 until `padrino-mailer` and `padrino-helpers` are added to the `Gemfile`. To
 convert an API project into a full project later, set `:api: false` in
-`.components` and add the needed gems (`padrino-helpers`, `padrino-mailer`,
-`padrino-admin`) and `register` calls.
+`.components`, add the needed gems (`padrino-helpers`, `padrino-mailer`,
+`padrino-admin`) and `register` calls, and
+[enable sessions](/guides/advanced-usage/api-mode#switching-to-a-full-project-later),
+which also turns on CSRF protection.
 
 See the [API Mode](/guides/advanced-usage/api-mode "API Mode") guide for a full
 walkthrough, JSON responses, and bearer-token authentication.
@@ -5253,12 +5370,14 @@ A simple template (plugin) file might look like this:
 # my_template.rb
 
 project :test => :rspec, :orm => :activerecord
+require_dependencies 'nokogiri'
+run_bundler # the steps below need the project's gems
+
 generate 'model', 'account username:string password:string'
 generate 'model', 'post title:string body:text'
 generate 'controller', 'posts get:index get:new post:new'
 generate 'controller', 'users get:index'
 generate 'migration', 'AddEmailToAccount email:string'
-require_dependencies 'nokogiri'
 
 git :init
 git :add, "."
@@ -5608,7 +5727,7 @@ $ padrino g project tiny_app -d mongoid --tiny
 To use the tiny skeleton generator for app run in your project:
 
 ```shell
-$ padrino g app tiny_app --tiny
+$ padrino g app sub_app --tiny
 ```
 
 ---
@@ -5783,13 +5902,13 @@ $ padrino g task bar --namespace=sample --description="This\ is\ a\ sample"
 Suppose we wanted to add routes to our Padrino application, and we want to
 organize a set of related routes within a more structured grouping. Padrino has
 the notion of a 'controller' block which can group related routes and make URL
-generation much easier. Simply add a `controllers.rb` file or `app/controllers`
+generation much easier. Simply add an `app/controllers.rb` file or `app/controllers`
 folder and create a file as such:
 
 ```ruby
-# app/controllers/main.rb or controllers.rb
+# app/controllers/main.rb or app/controllers.rb
 
-SimpleApp.controller do
+Demo::App.controllers do
   get '/test' do
     'Text to return'
   end
@@ -6060,16 +6179,17 @@ mark the current section in a layout:
 
 # Layouts
 
-With Padrino, a custom layout can be specified or the layout can be disabled
-altogether:
+By default, templates are rendered in `views/layouts/application` if that file
+exists. With Padrino, a custom layout can be specified for the whole app:
 
 ```ruby
-class SimpleApp < Padrino::Application
-  # Disable layouts
-  disable :layout
+module Demo
+  class App < Padrino::Application
+    register Padrino::Helpers
 
-  # Use the layout located in views/layouts/custom.haml
-  layout :custom
+    # Use the layout located in views/layouts/custom.haml
+    layout :custom
+  end
 end
 ```
 
@@ -6077,25 +6197,26 @@ Note that layouts are *scoped by controller*, so you can apply different layouts
 to different controllers:
 
 ```ruby
-SimpleApp.controllers :posts do
+Demo::App.controllers :posts do
   # Apply a layout for routes in this controller
   # Layout file would be in 'app/views/layouts/posts.haml'
   layout :posts
-  get('/posts') { render :haml, 'Uses posts layout' }
+  get('/') { render :haml, 'Uses posts layout' }
 end
 
-SimpleApp.controllers :accounts do
+Demo::App.controllers :accounts do
   # Padrino allows you to apply a different layout for this controller
   # Layout file would be in 'app/views/layouts/accounts.haml'
   layout :accounts
-  get('/accounts') { render :haml, 'Uses accounts layout' }
+  get('/') { render :haml, 'Uses accounts layout' }
 end
 ```
 
-If necessary, you also can overwrite the layout for a given route:
+If necessary, you also can overwrite the layout for a given route, or render
+without one:
 
 ```ruby
-SimpleApp.controllers :admin do
+Demo::App.controllers :admin do
   get :index do
     render 'admin/index', layout: :admin
   end
@@ -6352,12 +6473,12 @@ global, in Padrino you can run different filters for each controller:
 ```ruby
 Demo::App.controllers :posts do
   before { @foo = 'bar' }
-  get('/posts') { render :haml, 'Has access to @foo variable' }
+  get('/') { render :haml, 'Has access to @foo variable' }
 end
 
 Demo::App.controllers :accounts do
   before { @bar = 'foo' }
-  get('/accounts') { render :haml, 'Has access to @bar variable' }
+  get('/') { render :haml, 'Has access to @bar variable' }
 end
 ```
 
@@ -6507,7 +6628,7 @@ Demo::App.controllers :projects, conditions: { protect: true } do
   end
 
   # This route will only return "secret stuff" if the user goes to
-  # `/private?key=s3cr3t`.
+  # `/projects/private?key=s3cr3t`.
   get('/private') { 'secret stuff' }
 
   # And this one, too!
@@ -6569,8 +6690,8 @@ Now all of your controllers will have the request's body JSON object parse as
 inside `params` and you would be able to do something along the lines of:
 
 ```ruby
-post '/people'
-  order = Person.new(name: params['name'] )
+post '/people' do
+  order = Person.new(name: params['name'])
   # ...
 end
 ```
@@ -6595,11 +6716,12 @@ render 'account/index'
 
 It will choose the first one that is discovered, without regards to the type of
 rendering (erb, haml, slim). Otherwise you can explicitly specify the type of
-rendering of your choice (erb, haml, slim).
+rendering of your choice (erb, haml, slim). When you do, name the template with a
+symbol, because a string is rendered as the template itself:
 
 ```ruby
-# will use example.haml
-render :haml, 'account/index'
+# will use account/index.haml
+render :haml, :'account/index'
 ```
 
 Padrino also automatically considers your current locale and/or `content_type`.
@@ -7147,27 +7269,27 @@ Rails view helpers.
 
 Output helpers are a collection of important methods for managing, capturing and
 displaying output in various ways and is used frequently to support higher-level
-helper functions. There are three output helpers worth mentioning:
-`content_for`, `capture_html`, and `concat_content`
+helper functions. The ones worth mentioning are `content_for`, `capture_html`,
+`concat_content` and `concat_safe_content`.
 
 The `content_for` functionality supports capturing content and then rendering
 this into a different place such as within a layout. One such popular example is
 including assets onto the layout from a template:
 
 ```erb
-# app/views/site/index.erb
-# ...
+<%# app/views/site/index.erb %>
+<%# ... %>
 <% content_for :assets do %>
   <%= stylesheet_link_tag 'index', 'custom' %>
 <% end %>
-# ...
+<%# ... %>
 ```
 
 Added to a template, this will capture the includes from the block and allow
 them to be yielded into the layout:
 
 ```erb
-# app/views/layout.erb
+<%# app/views/layouts/application.erb %>
 <head>
   <title>Example</title>
   <%= stylesheet_link_tag 'style' %>
@@ -7182,7 +7304,7 @@ You can also check if a `content_for` block exists for a given key using
 `content_for?`:
 
 ```erb
-# app/views/layout.erb
+<%# app/views/layouts/application.erb %>
 <% if content_for?(:assets) %>
   <div><%= yield_content :assets %></div>
 <% end %>
@@ -7198,13 +7320,17 @@ constructing a simplified `form_tag` helper which accepts a block.
 def form_tag(url, options = {}, &block)
   # ... truncated ...
   inner_form_html = capture_html(&block)
-  concat_content '<form>' + inner_form_html + '</form>'
+  concat_safe_content '<form>' + inner_form_html + '</form>'
 end
 ```
 
 This will capture the template body passed into the `form_tag` block and then
-append the content to the template through the use of `concat_content`. Note
-have been built to work for both haml and erb templates using the same syntax.
+append the content to the template through the use of `concat_safe_content`,
+which adds HTML as it is; `concat_content` escapes text that isn't marked as
+safe.
+
+In ERB, call such a helper with `<% %>`: `<% form_tag '/register' do %>`. In Haml
+and Slim it returns the HTML instead, so call it with `=`: `= form_tag '/register' do`.
 
 ## List of Output Helpers
 
@@ -7223,9 +7349,12 @@ have been built to work for both haml and erb templates using the same syntax.
   - Captures the html from a block of template code for erb or haml
   - `capture_html(&block)` => "...html..."
 - `concat_content(text = '')`
-  - Outputs the given text to the templates buffer directly in erb or haml
-  - `concat_content("This will be output to the template buffer in erb or
-    haml")`
+  - Outputs the given text to the template, escaping it unless it's marked as
+    safe
+  - `concat_content("This text will be escaped")`
+- `concat_safe_content(text = '')`
+  - Outputs the given HTML to the template without escaping it
+  - `concat_safe_content("<b>bold</b>")`
 
 ---
 
@@ -7318,14 +7447,14 @@ javascript. An example of their uses would be on a simple view template:
 
 
 ```haml
-# app/views/example.haml
-...
+-# app/views/example.haml
+-# ...
 %head
   = stylesheet_link_tag 'layout'
   = javascript_include_tag 'application'
   = favicon_tag 'favicon.png'
 %body
-  ...
+  -# ...
   = flash_tag :notice
   %p= link_to 'Blog', '/blog', class: 'example'
   %p Mail me at #{mail_to 'fake@faker.com', 'Fake Email Link', cc: "test@demo.com"}
@@ -7352,9 +7481,8 @@ and `button_to` do the same for the form's action.
 - `link_to(*args, &block)`
   - Creates a link element with given name, url and options
   - `link_to 'click me', '/dashboard', class: 'linky'`
-  - `link_to 'click me', '/dashboard', class: 'linky', if: @foo.present?`
-  - `link_to 'click me', '/dashboard', class: 'linky', unless:
-    @foo.blank?`
+  - `link_to 'click me', '/dashboard', class: 'linky', if: @foo`
+  - `link_to 'click me', '/dashboard', class: 'linky', unless: @foo.nil?`
   - `link_to 'click me', '/dashboard', class: 'linky', unless: :current`
   - `link_to('/dashboard', class: 'blocky') { ...content... }`
 - `mail_to(email, caption = nil, mail_options = {})`
@@ -7391,7 +7519,7 @@ Form helpers are the 'standard' form tag helpers you would come to expect when
 building forms. A simple example of constructing a non-object form would be:
 
 ```haml
-# app/views/example.haml
+-# app/views/example.haml
 = form_tag '/destroy', class: 'destroy-form', method: 'delete' do
   = flash_tag(:notice)
   = field_set_tag do
@@ -7654,7 +7782,7 @@ a `form_for` or `fields_for`:
 - `check_box_block(field, options = {}, label_options = {})`
   - `check_box_block(:remember_me, class: 'big')`
 - `select_block(field, options = {}, label_options = {})`
-  - `select_block(:country, option: ['USA', 'Canada'])`
+  - `select_block(:country, options: ['USA', 'Canada'])`
 - `submit_block(caption, options = {})`
   - `submit_block(:username, class: 'big')`
 - `image_submit_block(source, options = {})`
@@ -7670,14 +7798,14 @@ You can also easily build your own FormBuilder which allows for customized
 fields and behavior:
 
 ```ruby
-class MyCustomFormBuilder < AbstractFormBuilder
+class MyCustomFormBuilder < Padrino::Helpers::FormBuilder::AbstractFormBuilder
   # Here we have access to a number of useful variables
   #
   # ** template  (use this to invoke any helpers)(ex. template.hidden_field_tag(...))
   # ** object    (the record for this form) (ex. object.valid?)
-  # ** object_name (object's underscored type) (ex. object_name => 'admin_user')
+  # ** model_name (object's underscored type) (ex. model_name => 'admin_user')
   #
-  # We also have access to self.field_types => [:text_field, :text_area, ...]
+  # We also have access to self.class.field_types => [:text_field, :text_area, ...]
   # In addition, we have access to all the existing field tag
   # helpers (text_field, hidden_field, file_field, ...)
 end
@@ -7687,7 +7815,7 @@ Once a custom builder is defined, any call to `form_for` can use the new builder
 
 ```haml
 = form_for @user, '/register', builder: 'MyCustomFormBuilder', id: 'register' do |f|
-  ...fields here...
+  -# ...fields here...
 ```
 
 The form builder can even be made into the default builder when `form_for` is
@@ -7857,9 +7985,12 @@ These helpers can be invoked from any route or view within your application.
   - Highlights one or more words everywhere in text by inserting it into a
     `:highlighter` string.
   - `highlight('Lorem ipsum dolor sit amet', 'dolor')`
-- `escape_html` (alias `h` and `h!`)
+- `escape_html` (alias `h`)
   - (from RackUtils) Escape ampersands, brackets and quotes to their HTML/XML
     entities.
+- `h!(text, blank_text = '&nbsp;')`
+  - Escapes `text` with `escape_html`, or returns `blank_text` when `text` is
+    `nil` or empty.
 - `strip_tags(html)`
   - Remove all html tags and return only a clean text.
 - `distance_of_time_in_words(from_time, to_time = 0)`
@@ -7891,13 +8022,13 @@ Using render plugin helpers is extremely simple. If you want to render an erb
 template in your view path:
 
 ```ruby
-render :erb, 'path/to/erb/template'
+render :erb, :'path/to/erb/template'
 ```
 
 or using haml templates works just as well:
 
 ```ruby
-render :haml, 'path/to/haml/template'
+render :haml, :'path/to/haml/template'
 ```
 
 There is also a method which renders the first view matching the path and
@@ -7928,7 +8059,7 @@ partial 'photo/item', collection: @photos
 - `render(engine, data, options, locals)`
   - Renders the specified template with the given options
   - `render 'user/new'`
-  - `render :erb, 'users/new', layout: false`
+  - `render :erb, :'users/new', layout: false`
 - `partial(template, *args)`
   - Renders the html related to the partial template for object or collection
   - `partial 'photo/item', object: @photo, locals: { foo: 'bar' }`
@@ -8001,29 +8132,31 @@ javascript adapter, you can utilize the baked in support with the `link_to` and
 To generate a 'remote' form in a view:
 
 ```haml
-= form_for :user, url(:create, format: :js), remote: true do |f|
+= form_for :user, url(:users, :create, format: :js), remote: true do |f|
   .content=partial '/users/form'
 ```
 
 which will generate the following unobtrusive markup:
 
 ```html
-<form data-remote="true" action="/items/create.js" method="post">
+<form data-remote="true" action="/users/create.js" method="post">
   <div class="content">
-    <input type="text" id="post_title" name="post[title]">
+    <input type="text" id="user_name" name="user[name]">
     <input type="submit" value="Create">
   </div>
 </form>
 ```
 
 ```ruby
-# /app/controllers/users.rb
-post :create, provides: :js do
-  @user = User.new(params[:user])
-  if @user.save
-    "$('form.content').html('#{partial("/users/form")}');"
-  else
-    "alert('User is not valid');"
+# app/controllers/users.rb
+Demo::App.controllers :users do
+  post :create, provides: :js do
+    @user = User.new(params[:user])
+    if @user.save
+      "$('form .content').html('#{js_escape_html(partial('/users/form'))}');"
+    else
+      "alert('User is not valid');"
+    end
   end
 end
 ```
@@ -8060,7 +8193,7 @@ link_to "delete item", url(:items, :destroy, format: :js), confirm: 'Are You Sur
 which will generate the following unobtrusive markup:
 
 ```html
-<a data-confirm="Are You Sure?" href="/posts/destroy/7">[destroy]</a>
+<a href="/items/destroy.js" data-confirm="Are You Sure?">delete item</a>
 ```
 
 A link with confirmation, when clicked by the user, displays an alert box
@@ -8077,7 +8210,7 @@ link_to "logout", url(:session, :destroy, format: :js), method: :delete
 which will generate the following unobtrusive markup:
 
 ```html
-<a data-method="delete" href="/posts/destroy/7" rel="nofollow">[destroy]</a>
+<a href="/session/destroy.js" data-method="delete" rel="nofollow">logout</a>
 ```
 
 A link with a custom method, when clicked by the user, visits the link using the
@@ -8090,7 +8223,7 @@ include the chosen javascript framework and ujs adapter in your views (or
 layout). For instance, if I selected jquery for my project:
 
 ```haml
--# /apps/views/layouts/application.haml
+-# app/views/layouts/application.haml
 = javascript_include_tag 'jquery', 'jquery-ujs', 'application'
 ```
 
@@ -8372,11 +8505,11 @@ also work with Padrino Admin, so that `padrino g admin` and
 ## Padrino Admin Support
 
 First, add `:myorm` to the list returned by `supported_orm` in
-[padrino-admin/generators/actions.rb](https://github.com/padrino/padrino-framework/blob/f64b4c3ffc1e1e2febbb66007ac3016cc617530b/padrino-admin/lib/padrino-admin/generators/actions.rb#L29-L31).
+[padrino-admin/generators/actions.rb](https://github.com/padrino/padrino-framework/blob/0.19.0/padrino-admin/lib/padrino-admin/generators/actions.rb#L29-L31).
 `padrino g admin` refuses to run for an ORM that isn't in this list.
 
 Next, teach the `Orm` class in
-[padrino-admin/generators/orm.rb](https://github.com/padrino/padrino-framework/blob/f64b4c3ffc1e1e2febbb66007ac3016cc617530b/padrino-admin/lib/padrino-admin/generators/orm.rb)
+[padrino-admin/generators/orm.rb](https://github.com/padrino/padrino-framework/blob/0.19.0/padrino-admin/lib/padrino-admin/generators/orm.rb)
 how to talk to your models. The admin controller and view templates call its
 methods to get the Ruby code they write out. Most of them branch on the ORM
 name. These are the Sequel branches:
@@ -8388,7 +8521,7 @@ def columns
   @columns ||=
     case orm
     # ...truncated...
-    when :sequel       then @klass.db_schema.map { |k, v| v[:type] = :text if v[:db_type] =~ /^text/i; Column.new(k, v[:type]) }
+    when :sequel       then @klass.db_schema.map { |k, v| Column.new(k, v[:db_type] =~ /^text/i && v[:type].to_s !~ /_array\z/ ? :text : v[:type]) }
     # ...truncated...
     else raise OrmError, "Adapter #{orm} is not yet supported!"
     end
@@ -8415,23 +8548,21 @@ def update_attributes(params = nil)
 end
 ```
 
-`columns`, `find` and `update_attributes` raise an error for an unknown ORM, so
-`myorm` needs a branch in each. `columns` must return objects that respond to
-`name` and `type`; the `Column` struct defined in the same file works. The
-other methods have a default branch that suits ActiveRecord-like libraries.
-Check each one and add a branch where the default is wrong for `myorm`:
+`columns`, `find`, `update_attributes` and `find_by_ids` raise an error for an
+unknown ORM, so `myorm` needs a branch in each. `columns` must return objects
+that respond to `name` and `type`; the `Column` struct defined in the same file
+works. The other methods have a default branch that suits ActiveRecord-like
+libraries. Check each one and add a branch where the default is wrong for
+`myorm`:
 
 - `save`, `destroy`;
-- `list_scope` (returns the base scope/dataset passed to `admin_list`),
-  `v2_column_fields`, `v2_show_columns`;
-- `find_by_ids`, `multiple_destroy` (bulk delete on the index page);
+- `multiple_destroy` (bulk delete on the index page);
 - `has_error` (form field errors).
 
-`all` and `build` are the same for every ORM. If your ORM uses a query API
-different from Active Record, Sequel, or Mongoid, also add adapter branches to
-`Padrino::Admin::Helpers::ListHelpers` (list paging, sorting, and search) and
-`Padrino::Admin::Helpers::FieldHelpers` (bounded `belongs_to` selects and
-association labels).
+`all` and `build` are the same for every ORM. The pages of the admin read models and
+records through `Padrino::Admin::ModelInfo` and `Padrino::Admin::Records`
+(`model_info.rb` and `records.rb` in `padrino-admin/lib/padrino-admin`), so add
+branches for `myorm` there too, and in `generators/page_model.rb`.
 
 Next, add the `Account` model template that `padrino g admin` writes to
 `models/account.rb`:
@@ -8478,9 +8609,9 @@ end
 
 Finally, add the ORM to the `Orm Agnostic` line of the
 [padrino-admin README](https://github.com/padrino/padrino-framework/blob/master/padrino-admin/README.rdoc),
-and add an entry for `myorm` to `MODEL_BASES` in `orm.rb` (which maps each ORM
-to its model base class, such as `sequel: 'Sequel::Model'`, so
-`padrino g admin_page` can verify a model belongs to the project's ORM).
+and add an entry for `myorm` to `MODEL_BASES` in `orm.rb`, which maps each ORM to its
+model base class (`sequel: 'Sequel::Model'`). `padrino g admin_page` uses it to check
+that a model belongs to the project's ORM.
 
 ## Contribute to Padrino
 
@@ -8510,7 +8641,7 @@ file and then
 [call its `setup_script` method](https://github.com/padrino/padrino-framework/blob/0.17.0/padrino-gen/lib/padrino-gen/generators/actions.rb#L41-L46).
 
 Here is the integration of jQuery into the generator, in
-[padrino-gen/generators/components/scripts/jquery.rb](https://github.com/padrino/padrino-framework/blob/0.17.0/padrino-gen/lib/padrino-gen/generators/components/scripts/jquery.rb#L1-L10):
+[padrino-gen/generators/components/scripts/jquery.rb](https://github.com/padrino/padrino-framework/blob/0.19.0/padrino-gen/lib/padrino-gen/generators/components/scripts/jquery.rb#L1-L10):
 
 ```ruby
 # padrino-gen/lib/padrino-gen/generators/components/scripts/jquery.rb
@@ -8835,10 +8966,10 @@ Let's also add a test to ensure the new rendering component generates as expecte
 
 ```ruby
 # padrino-gen/test/test_project_generator.rb
-should "properly generate for haml" do
-  buffer = silence_logger { @project.start(['sample_project', '--root=/tmp', '--renderer=haml','--script=none']) }
-  assert_match /Applying.*?haml.*?renderer/, buffer
-  assert_match_in_file(/gem 'haml'/, '/tmp/sample_project/Gemfile')
+it 'should properly generate for haml' do
+  out, = capture_io { generate(:project, 'sample_project', "--root=#{@apptmp}", '--renderer=haml', '--script=none') }
+  assert_match(/applying.*?haml.*?renderer/, out)
+  assert_match_in_file(/gem 'haml'/, "#{@apptmp}/sample_project/Gemfile")
 end
 ```
 
@@ -8848,7 +8979,7 @@ and finally let's update the README for `padrino-gen` to reflect the new compone
 
 ```ruby
 # padrino-gen/README.rdoc
-renderer:: erb (default), haml
+renderer::   none  (default), slim, erb, liquid, haml
 ```
 
 
@@ -8880,14 +9011,24 @@ generator in
 ```ruby
 # padrino-gen/lib/padrino-gen/generators/components/mocks/mocha.rb
 
+def mock_setup_lines(test)
+  {
+    'rspec' => { path: 'spec/spec_helper.rb', after: "RSpec.configure do |conf|\n", text: "  conf.mock_with :mocha\n" },
+    'minitest' => { path: 'test/test_config.rb', after: "require_relative '../config/boot'\n", text: "require 'mocha/minitest'\n" },
+    'testunit' => { path: 'test/test_config.rb', after: "require_relative '../config/boot'\n", text: "require 'mocha/test_unit'\n" }
+  }[test.to_s]
+end
+
 def setup_mock
-  require_dependencies 'mocha', :group => 'test', :require => false
-  case options[:test].to_s
-    when 'rspec'
-      inject_into_file 'spec/spec_helper.rb', "  conf.mock_with :mocha\n", :after => "RSpec.configure do |conf|\n"
-    else
-      inject_into_file 'test/test_config.rb', "require 'mocha/api'\n", :after => "require File.expand_path(File.dirname(__FILE__) + \"/../config/boot\")\n"
-      insert_mocking_include 'Mocha::API'
+  require_dependencies 'mocha', group: 'test', require: false
+
+  test = applied_component_choice(:test)
+  if (setup = mock_setup_lines(test))
+    inject_into_file setup[:path], setup[:text], after: setup[:after]
+    remove_previous_mock_setup(test)
+  else
+    say "Mocha is in the Gemfile but not set up for the '#{test}' test component. To use it, require mocha/api " \
+        'and call mocha_setup, mocha_verify and mocha_teardown around each test: https://github.com/freerange/mocha#readme', :yellow
   end
 end
 ```
@@ -9113,6 +9254,7 @@ Sometimes plain Padrino is not enough. Learn how to extend Padrino, doing things
 - [Standalone Usage in Sinatra](/guides/advanced-usage/standalone-usage-in-sinatra "Standalone Usage in Sinatra")
 - [3rd Party Plugins](/guides/advanced-usage/3rd-party-plugins "3rd Party Plugins")
 - [Running Padrino on JRuby](/guides/advanced-usage/running-padrino-on-jruby "Running Padrino on JRuby")
+- [Rodauth with Padrino](/guides/advanced-usage/rodauth-with-padrino "Rodauth with Padrino")
 - [Deployment](/guides/advanced-usage/deployment "Deployment")
 - [API Mode](/guides/advanced-usage/api-mode "API Mode")
 - [Rack 3 and Sinatra 4](/guides/advanced-usage/rack-3-and-sinatra-4 "Rack 3 and Sinatra 4")
@@ -9144,7 +9286,7 @@ gem 'rake'
 # ...more gems...
 
 # Padrino Stable Gem
-gem 'padrino', '0.18.6'
+gem 'padrino', '0.19.0'
 ```
 
 All dependencies and libraries required for your project should be declared in
@@ -9222,14 +9364,14 @@ gem 'haml'
 # Test requirements
 
 # Padrino Stable Gem
-gem 'padrino', '0.18.6'
+gem 'padrino', '0.19.0'
 
 # Or Padrino Edge
 # gem 'padrino', github: 'padrino/padrino-framework'
 
 # Or Individual Gems
 # %w(core support gen helpers cache mailer admin).each do |g|
-#   gem 'padrino-' + g, '0.18.6'
+#   gem 'padrino-' + g, '0.19.0'
 # end
 
 gem 'sinatra-contrib'
@@ -9386,6 +9528,8 @@ Create file `api/api.rb` and put your Grape code there:
 ```ruby
 module Grappe
   class API < Grape::API
+    format :json
+
     get :hello do
       { hello: 'grape' }
     end
@@ -9399,25 +9543,20 @@ module Grappe
 end
 ```
 
-Go to file `config/apps.rb` and add to the end of it:
+Go to file `config/apps.rb` and add this above the line that mounts the main app
+(apps are tried in order, and that one answers everything), or at the end in a
+lean project, which has no main app:
 
 ```ruby
 Padrino.mount('API', app_file: Padrino.root('api/api.rb'), app_class: 'Grappe::API').to('/master')
 ```
 
-Now you can run `rackup` from your `gapp` folder and visit
+Now you can run `bundle exec padrino start` (or `bundle exec rackup -p 3000`) from your `grappe` folder and visit
 <http://127.0.0.1:3000/master/hello> or <http://127.0.0.1:3000/master/status>
 
-```html
-<?xml version="1.0" encoding="UTF-8"?>
-<hash>
-  <hello>grape</hello>
-</hash>
-
-<?xml version="1.0" encoding="UTF-8"?>
-<hash>
-  <status-count type="integer">1</status-count>
-</hash>
+```json
+{"hello":"grape"}
+{"status_count":1}
 ```
 
 You can find the code on [Github](https://github.com/padrino/grape-example "Github").
@@ -9428,7 +9567,7 @@ You can find the code on [Github](https://github.com/padrino/grape-example "Gith
 
 # Running Padrino on JRuby
 
-You can run Padrino on JRuby. Padrino 0.18.6 is tested on JRuby 10.1.
+You can run Padrino on JRuby. Padrino 0.19.0 is tested on JRuby 10.1.
 
 --------------------------------------------------------------------------------
 
@@ -9441,7 +9580,7 @@ You can easily install Padrino on jruby when you use
 $ rvm install jruby
 $ rvm use --create jruby@padrino
 $ gem install bundler
-$ gem install padrino -v=0.18.6
+$ gem install padrino -v=0.19.0
 ```
 
 Create Padrino project just as you do when using MRI:
@@ -9494,12 +9633,8 @@ You can access <http://localhost:3000/index> as you run padrino on MRI...
 
 ## Deploying on JRuby
 
-[Warbler](https://github.com/jruby/warbler "Warbler") packages an app as a WAR
-file with [JRuby-Rack](https://github.com/jruby/jruby-rack "JRuby-Rack"),
-which doesn't support Rack 3. Padrino 0.18 needs Rack 3, so a WAR built from a
-Padrino 0.18 project fails to start (`cannot load such file -- rack/chunked`).
-Serve the project with a Rack server that runs on JRuby instead, such as Puma.
-Add it to your `Gemfile`:
+The simplest way is a Rack server that runs on JRuby, such as Puma. Add it to
+your `Gemfile`:
 
 ```ruby
 gem 'puma'
@@ -9510,6 +9645,21 @@ Then run:
 ```shell
 $ bundle install
 $ padrino start -e production -a puma -h 0.0.0.0 -p 3000
+```
+
+To deploy to a Java servlet container such as Tomcat instead, build a WAR file
+with [Warbler](https://github.com/jruby/warbler "Warbler"). Padrino needs its
+[JRuby-Rack](https://github.com/jruby/jruby-rack "JRuby-Rack") gem to be 2.0.1
+or later, or 1.3.1 or later in the 1.3 series for a container like Tomcat 9.
+Older versions don't support Rack 3. Warbler packs folders such as `app`,
+`config` and `lib`, but not `models`, `admin` or your project's other apps, so
+list the ones you have in `config/warble.rb`:
+
+```ruby
+# config/warble.rb
+Warbler::Config.new do |config|
+  config.dirs += %w[models admin]
+end
 ```
 
 ---
@@ -9571,6 +9721,7 @@ register this mailer within your Sinatra application:
 ```ruby
 # app.rb
 require 'sinatra/base'
+require 'padrino-helpers'
 require 'padrino-mailer'
 
 class Application < Sinatra::Base
@@ -9654,7 +9805,7 @@ class Application < Sinatra::Base
   register Padrino::Rendering
 
   get('/') { render 'example/demo' } # Auto-renders 'views/example/demo.haml'
-  get('/demo') { render :haml, 'example/demo' } # Renders 'views/example/demo.haml'
+  get('/demo') { render :haml, :'example/demo' } # Renders 'views/example/demo.haml'
 end
 ```
 
@@ -9717,6 +9868,10 @@ This guide shows how to combine Padrino's access control (`Padrino::Auth` or
 [Padrino Admin](/guides/features/padrino-admin "Padrino Admin") guide; see
 [Authentication Without the Admin](/guides/features/authentication-without-the-admin "Authentication Without the Admin")
 for using it on its own) with [OmniAuth 2](https://github.com/omniauth/omniauth) Rack middleware.
+
+To sign people in with an email and password instead, with password reset and
+two-factor login, see
+[Rodauth with Padrino](/guides/advanced-usage/rodauth-with-padrino "Rodauth with Padrino").
 
 ## 1. Create the Project and Account Model
 
@@ -10193,6 +10348,9 @@ If an API project later needs views, mailers, or an admin panel:
 3. Register the extensions you added in each existing app (`register Padrino::Helpers`
    and, if bundled, `register Padrino::Mailer`). Apps generated afterwards
    register them automatically.
+4. Enable sessions in each existing app that needs them, for logins or flash
+   messages for example. This also turns on CSRF protection:
+   `set :sessions, same_site: :lax, secure: Padrino.env == :production`.
 
 ## Minimal JSON API Walkthrough
 
@@ -10545,6 +10703,399 @@ Custom or third-party Rack 2 middleware commonly fails on Rack 3 in these ways:
   [Provides Format](/guides/controllers/provides-formats "Provides Format").
 - Since Padrino 0.19, route parameters are percent-decoded once, as in
   Sinatra 4. See [Routing](/guides/controllers/routing "Routing").
+
+---
+
+# Advanced Usage: Rodauth with Padrino
+
+# Rodauth with Padrino
+
+[Rodauth](https://rodauth.jeremyevans.net) is an authentication framework that
+runs as Rack middleware in front of your app. Use it when you need more than
+the login and roles of
+[`Padrino::Auth`](/guides/features/authentication-without-the-admin "Authentication Without the Admin").
+
+This guide builds an app with sign-up and email verification, login and logout,
+password reset by email, "remember me", and two-factor login with an
+authenticator app. Rodauth supplies the pages and the emails. Your app supplies
+the layout and the database.
+
+## 1. Create the Project
+
+Rodauth talks to the database through Sequel, so start with a Sequel project:
+
+```shell
+$ padrino g project shop -d sequel -a sqlite -e erb -t minitest
+$ cd shop
+```
+
+Add the gems. `bcrypt` hashes passwords, `rotp` and `rqrcode` are for two-factor
+login, and `dotenv` loads settings from a `.env` file:
+
+```ruby
+# Gemfile
+gem 'rodauth', '~> 2.52'
+gem 'bcrypt'
+gem 'rotp'
+gem 'rqrcode'
+gem 'dotenv', require: 'dotenv/load'
+```
+
+```shell
+$ bundle install && bundle binstubs --all
+```
+
+Then write the two settings Rodauth needs to `.env`, which the project's
+`.gitignore` already leaves out of Git:
+
+```shell
+$ echo "APP_URL=http://localhost:3000" >> .env
+$ echo "RODAUTH_SECRET=$(bundle exec padrino rake secret | tail -1)" >> .env
+```
+
+- `APP_URL` is the address used in email links. By default, Rodauth takes it from
+  the request's `Host` header, which lets an attacker make your app email a
+  password reset link that points to their own site.
+- `RODAUTH_SECRET` signs email links, remember cookies and authenticator keys.
+  Keep it out of your source and don't change it: a new secret breaks every
+  authenticator app and remember cookie your users have set up.
+
+## 2. Create the Tables
+
+Generate the `Account` model:
+
+```shell
+$ bundle exec padrino g model Account email:string
+```
+
+Replace the migration it created with the tables Rodauth uses:
+
+```ruby
+# db/migrate/001_create_accounts.rb
+Sequel.migration do
+  up do
+    create_table :accounts do
+      primary_key :id
+      String :email, null: false, unique: true
+      Integer :status_id, null: false, default: 1 # 1 unverified, 2 verified, 3 closed
+      String :password_hash
+    end
+
+    create_table :account_verification_keys do
+      foreign_key :id, :accounts, primary_key: true
+      String :key, null: false
+      DateTime :requested_at, null: false, default: Sequel::CURRENT_TIMESTAMP
+      DateTime :email_last_sent, null: false, default: Sequel::CURRENT_TIMESTAMP
+    end
+
+    create_table :account_password_reset_keys do
+      foreign_key :id, :accounts, primary_key: true
+      String :key, null: false
+      DateTime :deadline, null: false
+      DateTime :email_last_sent, null: false, default: Sequel::CURRENT_TIMESTAMP
+    end
+
+    create_table :account_remember_keys do
+      foreign_key :id, :accounts, primary_key: true
+      String :key, null: false
+      DateTime :deadline, null: false
+    end
+
+    create_table :account_otp_keys do
+      foreign_key :id, :accounts, primary_key: true
+      String :key, null: false
+      Integer :num_failures, null: false, default: 0
+      DateTime :last_use, null: false, default: Sequel::CURRENT_TIMESTAMP
+    end
+
+    create_table :account_recovery_codes do
+      foreign_key :id, :accounts
+      String :code
+      primary_key [:id, :code]
+    end
+  end
+
+  down do
+    drop_table :account_recovery_codes, :account_otp_keys, :account_remember_keys,
+               :account_password_reset_keys, :account_verification_keys, :accounts
+  end
+end
+```
+
+```shell
+$ bundle exec padrino rake sq:migrate
+```
+
+## 3. Configure Mail
+
+Rodauth sends its emails with the [Mail](https://github.com/mikel/mail) gem that
+Padrino's mailer uses, but not through the app's `:delivery_method` setting. Set
+the gem's own defaults. In development, this writes each email to a file in
+`tmp/mail`:
+
+```ruby
+# config/initializers/mail.rb
+require 'mail'
+
+Mail.defaults do
+  case Padrino.env
+  when :production
+    delivery_method :smtp, address: ENV.fetch('SMTP_HOST'), port: 587,
+                           user_name: ENV.fetch('SMTP_USER'), password: ENV.fetch('SMTP_PASSWORD')
+  when :test
+    delivery_method :test
+  else
+    delivery_method :file, location: Padrino.root('tmp/mail')
+  end
+end
+```
+
+## 4. Configure Rodauth
+
+Rodauth runs inside a small [Roda](https://roda.jeremyevans.net) app. Create it
+in `lib/`:
+
+```ruby
+# lib/rodauth_app.rb
+class RodauthApp < Roda
+  # Render Rodauth's pages in the Padrino layout, with Padrino's helpers.
+  include Padrino::Helpers
+  plugin :render, views: Padrino.root('app/views'), layout: 'layouts/application',
+                  engine_opts: { 'erb' => Padrino::Rendering.engine_configurations[:erb] }
+  plugin :middleware, forward_response_headers: true
+
+  plugin :rodauth, csrf: false do
+    enable :create_account, :verify_account, :login, :logout, :reset_password,
+           :remember, :otp, :recovery_codes
+
+    db Sequel::Model.db
+    account_password_hash_column :password_hash
+    set_deadline_values? true
+    hmac_secret ENV.fetch('RODAUTH_SECRET')
+
+    base_url ENV.fetch('APP_URL')
+    domain URI(ENV.fetch('APP_URL')).host
+    email_from { "Shop <no-reply@#{domain}>" }
+
+    # Padrino checks this token on every POST, before the request gets here.
+    csrf_tag { |*| scope.csrf_token_field }
+
+    login_label 'Email'
+    password_minimum_length 8
+
+    # After login, go to the page the visitor asked for, or to /account.
+    login_redirect '/account'
+    login_return_to_requested_location? true
+    two_factor_auth_return_to_requested_location? true
+    already_logged_in { redirect login_redirect }
+
+    # Give the session a new id at login, for server-side session stores.
+    update_session { super(); request.session_options[:renew] = true }
+
+    # Remember me: a checkbox on the login form, for 14 days.
+    login_additional_form_tags do
+      '<label><input type="checkbox" name="remember" value="1"> Remember me</label>'
+    end
+    after_login { remember_login if param_or_nil('remember') }
+    remember_cookie_options same_site: :lax, secure: Padrino.env == :production
+
+    # Recovery codes come and go with the authenticator app.
+    auto_add_recovery_codes? true
+    auto_remove_recovery_codes? true
+  end
+
+  route do |r|
+    env['rodauth'] = rodauth
+    rodauth.load_memory
+    r.rodauth
+  end
+end
+```
+
+`csrf: false` turns off Rodauth's own CSRF check, because Padrino's
+`protect_from_csrf` already covers these forms. Generated projects turn it on in
+`config/apps.rb`. Leave it on. For webhooks, leave out their paths with
+`set :protect_from_csrf, except: %r{\A/webhooks/}`. Don't use
+`allow_disabled_csrf`, which would leave Rodauth's forms unchecked.
+
+Restart the server after you change this file.
+
+## 5. Connect It to the App
+
+Add the middleware to `app/app.rb`, below the `set :sessions` line:
+
+```ruby
+# app/app.rb
+use RodauthApp
+```
+
+Inside the app, Padrino runs its session and CSRF middleware first, so Rodauth
+shares the app's session.
+
+Add two helpers:
+
+```ruby
+# app/helpers/rodauth_helper.rb
+Shop::App.helpers do
+  def rodauth
+    env['rodauth']
+  end
+
+  def current_account
+    @current_account ||= Account[rodauth.session_value] if rodauth.authenticated?
+  end
+end
+```
+
+Use `rodauth.authenticated?` to decide what someone may see.
+`rodauth.logged_in?` is already true after the password, before the two-factor
+code.
+
+Create the layout, `app/views/layouts/application.erb`. Padrino and Rodauth both
+render it:
+
+```erb
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Shop</title>
+</head>
+<body>
+  <nav>
+    <% if rodauth.logged_in? %>
+      <%= link_to 'Account', '/account' %>
+      <%= button_to 'Sign out', rodauth.logout_path, method: :post %>
+    <% else %>
+      <%= link_to 'Sign in', rodauth.login_path %>
+      <%= link_to 'Create an account', rodauth.create_account_path %>
+    <% end %>
+  </nav>
+  <%= flash_tag :notice, :error %>
+  <%== yield %>
+</body>
+</html>
+```
+
+The `<%==` matters: Rodauth's pages are plain strings, and `<%= yield %>` would
+escape their HTML. Rodauth's pages use this layout outside your app, so some
+things don't work in it:
+
+- The app's own helpers, `current_account` included, and `settings`, `params` and
+  `partial`.
+- Helpers that take a block written with `<% %>`, such as `<% form_tag ... do %>`.
+  Write the tag in HTML, with `<%= csrf_token_field %>` inside a form that posts.
+- `url(:account, :index)`. Call `Shop::App.url(:account, :index)` instead.
+
+## 6. Protect a Controller
+
+`rodauth.require_account` sends visitors to the login page, and asks for the
+two-factor code when the account uses one:
+
+```ruby
+# app/controllers/account.rb
+Shop::App.controllers :account do
+  before { rodauth.require_account }
+
+  get :index do
+    render 'account/index'
+  end
+end
+```
+
+```erb
+<%# app/views/account/index.erb %>
+<h1>Hello <%= current_account.email %></h1>
+<p><%= link_to 'Two-factor login', rodauth.two_factor_manage_path %></p>
+```
+
+Rodauth returns to `/` after sign-up and password reset, so the app needs a home
+page too:
+
+```ruby
+# app/controllers/home.rb
+Shop::App.controllers do
+  get :index do
+    render 'home/index'
+  end
+end
+```
+
+```erb
+<%# app/views/home/index.erb %>
+<h1>Welcome to the shop</h1>
+```
+
+The filter covers the routes in its own `controllers` block, so add it to every
+block that needs it.
+
+Protect pages in the controller, as above, and not by path in `RodauthApp`.
+Padrino's router decodes a path before matching it and Roda doesn't, so
+`/%61ccount` would get past a check on `/account`.
+
+## 7. Try It
+
+```shell
+$ bundle exec padrino start
+```
+
+1. Open `http://localhost:3000/account`. You land on `/login`.
+2. Choose **Create an account** and enter your email. The verification email is
+   in `tmp/mail`, in a file named after your address. Open its link and choose a
+   password. You are signed in.
+3. Sign out, then sign in with **Remember me** ticked. Close and reopen the
+   browser: you are still signed in.
+4. Sign out and follow **Forgot Password?** on the login page. The reset link is
+   at the end of the same file. It works once, for one day.
+5. Sign in, open **Two-factor login** on the account page, scan the QR code with
+   an authenticator app and enter your password and the code. The next login asks
+   for a code after the password.
+6. Open **Two-factor login** again to see your recovery codes. Each one works
+   once in place of a code, for when the phone is lost.
+
+## 8. Go to Production
+
+Set these on the server:
+
+- `SESSION_SECRET` and `RODAUTH_SECRET`, each from its own run of
+  `padrino rake secret`.
+- `APP_URL`, your site's `https://` address.
+- `SMTP_HOST`, `SMTP_USER` and `SMTP_PASSWORD`.
+
+Serve the site over HTTPS. In production the session and remember cookies are
+sent over HTTPS only, so nobody can sign in over plain HTTP. Behind a proxy that
+handles TLS, have it send `X-Forwarded-Proto: https`.
+
+## Going Further
+
+- **Active Record:** keep your project's ORM and let Rodauth share its
+  connection. Add `gem 'sequel'` and `gem 'sequel-activerecord_connection'`, set
+  `db Sequel.sqlite(extensions: :activerecord_connection)` (or `Sequel.postgres`)
+  in `RodauthApp`, create the same tables in an Active Record migration, and load
+  the account with `Account.find_by(id: rodauth.session_value)`.
+- **An app mounted at `/shop`:** set `prefix '/shop'`, `default_redirect '/shop'`
+  and `login_redirect '/shop/account'` in `RodauthApp`. In the layout, use
+  `Shop::App.url(:account, :index)` for the account link. Leave `APP_URL` without
+  the path.
+- **A project with the Padrino admin:** the admin already has an `Account` model
+  and an `accounts` table. Name Rodauth's `User` and `users`, and add
+  `accounts_table :users`.
+- **Change a page:** Rodauth uses your template when one exists in `app/views`
+  under its name, such as `login.erb` or `reset-password-email.erb`. Start from
+  the original in the gem's `templates` folder, such as `login.str`, wrap each
+  `#{...}` as `<%== "#{...}" %>`, and restart the server. The built-in pages use
+  Bootstrap's class names.
+- **Sign out everywhere:** enable `:active_sessions`, create its table, and add
+  `rodauth.check_active_session` after `rodauth.load_memory`. Without that line,
+  the other sessions stay signed in. The choice is on the `/logout` page, so link
+  to it instead of posting straight to it.
+- **Change the email address:** enable `:change_login` together with
+  `:verify_login_change`, and create the table for the second one. Without it,
+  people can switch to an address that isn't theirs.
+- **More features:** `:lockout` stops password guessing, and `:change_password`
+  and `:close_account` let people manage the account. The
+  [Rodauth documentation](https://rodauth.jeremyevans.net/documentation.html)
+  lists each feature's settings and tables.
 
 ---
 

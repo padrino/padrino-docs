@@ -5,16 +5,17 @@ title: Layouts
 
 # Layouts
 
-With Padrino, a custom layout can be specified or the layout can be disabled
-altogether:
+By default, templates are rendered in `views/layouts/application` if that file
+exists. With Padrino, a custom layout can be specified for the whole app:
 
 ```ruby
-class SimpleApp < Padrino::Application
-  # Disable layouts
-  disable :layout
+module Demo
+  class App < Padrino::Application
+    register Padrino::Helpers
 
-  # Use the layout located in views/layouts/custom.haml
-  layout :custom
+    # Use the layout located in views/layouts/custom.haml
+    layout :custom
+  end
 end
 ```
 
@@ -22,25 +23,26 @@ Note that layouts are *scoped by controller*, so you can apply different layouts
 to different controllers:
 
 ```ruby
-SimpleApp.controllers :posts do
+Demo::App.controllers :posts do
   # Apply a layout for routes in this controller
   # Layout file would be in 'app/views/layouts/posts.haml'
   layout :posts
-  get('/posts') { render :haml, 'Uses posts layout' }
+  get('/') { render :haml, 'Uses posts layout' }
 end
 
-SimpleApp.controllers :accounts do
+Demo::App.controllers :accounts do
   # Padrino allows you to apply a different layout for this controller
   # Layout file would be in 'app/views/layouts/accounts.haml'
   layout :accounts
-  get('/accounts') { render :haml, 'Uses accounts layout' }
+  get('/') { render :haml, 'Uses accounts layout' }
 end
 ```
 
-If necessary, you also can overwrite the layout for a given route:
+If necessary, you also can overwrite the layout for a given route, or render
+without one:
 
 ```ruby
-SimpleApp.controllers :admin do
+Demo::App.controllers :admin do
   get :index do
     render 'admin/index', layout: :admin
   end

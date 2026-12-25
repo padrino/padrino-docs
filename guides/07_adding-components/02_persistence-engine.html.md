@@ -241,11 +241,11 @@ also work with Padrino Admin, so that `padrino g admin` and
 ## Padrino Admin Support
 
 First, add `:myorm` to the list returned by `supported_orm` in
-[padrino-admin/generators/actions.rb](https://github.com/padrino/padrino-framework/blob/f64b4c3ffc1e1e2febbb66007ac3016cc617530b/padrino-admin/lib/padrino-admin/generators/actions.rb#L29-L31).
+[padrino-admin/generators/actions.rb](https://github.com/padrino/padrino-framework/blob/0.19.0/padrino-admin/lib/padrino-admin/generators/actions.rb#L29-L31).
 `padrino g admin` refuses to run for an ORM that isn't in this list.
 
 Next, teach the `Orm` class in
-[padrino-admin/generators/orm.rb](https://github.com/padrino/padrino-framework/blob/f64b4c3ffc1e1e2febbb66007ac3016cc617530b/padrino-admin/lib/padrino-admin/generators/orm.rb)
+[padrino-admin/generators/orm.rb](https://github.com/padrino/padrino-framework/blob/0.19.0/padrino-admin/lib/padrino-admin/generators/orm.rb)
 how to talk to your models. The admin controller and view templates call its
 methods to get the Ruby code they write out. Most of them branch on the ORM
 name. These are the Sequel branches:
@@ -257,7 +257,7 @@ def columns
   @columns ||=
     case orm
     # ...truncated...
-    when :sequel       then @klass.db_schema.map { |k, v| v[:type] = :text if v[:db_type] =~ /^text/i; Column.new(k, v[:type]) }
+    when :sequel       then @klass.db_schema.map { |k, v| Column.new(k, v[:db_type] =~ /^text/i && v[:type].to_s !~ /_array\z/ ? :text : v[:type]) }
     # ...truncated...
     else raise OrmError, "Adapter #{orm} is not yet supported!"
     end
@@ -284,23 +284,21 @@ def update_attributes(params = nil)
 end
 ```
 
-`columns`, `find` and `update_attributes` raise an error for an unknown ORM, so
-`myorm` needs a branch in each. `columns` must return objects that respond to
-`name` and `type`; the `Column` struct defined in the same file works. The
-other methods have a default branch that suits ActiveRecord-like libraries.
-Check each one and add a branch where the default is wrong for `myorm`:
+`columns`, `find`, `update_attributes` and `find_by_ids` raise an error for an
+unknown ORM, so `myorm` needs a branch in each. `columns` must return objects
+that respond to `name` and `type`; the `Column` struct defined in the same file
+works. The other methods have a default branch that suits ActiveRecord-like
+libraries. Check each one and add a branch where the default is wrong for
+`myorm`:
 
 - `save`, `destroy`;
-- `list_scope` (returns the base scope/dataset passed to `admin_list`),
-  `v2_column_fields`, `v2_show_columns`;
-- `find_by_ids`, `multiple_destroy` (bulk delete on the index page);
+- `multiple_destroy` (bulk delete on the index page);
 - `has_error` (form field errors).
 
-`all` and `build` are the same for every ORM. If your ORM uses a query API
-different from Active Record, Sequel, or Mongoid, also add adapter branches to
-`Padrino::Admin::Helpers::ListHelpers` (list paging, sorting, and search) and
-`Padrino::Admin::Helpers::FieldHelpers` (bounded `belongs_to` selects and
-association labels).
+`all` and `build` are the same for every ORM. The pages of the admin read models and
+records through `Padrino::Admin::ModelInfo` and `Padrino::Admin::Records`
+(`model_info.rb` and `records.rb` in `padrino-admin/lib/padrino-admin`), so add
+branches for `myorm` there too, and in `generators/page_model.rb`.
 
 Next, add the `Account` model template that `padrino g admin` writes to
 `models/account.rb`:
@@ -347,9 +345,9 @@ end
 
 Finally, add the ORM to the `Orm Agnostic` line of the
 [padrino-admin README](https://github.com/padrino/padrino-framework/blob/master/padrino-admin/README.rdoc),
-and add an entry for `myorm` to `MODEL_BASES` in `orm.rb` (which maps each ORM
-to its model base class, such as `sequel: 'Sequel::Model'`, so
-`padrino g admin_page` can verify a model belongs to the project's ORM).
+and add an entry for `myorm` to `MODEL_BASES` in `orm.rb`, which maps each ORM to its
+model base class (`sequel: 'Sequel::Model'`). `padrino g admin_page` uses it to check
+that a model belongs to the project's ORM.
 
 ## Contribute to Padrino
 

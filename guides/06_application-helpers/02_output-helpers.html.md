@@ -7,27 +7,27 @@ title: Output Helpers
 
 Output helpers are a collection of important methods for managing, capturing and
 displaying output in various ways and is used frequently to support higher-level
-helper functions. There are three output helpers worth mentioning:
-`content_for`, `capture_html`, and `concat_content`
+helper functions. The ones worth mentioning are `content_for`, `capture_html`,
+`concat_content` and `concat_safe_content`.
 
 The `content_for` functionality supports capturing content and then rendering
 this into a different place such as within a layout. One such popular example is
 including assets onto the layout from a template:
 
 ```erb
-# app/views/site/index.erb
-# ...
+<%# app/views/site/index.erb %>
+<%# ... %>
 <% content_for :assets do %>
   <%= stylesheet_link_tag 'index', 'custom' %>
 <% end %>
-# ...
+<%# ... %>
 ```
 
 Added to a template, this will capture the includes from the block and allow
 them to be yielded into the layout:
 
 ```erb
-# app/views/layout.erb
+<%# app/views/layouts/application.erb %>
 <head>
   <title>Example</title>
   <%= stylesheet_link_tag 'style' %>
@@ -42,7 +42,7 @@ You can also check if a `content_for` block exists for a given key using
 `content_for?`:
 
 ```erb
-# app/views/layout.erb
+<%# app/views/layouts/application.erb %>
 <% if content_for?(:assets) %>
   <div><%= yield_content :assets %></div>
 <% end %>
@@ -58,13 +58,17 @@ constructing a simplified `form_tag` helper which accepts a block.
 def form_tag(url, options = {}, &block)
   # ... truncated ...
   inner_form_html = capture_html(&block)
-  concat_content '<form>' + inner_form_html + '</form>'
+  concat_safe_content '<form>' + inner_form_html + '</form>'
 end
 ```
 
 This will capture the template body passed into the `form_tag` block and then
-append the content to the template through the use of `concat_content`. Note
-have been built to work for both haml and erb templates using the same syntax.
+append the content to the template through the use of `concat_safe_content`,
+which adds HTML as it is; `concat_content` escapes text that isn't marked as
+safe.
+
+In ERB, call such a helper with `<% %>`: `<% form_tag '/register' do %>`. In Haml
+and Slim it returns the HTML instead, so call it with `=`: `= form_tag '/register' do`.
 
 ## List of Output Helpers
 
@@ -83,6 +87,9 @@ have been built to work for both haml and erb templates using the same syntax.
   - Captures the html from a block of template code for erb or haml
   - `capture_html(&block)` => "...html..."
 - `concat_content(text = '')`
-  - Outputs the given text to the templates buffer directly in erb or haml
-  - `concat_content("This will be output to the template buffer in erb or
-    haml")`
+  - Outputs the given text to the template, escaping it unless it's marked as
+    safe
+  - `concat_content("This text will be escaped")`
+- `concat_safe_content(text = '')`
+  - Outputs the given HTML to the template without escaping it
+  - `concat_safe_content("<b>bold</b>")`

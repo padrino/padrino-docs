@@ -37,7 +37,7 @@ Demo::App.controllers :projects, conditions: { protect: true } do
   end
 
   # This route will only return "secret stuff" if the user goes to
-  # `/private?key=s3cr3t`.
+  # `/projects/private?key=s3cr3t`.
   get('/private') { 'secret stuff' }
 
   # And this one, too!

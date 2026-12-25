@@ -19,7 +19,7 @@ file and then
 [call its `setup_script` method](https://github.com/padrino/padrino-framework/blob/0.17.0/padrino-gen/lib/padrino-gen/generators/actions.rb#L41-L46).
 
 Here is the integration of jQuery into the generator, in
-[padrino-gen/generators/components/scripts/jquery.rb](https://github.com/padrino/padrino-framework/blob/0.17.0/padrino-gen/lib/padrino-gen/generators/components/scripts/jquery.rb#L1-L10):
+[padrino-gen/generators/components/scripts/jquery.rb](https://github.com/padrino/padrino-framework/blob/0.19.0/padrino-gen/lib/padrino-gen/generators/components/scripts/jquery.rb#L1-L10):
 
 ```ruby
 # padrino-gen/lib/padrino-gen/generators/components/scripts/jquery.rb
