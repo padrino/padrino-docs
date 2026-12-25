@@ -26,37 +26,6 @@ Please note that previous screencast, written for Padrino 0.12.2, is available u
 
 --------------------------------------------------------------------------------
 
-## Study Guide
-
-To skip this tutorial or immediately see the complete blog tutorial project, you
-can checkout the
-[blog tutorial repository](https://github.com/padrino/blog-tutorial "blog tutorial
-repository") using git:
-
-
-```shell
-$ git clone https://github.com/padrino/blog-tutorial.git
-```
-
-
-<!--
-or even execute the
-[blog tutorial project template](https://github.com/padrino/padrino-recipes/blob/master/templates/sampleblog_template.rb "blog tutorial
-project template") which will automatically build the blog project step by step
-using our excellent template runner. You can do this simply by invoking:
-
-
-```shell
-$ padrino g project blog-tutorial --template sampleblog
-```
-
-
-To learn more about our template generator, be sure to check out the
-[generators guide](/guides/generators/overview "generators guide").
--->
-
---------------------------------------------------------------------------------
-
 ## Installation
 
 In order to develop a Padrino application, we have to do a few things.
@@ -333,6 +302,19 @@ $ padrino rake sq:migrate
 ```
 
 
+The tests use a database of their own. Migrate it too, now and after each later
+migration:
+
+
+```shell
+$ RACK_ENV=test padrino rake sq:migrate
+```
+
+
+`bundle exec rake spec` now runs the tests the generators wrote, which are pending until
+you fill them in. The [Testing](/guides/features/testing/ "Testing") guide shows how.
+
+
 Sequel fills in `created_at` only with its `timestamps` plugin, so turn it on in the
 post model now:
 
@@ -605,7 +587,8 @@ end
 ```
 
 
-And run the migrations again: `$ padrino rake sq:migrate`
+And run the migrations again: `$ padrino rake sq:migrate`, and
+`$ RACK_ENV=test padrino rake sq:migrate` for the tests.
 
 
 Now the admin has to fill in the author. In `admin/controllers/posts.rb`, find

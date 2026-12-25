@@ -172,6 +172,9 @@ deliver(:sample, :registration_email, 'Bob', 'bob@bobby.com')
 
 And that will then deliver the email according the configured options.
 
+The visitor waits while the email is sent. To send it after the response instead, see
+[Background Jobs](/guides/features/background-jobs/ "Background Jobs").
+
 --------------------------------------------------------------------------------
 
 ## Multipart Emails
