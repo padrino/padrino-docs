@@ -261,17 +261,15 @@ require 'active_support/core_ext/string/inflections'
 
 ### Remove `require 'padrino-mailer/ext'`
 
-<!-- mail class: check -->
-
-`padrino-mailer/ext` has been removed and raises `LoadError`. Delete the
-`require`:
+`padrino-mailer/ext` has been removed and raises `LoadError`. Load the mail gem
+itself, if your code needs it before the first message:
 
 ```ruby
 # Before
 require 'padrino-mailer/ext'
 
 # After
-# remove the line; require 'padrino-mailer' is enough
+require 'mail'
 ```
 
 ### Load Files in Order Outside Development
@@ -341,6 +339,26 @@ Post.logger.info('listing posts')
 # After
 Padrino.logger.info('listing posts')
 ```
+
+### Direct Calls to `logger.add`, `push` and `bench`
+
+`info`, `warn` and the other level methods log as before. `Padrino.logger` now also
+takes the calls that libraries make to a Ruby `Logger`, so `add` follows its rules:
+nothing below the logger's level is written, and the level and time come first.
+`push` and `bench` go through `add`:
+
+```ruby
+# Before
+logger.add(1, 'a finished line')
+logger.bench('Import', started_at, 'done')
+
+# After
+logger << 'a finished line'
+logger.bench('Import', started_at, 'done', :warn) # a level that production logs
+```
+
+If you have a subclass of `Padrino::Logger` with an `add` of its own, it now gets the
+message instead of the finished line.
 
 ### Replace `settings.images_path`
 
@@ -481,15 +499,11 @@ See
 
 ### Mail Classes
 
-<!-- mail class: check -->
-
 Mail built with `mailer`, `email`, and `deliver` keeps working. Padrino's
 methods now live on `Padrino::Mailer::Message` (a subclass of `Mail::Message`)
 and `Padrino::Mailer::Part` (a subclass of `Mail::Part`, used by `text_part`,
 `html_part`, `part`, and `provides`) instead of monkey-patching `Mail::Message`
 and `Mail::Part`.
-
-<!-- mail class: check -->
 
 Check these cases if you customize mailers or build `Mail` objects directly:
 
@@ -539,7 +553,7 @@ Padrino::Mailer::Part.include(CustomMailerHelpers)
   string from `content_type`, not a symbol; compare `mime_type` against
   `'text/plain'` or `'text/html'`. In mail built with `Mail.new` or
   `Mail.deliver`, `content_type :html` silently sends `text/plain` without an
-  error — pass a full header string instead:
+  error. Pass a full header string, then the body, then the files:
 
 ```ruby
 # Before

@@ -51,10 +51,12 @@ Option             | Default                                   | Description
 `auto_flush`       | `true`                                    | write each message at once; when `false`, call `logger.flush`
 `source_location`  | `false`                                   | prefix each message with the file and line that logged it
 
-The `PADRINO_LOG_LEVEL` environment variable makes Padrino use the settings of
-another environment, for example `PADRINO_LOG_LEVEL=test` to silence the log.
-Despite its name, it takes an environment name, not a level; an unknown name
-falls back to the production settings.
+The `PADRINO_LOG_LEVEL` environment variable changes the level for one run, for
+example `PADRINO_LOG_LEVEL=debug`. With the name of an environment it uses that
+environment's settings instead: `PADRINO_LOG_LEVEL=test` silences the log. Any other
+name falls back to the production settings.
+
+Gems that log to a Ruby `Logger` can use Padrino's: give them `Padrino.logger`.
 
 You can also replace the logger, for example with one from Ruby's standard
 library. The settings above then no longer apply:
@@ -112,6 +114,7 @@ Padrino.after_load do
 end
 ```
 
+- The block can't wait for an answer from your own server: requests wait until it ends.
 - Settings for one application go in its `app.rb` or in `config/apps.rb`.
 - An object made from one of your classes goes in `lib`, not in an initializer:
   `CLIENT = ApiClient.new(ENV['API_KEY'])`.
