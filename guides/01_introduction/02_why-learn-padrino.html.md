@@ -38,7 +38,7 @@ The other benefit of Sinatra and Padrino is the rich ecosystem of extensions
 that can be applied at any level of the stack. For Rack, there is a
 [wealth of middlewares](https://github.com/rack/rack/wiki/List-of-Middleware
 "wealth of middlewares") that can help do almost anything. For Sinatra, there is
-also a [large base](https://sinatrarb.com/extensions-wild.html "large base")
+also a [large base](https://sinatra.run/extensions-wild.html "large base")
 of extensions to add most any functionality you might need. Best of all, these
 are all 100% compatible with Padrino, and using our
 [Recipe Box](http://github.com/padrino/padrino-recipes "Recipe Box") and our use
@@ -98,7 +98,7 @@ Sinatra, the Ruby DSL for the web.
 ## Learning to Love Sinatra
 
 Padrino is a framework which builds on the existing functionality of the
-[Sinatra](https://sinatrarb.com "Sinatra") Ruby web DSL and provides a variety of
+[Sinatra](https://sinatra.run "Sinatra") Ruby web DSL and provides a variety of
 additional tools and helpers to extend this foundation. To use Padrino, one
 should be familiar with the basic usage of Sinatra itself.
 
@@ -135,7 +135,7 @@ easy, but there's a lot more to learn!
 
 Resources for Sinatra are listed below:
 
-- [Sinatra Introduction](https://sinatrarb.com/intro.html "Sinatra
+- [Sinatra Introduction](https://sinatra.run/intro.html "Sinatra
   Introduction")
 - [Sinatra Book](https://github.com/sinatra/sinatra-book "Sinatra Book")
 - [Sinatra Github Repo](https://github.com/sinatra/sinatra "Sinatra Github

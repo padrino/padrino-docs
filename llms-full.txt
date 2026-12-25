@@ -75,7 +75,7 @@ The other benefit of Sinatra and Padrino is the rich ecosystem of extensions
 that can be applied at any level of the stack. For Rack, there is a
 [wealth of middlewares](https://github.com/rack/rack/wiki/List-of-Middleware
 "wealth of middlewares") that can help do almost anything. For Sinatra, there is
-also a [large base](https://sinatrarb.com/extensions-wild.html "large base")
+also a [large base](https://sinatra.run/extensions-wild.html "large base")
 of extensions to add most any functionality you might need. Best of all, these
 are all 100% compatible with Padrino, and using our
 [Recipe Box](http://github.com/padrino/padrino-recipes "Recipe Box") and our use
@@ -135,7 +135,7 @@ Sinatra, the Ruby DSL for the web.
 ## Learning to Love Sinatra
 
 Padrino is a framework which builds on the existing functionality of the
-[Sinatra](https://sinatrarb.com "Sinatra") Ruby web DSL and provides a variety of
+[Sinatra](https://sinatra.run "Sinatra") Ruby web DSL and provides a variety of
 additional tools and helpers to extend this foundation. To use Padrino, one
 should be familiar with the basic usage of Sinatra itself.
 
@@ -172,7 +172,7 @@ easy, but there's a lot more to learn!
 
 Resources for Sinatra are listed below:
 
-- [Sinatra Introduction](https://sinatrarb.com/intro.html "Sinatra
+- [Sinatra Introduction](https://sinatra.run/intro.html "Sinatra
   Introduction")
 - [Sinatra Book](https://github.com/sinatra/sinatra-book "Sinatra Book")
 - [Sinatra Github Repo](https://github.com/sinatra/sinatra "Sinatra Github
@@ -321,7 +321,7 @@ Name                                    | Description             | Author
 [padrino-contrib](https://github.com/padrino/padrino-contrib) | Extra libraries that are useful for use in Padrino. | [Padrino](https://github.com/padrino)
 [padrino-warden](https://github.com/jondot/padrino-warden) | Provides authentication for your Padrino application. | [jondot](https://github.com/jondot)
 [sinatra-simple-navigation](https://github.com/codeplant/sinatra-simple-navigation) | Creates a simple way to do navigation for Padrino and Sinatra. | [codeplant](https://github.com/codeplant)
-[Sinatra Wild Extensions](http://www.sinatrarb.com/extensions-wild.html) | Bunch of Sinatra which can be used alongside with Padrino. | -
+[Sinatra Wild Extensions](https://sinatra.run/extensions-wild.html) | Bunch of Sinatra which can be used alongside with Padrino. | -
 [padrino-pagination](https://github.com/sumskyi/padrino-pagination) | Pagination for Padrino (inactive since 2014). | [sumskyi](https://github.com/sumskyi)
 [rack-recaptcha](https://github.com/achiurizo/rack-recaptcha) | Rack Middleware for CAPTCHA verification via Recaptcha API | [achiurizo](https://github.com/achiurizo)
 [padrino-fields](https://github.com/activestylus/padrino-fields) |  Simple, flexible form helpers for the Padrino Framework (inactive since 2013). | [activestylus](https://github.com/activestylus)
@@ -3096,7 +3096,7 @@ writes to `project/models` unless you pass `--app`.
 # Extensions
 
 Extensions provide helper or class methods for Sinatra and Padrino applications.
-See [the Sinatra extensions page](http://www.sinatrarb.com/extensions-wild.html)
+See [the Sinatra extensions page](https://sinatra.run/extensions-wild.html)
 for more information about this topic.
 
 We also have some 3rd party extensions (ex: for
@@ -8592,7 +8592,7 @@ libraries to use in your app.
 
 - [Rack Middlewares](https://github.com/rack/rack/wiki/List-of-Middleware "Rack
   Middlewares")
-- [Sinatra Extensions](http://www.sinatrarb.com/extensions-wild.html "Sinatra
+- [Sinatra Extensions](https://sinatra.run/extensions-wild.html "Sinatra
   Extensions")
 
 And, of course, never underestimate searching [GitHub](https://github.com
