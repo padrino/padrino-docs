@@ -1627,7 +1627,7 @@ app, running migrations, and running your test suite.
 
 --------------------------------------------------------------------------------
 
-## Coming from 0.16, 0.17, or 0.18
+## Coming from 0.18 or Earlier
 
 Upgrade to **`0.19.0` first**, then move to `1.0`. Padrino `0.19` prints a
 one-time warning for each deprecation that `1.0` removes.
@@ -1640,6 +1640,18 @@ one-time warning for each deprecation that `1.0` removes.
    `Gemfile` pins Rack `3.0`) and run `bundle update padrino rack`.
 3. Boot the app, run your full test suite, and fix every Padrino deprecation
    warning before continuing below.
+
+From `0.15`, two more things change on the way: Padrino needs Ruby `2.7.8` or
+later and runs on Sinatra 4 and Rack 3 (see
+[Rack 3 and Sinatra 4](/guides/advanced-usage/rack-3-and-sinatra-4 "Rack 3 and Sinatra 4")),
+and your project needs a web server of its own. If its `Gemfile` has none,
+`padrino start` stops with `Server handler (thin, puma, falcon, webrick) not
+found`. Add one:
+
+```ruby
+# Gemfile
+gem 'puma'
+```
 
 --------------------------------------------------------------------------------
 
