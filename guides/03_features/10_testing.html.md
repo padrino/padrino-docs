@@ -106,6 +106,73 @@ set :protect_from_csrf, Padrino.env != :test
 So a test can `post` without an `authenticity_token`. To test the protection
 itself, see [CSRF Protection](/guides/controllers/csrf-protection/#testing).
 
+## The test database
+
+The tests use the `test` database of `config/database.rb`, which starts out empty.
+Migrate it before the first run and after each new migration:
+
+```shell
+$ RACK_ENV=test bundle exec rake db:migrate
+```
+
+Without that, tests fail with an error such as `no such table: posts`. With PostgreSQL
+or MySQL, create the database first with `RACK_ENV=test bundle exec rake db:create`.
+
+What a test saves stays there for the next test and the next run. To start each test
+clean, run it in a transaction that is rolled back. Add this to the end of
+`spec/spec_helper.rb` in a project with Sequel:
+
+```ruby
+RSpec.configure do |conf|
+  conf.around do |example|
+    Sequel::Model.db.transaction(rollback: :always, auto_savepoint: true) { example.run }
+  end
+end
+```
+
+And with Active Record:
+
+```ruby
+RSpec.configure do |conf|
+  conf.around do |example|
+    ActiveRecord::Base.transaction(joinable: false) do
+      example.run
+      raise ActiveRecord::Rollback
+    end
+  end
+end
+```
+
+With minitest, add one of these to the end of `test/test_config.rb`. It covers the tests
+in `describe` blocks. For Sequel:
+
+```ruby
+class Minitest::Spec
+  def run
+    Sequel::Model.db.transaction(rollback: :always, auto_savepoint: true) { super }
+  end
+end
+```
+
+For Active Record:
+
+```ruby
+class Minitest::Spec
+  def run
+    result = nil
+    ActiveRecord::Base.transaction(joinable: false) do
+      result = super
+      raise ActiveRecord::Rollback
+    end
+    result
+  end
+end
+```
+
+Records saved before you added this are still there. To empty the test database, run
+`RACK_ENV=test bundle exec rake sq:drop db:migrate`, or `ar:drop db:migrate` with Active
+Record.
+
 ## Sessions
 
 rack-test keeps cookies between the requests of one test, so a session started

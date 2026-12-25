@@ -25,15 +25,12 @@ knowledge of different aspects as they become necessary within a system. This
 concept of genuine graduated complexity within a web development stack is
 relatively unique to Sinatra and Padrino in the Ruby web world.
 
-### Fast
+### Lightweight
 
-Sinatra and Padrino are **very fast** relative to other full stack frameworks.
-The Padrino stack is lightweight and slim, as a
-[2011 benchmark](https://github.com/DAddYE/web-frameworks-benchmark/wiki
-"2011 benchmark") (Ruby 1.8.7, Padrino 0.10.2) showed. While all benchmarks
-should be taken with a grain of salt, over the course of developing hundreds of
-applications, we have found that the memory usage, stability and requests per
-second speak for themselves.
+Padrino adds little that you didn't ask for. A new project is about a dozen files,
+with no ORM, JavaScript library or test framework until you choose one. Its gems also
+work on their own, so an existing Sinatra app can use only the view helpers, the
+mailer or the cache.
 
 ### Extensible
 
@@ -41,7 +38,7 @@ The other benefit of Sinatra and Padrino is the rich ecosystem of extensions
 that can be applied at any level of the stack. For Rack, there is a
 [wealth of middlewares](https://github.com/rack/rack/wiki/List-of-Middleware
 "wealth of middlewares") that can help do almost anything. For Sinatra, there is
-also a [large base](http://www.sinatrarb.com/extensions-wild.html "large base")
+also a [large base](https://sinatrarb.com/extensions-wild.html "large base")
 of extensions to add most any functionality you might need. Best of all, these
 are all 100% compatible with Padrino, and using our
 [Recipe Box](http://github.com/padrino/padrino-recipes "Recipe Box") and our use
@@ -77,9 +74,9 @@ installed correctly. Once you have Ruby and RubyGems installed locally, you
 should become familiar with the Ruby syntax. We recommend a few resources below
 to get yourself familiar with Ruby:
 
-- [TryRuby](https://web.archive.org/web/20180106175501/http://tryruby.org/levels/1/challenges/0 "TryRuby") – This is an
-  interactive tutorial that takes you step by step through learning Ruby. This
-  is highly recommended. Visit the site and type "help" to get started.
+- [TryRuby](https://try.ruby-lang.org/ "TryRuby") – An interactive tutorial that
+  takes you step by step through learning Ruby in your browser. This is highly
+  recommended.
 - [Learn to Program](https://pine.fm/LearnToProgram "Learn to Program") by Chris
   Pines – Excellent first Ruby tutorial, straightforward and excellent overview
   of the language.
@@ -101,14 +98,15 @@ Sinatra, the Ruby DSL for the web.
 ## Learning to Love Sinatra
 
 Padrino is a framework which builds on the existing functionality of the
-[Sinatra](http://sinatrarb.com "Sinatra") Ruby web DSL and provides a variety of
+[Sinatra](https://sinatrarb.com "Sinatra") Ruby web DSL and provides a variety of
 additional tools and helpers to extend this foundation. To use Padrino, one
 should be familiar with the basic usage of Sinatra itself.
 
-First, let's install Sinatra through RubyGems:
+First, let's install Sinatra through RubyGems, with Rackup and the Puma web server,
+which it needs to answer requests:
 
 ```shell
-$ gem install sinatra
+$ gem install sinatra rackup puma
 ```
 
 Thankfully, Sinatra is probably the easiest to learn tool for making web apps
@@ -125,9 +123,11 @@ end
 and then you can start the application with this in your terminal:
 
 ```shell
-$ ruby -rubygems app.rb
-== Sinatra has taken the stage ...
->> Listening on 0.0.0.0:4567
+$ ruby app.rb
+== Sinatra (v4.2.2) has taken the stage on 4567 for development with backup from Puma
+...
+* Listening on http://127.0.0.1:4567
+Use Ctrl-C to stop
 ```
 
 and then visit <http://localhost:4567/hi> in your web browser. It really is that
@@ -135,7 +135,7 @@ easy, but there's a lot more to learn!
 
 Resources for Sinatra are listed below:
 
-- [Sinatra Introduction](http://www.sinatrarb.com/intro.html "Sinatra
+- [Sinatra Introduction](https://sinatrarb.com/intro.html "Sinatra
   Introduction")
 - [Sinatra Book](https://github.com/sinatra/sinatra-book "Sinatra Book")
 - [Sinatra Github Repo](https://github.com/sinatra/sinatra "Sinatra Github
