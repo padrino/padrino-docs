@@ -169,9 +169,14 @@ class Minitest::Spec
 end
 ```
 
+Leave [browser tests](#browser-tests-with-capybara) out, since the server reads the records
+in another thread. With RSpec, start the block with
+`next example.run if example.metadata[:type] == :feature`; with minitest, start the method
+with `return super if self.class.include?(Capybara::DSL)`.
+
 Records saved before you added this are still there. To empty the test database, run
-`RACK_ENV=test bundle exec rake sq:drop db:migrate`, or `ar:drop db:migrate` with Active
-Record.
+`RACK_ENV=test bundle exec rake sq:drop db:create db:migrate`, or
+`ar:drop db:create db:migrate` with Active Record.
 
 ## Sessions
 
