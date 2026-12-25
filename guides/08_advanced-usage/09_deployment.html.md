@@ -50,7 +50,8 @@ $ RACK_ENV=production bundle exec falcon serve --bind http://0.0.0.0:3000
 ```
 
 For threads, workers and processes, see
-[Concurrency](/guides/advanced-usage/asynchronous-concurrency-with-padrino).
+[Concurrency](/guides/advanced-usage/asynchronous-concurrency-with-padrino). For a
+worker process next to the server, see [Background Jobs](/guides/features/background-jobs/).
 
 ## Health check
 
