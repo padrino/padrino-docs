@@ -53,8 +53,8 @@ testing. This can be done with:
 set :delivery_method, :test
 ```
 
-When set, messages are added to the test mailer, except those with a `via` of
-their own, which are sent that way. Retrieve them with:
+When set, every message is added to the test mailer, also one with a `via` of its
+own, so your tests send nothing. Retrieve them with:
 
 ```ruby
 Mail::TestMailer.deliveries
