@@ -458,7 +458,7 @@ setup during the seed.
 
 There should now be navigation items for **Dashboard**, **Posts**, and **Accounts**.
 
-Now click on 'Posts'. Padrino Admin allows you to easily create new records by clicking "New". It has
+Now click on 'Posts'. Padrino Admin allows you to easily create new records by clicking "New post". It has
 a form all ready complete with the fields you had generated prior in the
 creation of the Post model.
 
@@ -481,24 +481,32 @@ Application: BlogTutorial::Admin
     (:accounts, :index)             GET    /admin/accounts
     (:accounts, :new)               GET    /admin/accounts/new
     (:accounts, :create)           POST    /admin/accounts/create
+    (:accounts, :create)            GET    /admin/accounts/create
+    (:accounts, :update)            GET    /admin/accounts/update/:id
     (:accounts, :show)              GET    /admin/accounts/show/:id
     (:accounts, :edit)              GET    /admin/accounts/edit/:id
     (:accounts, :update)            PUT    /admin/accounts/update/:id
+    (:accounts, :delete)            GET    /admin/accounts/delete(/:id)?
     (:accounts, :destroy)         DELETE   /admin/accounts/destroy/:id
     (:accounts, :destroy_many)    DELETE   /admin/accounts/destroy_many
     (:base, :index)                 GET    /admin/
+    (:base, :theme)                POST    /admin/theme
     (:posts, :index)                GET    /admin/posts
     (:posts, :new)                  GET    /admin/posts/new
     (:posts, :create)              POST    /admin/posts/create
+    (:posts, :create)               GET    /admin/posts/create
+    (:posts, :update)               GET    /admin/posts/update/:id
     (:posts, :show)                 GET    /admin/posts/show/:id
     (:posts, :edit)                 GET    /admin/posts/edit/:id
     (:posts, :update)               PUT    /admin/posts/update/:id
+    (:posts, :delete)               GET    /admin/posts/delete(/:id)?
     (:posts, :destroy)            DELETE   /admin/posts/destroy/:id
     (:posts, :destroy_many)       DELETE   /admin/posts/destroy_many
     (:profile, :edit)               GET    /admin/profile
     (:profile, :update)             PUT    /admin/profile
     (:sessions, :new)               GET    /admin/sessions/new
     (:sessions, :create)           POST    /admin/sessions/create
+    (:sessions, :create)            GET    /admin/sessions/create
     (:sessions, :destroy)         DELETE   /admin/sessions/destroy
 
 Application: BlogTutorial::App
@@ -600,26 +608,17 @@ end
 And run the migrations again: `$ padrino rake sq:migrate`
 
 
-We'll need to go
-inside the generated Padrino Admin and make some changes to include the account
-with the post.
-
-Head on over to `admin/controllers/posts.rb`. We're going to include the
-[`current_account`](https://github.com/padrino/padrino-framework/blob/0.17.0/padrino-admin/lib/padrino-admin/helpers/authentication_helpers.rb#L18-L20 "current_account")
-to the creation of a new Post.
+Now the admin has to fill in the author. In `admin/controllers/posts.rb`, find
+`post :create` and add one line: whoever is signed in, the `current_account`, becomes
+the author of a new post.
 
 ```ruby
 # admin/controllers/posts.rb
-BlogTutorial::Admin.controllers :posts do
-  ...
-
   post :create do
-    @post = Post.new(params[:post] || {})
-    @post.account = current_account
-    ...
-  end
- ...
-end
+    @record = Post.new
+    @record.account = current_account
+    if admin_save(@record, params[:post])
+      # the rest stays as it is
 ```
 
 We'll also update the post view to show the changes that we made and display the

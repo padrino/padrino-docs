@@ -1284,7 +1284,7 @@ setup during the seed.
 
 There should now be navigation items for **Dashboard**, **Posts**, and **Accounts**.
 
-Now click on 'Posts'. Padrino Admin allows you to easily create new records by clicking "New". It has
+Now click on 'Posts'. Padrino Admin allows you to easily create new records by clicking "New post". It has
 a form all ready complete with the fields you had generated prior in the
 creation of the Post model.
 
@@ -1307,24 +1307,32 @@ Application: BlogTutorial::Admin
     (:accounts, :index)             GET    /admin/accounts
     (:accounts, :new)               GET    /admin/accounts/new
     (:accounts, :create)           POST    /admin/accounts/create
+    (:accounts, :create)            GET    /admin/accounts/create
+    (:accounts, :update)            GET    /admin/accounts/update/:id
     (:accounts, :show)              GET    /admin/accounts/show/:id
     (:accounts, :edit)              GET    /admin/accounts/edit/:id
     (:accounts, :update)            PUT    /admin/accounts/update/:id
+    (:accounts, :delete)            GET    /admin/accounts/delete(/:id)?
     (:accounts, :destroy)         DELETE   /admin/accounts/destroy/:id
     (:accounts, :destroy_many)    DELETE   /admin/accounts/destroy_many
     (:base, :index)                 GET    /admin/
+    (:base, :theme)                POST    /admin/theme
     (:posts, :index)                GET    /admin/posts
     (:posts, :new)                  GET    /admin/posts/new
     (:posts, :create)              POST    /admin/posts/create
+    (:posts, :create)               GET    /admin/posts/create
+    (:posts, :update)               GET    /admin/posts/update/:id
     (:posts, :show)                 GET    /admin/posts/show/:id
     (:posts, :edit)                 GET    /admin/posts/edit/:id
     (:posts, :update)               PUT    /admin/posts/update/:id
+    (:posts, :delete)               GET    /admin/posts/delete(/:id)?
     (:posts, :destroy)            DELETE   /admin/posts/destroy/:id
     (:posts, :destroy_many)       DELETE   /admin/posts/destroy_many
     (:profile, :edit)               GET    /admin/profile
     (:profile, :update)             PUT    /admin/profile
     (:sessions, :new)               GET    /admin/sessions/new
     (:sessions, :create)           POST    /admin/sessions/create
+    (:sessions, :create)            GET    /admin/sessions/create
     (:sessions, :destroy)         DELETE   /admin/sessions/destroy
 
 Application: BlogTutorial::App
@@ -1426,26 +1434,17 @@ end
 And run the migrations again: `$ padrino rake sq:migrate`
 
 
-We'll need to go
-inside the generated Padrino Admin and make some changes to include the account
-with the post.
-
-Head on over to `admin/controllers/posts.rb`. We're going to include the
-[`current_account`](https://github.com/padrino/padrino-framework/blob/0.17.0/padrino-admin/lib/padrino-admin/helpers/authentication_helpers.rb#L18-L20 "current_account")
-to the creation of a new Post.
+Now the admin has to fill in the author. In `admin/controllers/posts.rb`, find
+`post :create` and add one line: whoever is signed in, the `current_account`, becomes
+the author of a new post.
 
 ```ruby
 # admin/controllers/posts.rb
-BlogTutorial::Admin.controllers :posts do
-  ...
-
   post :create do
-    @post = Post.new(params[:post] || {})
-    @post.account = current_account
-    ...
-  end
- ...
-end
+    @record = Post.new
+    @record.account = current_account
+    if admin_save(@record, params[:post])
+      # the rest stays as it is
 ```
 
 We'll also update the post view to show the changes that we made and display the
@@ -1661,6 +1660,107 @@ one-time warning for each deprecation that `1.0` removes.
 
 --------------------------------------------------------------------------------
 
+## Changes That Give No Error
+
+Nothing fails or warns when these change, so look for them before you deploy.
+
+### Mail That Reaches Real People
+
+```shell
+$ grep -rnwE "mailer_defaults|defaults|via|delivery_method" app config lib
+```
+
+- **`mailer_defaults to: ...` no longer redirects mail.** In `email do ... end`, the
+  message's own `to`, `cc` and `bcc` now win, as they already did in a mailer. If a
+  staging server sends everything to a test address that way, change every message
+  instead:
+
+```ruby
+# app/app.rb, in the class
+configure :staging do
+  require 'mail'
+
+  Mail.register_interceptor(Class.new do
+    def self.delivering_email(message)
+      message.to  = 'staging@example.com'
+      message.cc  = nil
+      message.bcc = nil
+    end
+  end)
+end
+```
+
+- **`via` in a mailer now counts.** It was ignored, and the app's `delivery_method` was
+  used. Remove each `via` you don't want. An app set to `:test`, `:file` or `:logger`
+  still sends nothing, whatever a message says. One set to another method that only
+  keeps mail, such as `letter_opener`'s, does send a message with `via :smtp`.
+
+More on defaults and content types is in [Mailer Changes](#7-mailer-changes).
+
+### Values Set on Your Classes
+
+```shell
+$ grep -rnE "^ *[A-Z][A-Za-z:]*\.[a-z_]+ *=" config/boot.rb config/initializers
+```
+
+In development, an edit to any code file now makes all your classes new. A value set
+once on a class from `models` or `lib`, such as an API key in `config/initializers`, is
+gone after the first edit. Set it in a block that also runs after each reload:
+
+```ruby
+# Before (config/initializers/pay.rb)
+Pay.key = ENV['PAY_KEY']
+
+# After
+Padrino.after_load { Pay.key = ENV['PAY_KEY'] }
+```
+
+Settings of gems, such as `Stripe.api_key = '...'`, stay as they are. For more,
+see [Reloading in Development](#10-reloading-in-development).
+
+### `layout false`
+
+```shell
+$ grep -rn "layout false" app
+```
+
+`layout false` in an app or a controller was ignored: pages kept the application's
+layout. Now they have none. Remove the line if you want the pages as they are.
+
+### Amounts in French, Italian, and Turkish
+
+The number helpers now write what readers of these languages expect:
+
+Language | Helper                             | 0.19         | 1.0
+-------- | ---------------------------------- | ------------ | ------------
+French   | `number_to_currency(1234.5)`       | `1234.50€`   | `1 234,50€`
+French   | `number_with_delimiter(1234567)`   | `1.234.567`  | `1 234 567`
+Italian  | `number_to_currency(1234.5)`       | `1,234.50 €` | `1.234,50 €`
+Turkish  | `number_to_currency(1234.5)`       | `1,234.50TL` | `1.234,50TL`
+Turkish  | `number_with_delimiter(1234567)`   | `1,234,567`  | `1.234.567`
+
+Check code that reads such text back, such as an export or a script on the page. To
+keep the old form, set `separator` and `delimiter` in a locale file of your app:
+
+```yaml
+# app/locale/numbers.yml
+fr:
+  number:
+    currency:
+      format:
+        separator: "."
+        delimiter: ""
+```
+
+### Two More With Their Own Sections
+
+- Coming from Haml 5, `#{...}` in a filter such as `:javascript` is
+  [no longer escaped](#5-haml-6-and-7-views).
+- With Sequel's `nested_attributes`, saving a form
+  [updates the children](#6-nested-forms-with-sequel) instead of adding them again.
+
+--------------------------------------------------------------------------------
+
 ## 1. Update Your Gemfile and Dependencies
 
 Padrino `1.0` requires Ruby `>= 2.7.8`, Rack `>= 3.1`, Sinatra `~> 4`, and
@@ -1672,6 +1772,9 @@ Rackup `~> 2.1`. Check these dependency floors before updating:
 - **Haml 5 is removed:** upgrade to `haml >= 6`, or remove `haml` from your
   `Gemfile`. Loading `padrino-helpers` with Haml `< 6` in the bundle raises an
   error at boot, even if your app does not render Haml views.
+- **Hamlit is removed:** replace `hamlit` with `haml` 6 or later, or remove it.
+  Loading `padrino-helpers` with it in the bundle raises an error at boot. If your
+  code names `HamlitHandler`, call it `HamlHandler`.
 - **`padrino-flash` no longer loads:** remove `gem 'padrino-flash'` from your
   `Gemfile`. Flash messages are built into `padrino-core` (see
   [Removed Helpers and Constants](#4-removed-helpers-constants-and-logger) below
@@ -1756,6 +1859,9 @@ set :session_secret, 'current value'
 set :session_secret, ENV.fetch('SESSION_SECRET') { 'current value' }
 ```
 
+If your apps keep sessions only in a store that needs no secret, such as
+`Rack::Session::Pool`, delete the secret instead.
+
 Do the same for `secret:` and `secrets:` in `set :sessions`. Remove older
 secrets listed in `secrets:`, and `legacy_hmac_secret:`, since sessions made with
 them would still be accepted. An app that keeps its sessions in a cookie also
@@ -1788,6 +1894,8 @@ require 'active_support/core_ext/string/inflections'
 
 ### Remove `require 'padrino-mailer/ext'`
 
+<!-- mail class: check -->
+
 `padrino-mailer/ext` has been removed and raises `LoadError`. Delete the
 `require`:
 
@@ -1799,34 +1907,14 @@ require 'padrino-mailer/ext'
 # remove the line; require 'padrino-mailer' is enough
 ```
 
-### Reloading Outside Development
+### Load Files in Order Outside Development
 
-Outside development, apps that do not reload now load their files without
-reloader tracking. Calling `MyApp.reload!` logs a warning and leaves the app
-unchanged.
-
-If you intentionally reload an app outside development, opt in explicitly:
-
-```ruby
-# Option A: on the application class
-class MyApp < Padrino::Application
-  set :reload, true
-end
-
-# Option B: globally in config/boot.rb before Padrino.load!
-Padrino::Reloader.enabled = true
-Padrino.load!
-```
-
-Both options add a per-request lock so requests wait for reloads, and
-`set :reload, true` also checks files for changes (at most once a second).
-
-Also, outside development, when a file fails partway while loading and is
-retried later because of a load-order dependency, only constants defined in that
-file are removed before the retry; files it already `require`d stay loaded and
-constants created elsewhere (such as via `const_set`) remain, which can raise
-`superclass mismatch`. `require` dependencies explicitly in order, or enable
-`set :reload, true` on that app.
+When a file fails because it needs a class that isn't loaded yet, Padrino loads it again
+later. Outside development, it now removes only the classes that file itself defined
+first. Classes made elsewhere in the failed attempt stay, and the second attempt can
+raise `superclass mismatch`. If a boot outside development stops with that error,
+`require` at the top of the file what it needs, or add `set :reload, true` to the app to
+load its files as before.
 
 --------------------------------------------------------------------------------
 
@@ -1848,6 +1936,20 @@ $ bundle exec padrino rake sq:migrate:to VERSION=2
 # After
 $ bundle exec padrino rake ar:migrate MIGRATION_VERSION=2
 $ bundle exec padrino rake sq:migrate:to MIGRATION_VERSION=2
+```
+
+### Your Own Project Templates and Plugins
+
+A template (`padrino g project -p`) or plugin (`padrino g plugin`) now stops with status
+1 at the first `generate`, `rake` or `git` step that fails. For a step that may fail,
+such as a commit with nothing to commit, use `system`:
+
+```ruby
+# Before
+git :commit, '-m update'
+
+# After
+system('git commit -m update', chdir: destination_root)
 ```
 
 --------------------------------------------------------------------------------
@@ -1983,8 +2085,8 @@ the primary key of each saved child, so saving the form updates the children. In
 - Take out a `hidden_field :id` that only repeats the key. A key field you wrote
   without the form builder has to go too, or pass `include_id: false`.
 - Pass `include_id: false` if the action deletes the old children and lets the
-  form add them again, or if it saves the children itself:
-  `f.fields_for :comments, include_id: false`.
+  form add them again, if it saves the children itself, or if the form copies the
+  children of another record: `f.fields_for :comments, include_id: false`.
 - The fields of a single child, such as a `one_to_one` association, are no longer
   numbered. If your code takes them out of `'0'`, read them directly.
 
@@ -1995,11 +2097,32 @@ See
 
 ## 7. Mailer Changes
 
+### Defaults and Content Types
+
+- **Settings in `mailer_defaults` and in a mailer's `defaults` now apply**, also to
+  mail sent with `email`. `via`, `locals`, `views`, `charset`, `add_file` and
+  `perform_deliveries` used to be sent as headers and did nothing. Remove the ones you
+  don't want. A `perform_deliveries: false` there now stops the mail.
+- **A content type can be a name everywhere**: `:html` or `'html'`. In `defaults`,
+  `'html'` was sent as plain text; now the email is HTML and `render 'hello'` uses
+  `hello.html.erb`. Set `content_type :plain` before the body where you want plain text.
+- **`via` with only the name of the app's own method** now uses the app's settings,
+  also for `:sendmail` and `:file`. Give options to use others:
+  `via :file, location: 'mails'`.
+- Defaults are set before an `email` block runs, so a `content_type`, `provides`,
+  `locals` or `views` among them now affects its `render`.
+
+### Mail Classes
+
+<!-- mail class: check -->
+
 Mail built with `mailer`, `email`, and `deliver` keeps working. Padrino's
 methods now live on `Padrino::Mailer::Message` (a subclass of `Mail::Message`)
 and `Padrino::Mailer::Part` (a subclass of `Mail::Part`, used by `text_part`,
 `html_part`, `part`, and `provides`) instead of monkey-patching `Mail::Message`
 and `Mail::Part`.
+
+<!-- mail class: check -->
 
 Check these cases if you customize mailers or build `Mail` objects directly:
 
@@ -2122,6 +2245,8 @@ projects set it, so most apps don't change. If yours doesn't:
 - Pass `protect_from_csrf: false` to a form helper for a form that posts to
   another site.
 - Don't cache a page that holds a token.
+- In an app mounted with `cascade`, a request without a token gets a `403`, also one the
+  app would have left to the next app.
 - For requests from other servers, such as webhooks, leave their paths out:
   `set :protect_from_csrf, except: %r{\A/webhooks/}`.
 
@@ -2183,7 +2308,70 @@ instead of `200`.
 
 --------------------------------------------------------------------------------
 
-## 10. Existing Admin Panels
+## 10. Reloading in Development
+
+An edit to a code file now loads all of the project again, as new classes: `models`,
+`lib`, `config/apps.rb` and the applications. The rest of `config` still runs once, at
+the start. This changes nothing in production.
+
+```shell
+$ grep -rnE "alias_method|subscribe|Thread.new|Padrino.use|reload!|Padrino::Reloader" app config lib models
+```
+
+In your project                                             | What to do
+----------------------------------------------------------- | ----------------------------------------------------------
+A value set on one of your classes in `config`              | Set it in `Padrino.after_load { ... }`
+An application's setting in `config/boot.rb`                | Move it to the app's file or `config/apps.rb`
+A gem that keeps one of your classes, such as a user class  | Give it the new one in `Padrino.after_load { ... }`
+An event subscriber, a thread or a connection in `lib`      | Move it to `config/initializers`, which run once
+An `alias_method` chain on a class of Ruby or a gem         | Use `prepend`; the chain now calls itself after an edit
+`Padrino.use` with middleware that keeps data in memory     | Put it in `config.ru` with `use`
+A session secret made up at boot                            | Read it from `SESSION_SECRET`, or each edit logs you out
+A list from `ActiveRecord::Base.descendants` or `Sequel::Model.subclasses` | Name the models; the list can hold old copies
+A folder that Zeitwerk or another autoloader loads          | Add `Padrino::Reloader.exclude << Padrino.root('services')` ahead of `Padrino.load!`
+
+Here is the `alias_method` chain rewritten:
+
+```ruby
+# Before (lib/bang.rb)
+class String
+  alias_method :old_center, :center
+  def center(*args)
+    old_center(*args) + '!'
+  end
+end
+
+# After
+module Bang
+  def center(*args)
+    super + '!'
+  end
+end
+String.prepend Bang
+```
+
+[Development Reloader](/guides/features/development-commands#development-reloader "Development Reloader")
+shows what goes where, with an example of `Padrino.after_load`.
+
+If you call the reloader yourself:
+
+- `MyApp.reload!` loads all the code of the project, not only that application, and
+  `Padrino.reload!` no longer calls each application's `reload!`. If you override
+  `reload!`, move what you added to `Padrino.after_load`.
+- Outside development, `MyApp.reload!` only logs a warning unless the app has
+  `set :reload, true`. That setting makes each request take a lock and check the files
+  for changes, at most once a second.
+- `Padrino::Reloader::Storage` and `Padrino::Reloader.remove_feature` are gone. Use
+  `Padrino.reload!` to load changed files and `Padrino.clear!` to unload the code.
+- What `config/boot.rb` loads before `Padrino.load!` stays, so it needs no
+  `Padrino::Reloader.exclude_constants`.
+- A route, filter or middleware that `config/apps.rb` or `lib` adds to an application
+  that doesn't reload (one from a gem, or with `disable :reload`) is added again on each
+  edit. Add it in the application's own file, or in `config/initializers`.
+
+--------------------------------------------------------------------------------
+
+## 11. Existing Admin Panels
 
 Existing `0.18` and `0.19` admins continue to work on Padrino `1.0`, including
 Haml and Slim admin views as long as their template gem remains in your
@@ -2207,6 +2395,13 @@ elsif posts.map(&:destroy).all?
 Apply the same change in `admin/controllers/accounts.rb` (`Account.destroy accounts`
 to `accounts.map(&:destroy).all?`).
 
+### Texts of the Admin
+
+The new admin's texts join the old ones under `padrino.admin`. If a page of yours calls
+`pat` with a word that had no text, such as `pat(:add)` or `pat(:saved)`, it can now
+show the new admin's text (`pat(:add)` says "New"). Put yours in a locale file, for
+example under `padrino.admin.add`.
+
 ### New Admin Templates Are ERB-Only
 
 New admins generated with `padrino g admin` always use ERB templates, even in a
@@ -2220,9 +2415,14 @@ a `1.0` admin under `generators/templates/v2/`, mirroring the gem's
 
 ## Upgrading an Existing Admin
 
-When you are ready to move an existing admin to the `1.0` Bootstrap 5.3 admin
-(dashboard cards, list paging, sorting, and search, show pages, typed form
-fields, and `/admin/profile`), use one of the two paths below on a git branch.
+The new admin has search, filters and paging in its lists, a page for each record, forms
+with the right field for each column, a look at what a deletion affects, light and dark
+themes, and an account page for each person. The
+[Admin Guide](/guides/features/padrino-admin "Admin Guide") shows it.
+
+Your accounts and passwords stay as they are; people sign in once more. The pages are
+generated anew, so what you changed in the old ones has to be moved by hand. Use one of
+the two paths below, on a git branch.
 
 ### Option 1: Upgrade in place
 
@@ -2247,15 +2447,15 @@ Use this path when your admin has few customizations.
     or `db/seeds.rb`, answer `n` if prompted to overwrite them. New admin views
     are generated as ERB even if the rest of your project uses Haml or Slim.
 
-    The first command may print `Problem loading config/boot.rb` because
-    `config/apps.rb` still mounts the admin you just removed. It then creates
-    the new one and finishes normally. Skip the `db:seed` step it suggests: your
-    accounts are still in the database.
+    The first command starts with `Problem loading` your `config/boot.rb` and a long
+    trace, because `config/apps.rb` still mounts the admin you just removed. It then
+    creates the new one. Skip the `db:seed` step it suggests: your accounts are still in
+    the database.
 
     In `.components`, remove `:admin_renderer:` if it is present.
 
-3. Compare the new files with your old ones, and port any custom roles,
-   filters, or controller logic:
+3. Compare the new files with your old ones, and move over your own roles, fields
+   and pages:
 
     ```shell
     $ git add admin public/admin
@@ -2280,26 +2480,39 @@ Use this path when your admin has heavy customizations and you want to keep
     As in option 1, answer `n` if prompted to overwrite `models/account.rb` or
     `db/seeds.rb`, and skip the `db:seed` step.
 
-2. Start the app and compare `/admin` and `/admin_v2` side by side while
-   porting your custom roles, views, and controller changes.
+2. Start the app and compare `/admin` and `/admin_v2` side by side while you move
+   over your own roles, fields and pages.
 
-3. When you are ready to switch `/admin` to the new version, replace the old
-   directories:
+3. Commit, then put the new admin in the place of the old one:
 
     ```shell
     $ git rm -r admin public/admin
     $ mv admin_v2 admin
     $ mv public/admin_v2 public/admin
+    $ ruby -pi -e 'gsub("AdminV2", "Admin"); gsub(" -a admin_v2", "")' admin/app.rb admin/controllers/*.rb admin/views/base/index.erb
     ```
 
-4. Rename `AdminV2` to `Admin` in `admin/app.rb` and `admin/controllers/*.rb`,
-   and remove the `AdminV2` mount line from `config/apps.rb`.
+4. In `config/apps.rb`, delete the line that mounts `AdminV2`.
 
-5. In `.components`, rename `admin_v2: 2` under `:admin_ui:` to `admin: 2`
-   (and remove `:admin_renderer:` if present) so future `padrino g admin_page`
-   commands generate `1.0` ERB views.
+5. In `.components`, rename `admin_v2: 2` under `:admin_ui:` to `admin: 2`, and remove
+   `:admin_renderer:` if it is present, so that `padrino g admin_page` makes pages
+   for the new admin.
 
-6. Start the app and verify `/admin`.
+6. Look for what is left of the old name, then start the app and open `/admin`:
+
+    ```shell
+    $ grep -rn "admin_v2\|AdminV2" admin public/admin config .components
+    ```
+
+### Moving Your Own Changes
+
+In the old admin                                   | In the new one
+-------------------------------------------------- | ------------------------------------------------
+`@post` in a controller or view                    | `@record`; the records of a list are in `@list.records`
+`Post.new(params[:post])`, `@post.update(...)`     | `admin_save(@record, params[:post])`
+A field in `_form`                                 | The field, and its name in `fields` at the top of the controller
+A column in the table of `index`                   | A line in `columns` at the top of `index.erb`
+A value the controller sets before saving          | `@record.account = current_account`, ahead of `admin_save`
 
 ---
 
@@ -2334,7 +2547,8 @@ Feature            | Description
 **Orm Agnostic**   | Adapters for activerecord, sequel, mongoid
 **Authentication** | User Authentication Support, User Authorization Management
 **ERB Templates**  | Clean ERB views styled with Bootstrap 5.3 (no jQuery), even in Haml or Slim projects
-**Scaffold**       | Generate full CRUD pages (dashboard, list, show, form, bulk delete) for any model
+**Scaffold**       | Generate the pages for any model: a list with search and filters, a page for each record, forms, and deleting with a look at what it affects
+**Themes**         | Light, dark, or the device's own
 **MultiLanguage**  | 21 localizations: Brazilian Portuguese, Chinese (Simplified and Traditional), Czech, Danish, Dutch, English, French, German, Hungarian, Italian, Japanese, Latvian, Norwegian, Polish, Romanian, Russian, Spanish, Swedish, Turkish and Ukrainian
 
 --------------------------------------------------------------------------------
@@ -2374,11 +2588,11 @@ Your admin section is now set up: start Padrino with `padrino s`, open
 <http://localhost:3000/admin>, and sign in with your admin account.
 
 
-<img src="/guides/admin-login.png" alt="Padrino Admin login page" width="640" height="639">
+<img src="/guides/admin-login.png" alt="Padrino Admin login page" width="640" height="480">
 
 
-After signing in, the dashboard shows a card for each module your role can
-access, along with its record count and shortcuts to list or create records.
+After signing in, the dashboard shows the pages your role can open, how many records
+each has, and the ones added last.
 
 To add admin pages for a model, create the model, run your migrations, and run
 `padrino g admin_page`:
@@ -2390,8 +2604,10 @@ $ padrino g admin_page post
 $ padrino s
 ```
 
-Browse to <http://localhost:3000/admin> and open the new **Posts** item in the
-navbar to browse, inspect, create, edit, and delete records.
+Browse to <http://localhost:3000/admin> and open **Posts** in the menu to browse,
+create, edit, and delete records. This is the list of a shop's orders:
+
+<img src="/guides/admin-list.png" alt="The list of orders in Padrino Admin, with search, filters and colored states" width="640" height="360">
 
 Note that `padrino-admin` (and the `padrino` gem) no longer loads `padrino-gen`
 into your app at runtime. Code that called String inflection methods from
@@ -2404,80 +2620,129 @@ You can find the sample app on [github](https://github.com/padrino/admin-test-sa
 
 --------------------------------------------------------------------------------
 
-## Lists, Show Pages, Forms, and Profile
+## Lists
 
-Every page generated by `padrino g admin_page` comes with paging, sorting,
-search, a read-only detail view, typed form controls, and confirmation dialogs.
+A generated list has a search box, filters, sortable columns and 25 records on a page.
+A few lines in the project decide what it shows. The columns are at the top of
+`admin/views/orders/index.erb`; the first one links to the record's page:
 
-### List paging, sorting, and search
+```erb
+<% columns = [
+     :reference,
+     :customer_id,
+     :status,
+     :total,
+     :paid,
+   ] %>
+```
 
-The generated index action calls `admin_list` with your model's scope and the
-sortable and searchable columns:
+A column can be any method of the model without arguments. A link such as `customer_id`
+shows the customer's name.
+
+What people can sort, search and filter by is in the controller:
 
 ```ruby
+# admin/controllers/orders.rb
 get :index do
-  @page_title = 'Posts'
-  @list = admin_list(Post.all, sort: ["id", "title", "body", "created_at", "updated_at"], search: ["title", "body"])
-  @posts = @list.records
-  render 'posts/index'
+  @page_title = admin_page_name(:orders)
+  @list = admin_list(Order.dataset.order(:reference),
+                     sort: %w[reference total],
+                     search: %w[reference notes],
+                     filter: %w[status paid customer_id],
+                     per_page: 50)
+  render 'orders/index'
 end
 ```
 
-- **Paging:** 25 records per page by default (pass `per_page:` to change it).
-  Row counts cap at `10,000+` on large tables.
-- **Sorting:** click any sortable column header to toggle ascending and
-  descending order (`?sort=title` / `?sort=-title`). Default order is
-  descending primary key unless the scope you pass already defines an order.
-- **Search:** searches across string and text columns (excluding `id`,
-  passwords, and salts) using `?q=...`.
-- **Preserving state:** `admin_list_params` carries the active `page`, `sort`,
-  and `q` query parameters through show, edit, update, and delete redirects so
-  you return to the same page and filter.
+- The first argument is a query on one table (`Order.dataset` with Sequel, `Order.all`
+  with Active Record and Mongoid). Without an order of its own, the newest record comes
+  first.
+- `filter:` takes enums, yes/no columns and links to other records.
+- A condition in the query narrows this list only. To keep records from somebody
+  altogether, use the model's default scope, or a role without the page.
+- A count stops at `10,000+`, so a large table stays quick to open.
 
-### Show page
+`padrino g admin_page` leaves columns that look like secrets, such as `api_key`, out of
+every page, and tells you which ones.
 
-Each generated controller defines `get :show, with: :id` and renders
-`views/<plural>/show.erb`. On the list page, the first text column (such as
-`title` or `name`, or `id` when a model has no text column) links to the show
-page.
+--------------------------------------------------------------------------------
 
-The show page displays every column in a definition list with exact timestamps
-(the list page displays relative `time_ago_in_words` timestamps), check/cross
-icons for booleans, humanized enum names, and labels for associated records.
-Password and salt columns (`crypted_password`, `password_digest`,
-`password_hash`, `salt`) are hidden automatically.
+## The Page's Settings
 
-### Form field types
+The first line of each controller describes the records to the rest of the admin:
 
-`padrino g admin_page` picks an input control for each column:
+```ruby
+# admin/controllers/orders.rb
+admin_page 'Order', title: :reference, detail: :status, change: [:status, :paid],
+           fields: [:reference, :status, :total, :paid, :notes, :due_on, :customer_id]
+```
 
-- **Email columns** (`email`, `*_email`) use `email_field`.
-- **Enums** use a `<select>` with humanized labels for Active Record `enum`
-  columns (`admin_field_enum_options`), and a text input for Sequel enum
-  columns.
-- **Roles** on the admin model use a `<select>` populated from
-  `access_control.roles` (`admin_field_role_options`).
-- **Associations** (`belongs_to` / `many_to_one`) render a `<select>` via
-  `admin_field_association` when the related table has up to 200 rows; above
-  200 rows, they fall back to an ID input with a hint showing the current
-  linked record.
-- **Dates, times, numbers, booleans, and text** map to `date_field`,
-  `datetime_local_field`, `time_field`, `number_field` (with `step: 'any'` for
-  floats and decimals), `check_box`, `text_field`, and `text_area`.
+Setting | What it does
+------- | ---------------------------------------------------------------------------------
+`title` | The column that names a record in links, menus and messages
+`detail` | Shown beside new records on the dashboard. An enum also has its counts there and above the list
+`change` | Enums and yes/no columns that people can set for all the selected records at once
+`fields` | What a form on this page can save. Anything else that is sent is ignored
 
-### Bulk delete and confirmation dialogs
+--------------------------------------------------------------------------------
 
-Checkboxes in the list table submit a single form to `DELETE /<plural>/destroy_many`.
-Both bulk delete and per-row delete buttons (including the delete button on the
-show page) open a native `<dialog>` confirmation modal driven by `data-confirm`
-and `data-confirm-title` attributes.
+## Forms
 
-### Profile and password
+`admin/views/orders/_form.erb` is the form for a new record and for an existing one.
+Take out the fields that people shouldn't change, there and in `fields`. To add one, put
+it in both places:
 
-Signed-in accounts can click their email in the navbar (or visit `/admin/profile`)
-to update their name, surname, email, or password (`GET /profile`, `PUT /profile`).
-Changing an email address or password requires entering the current password,
-and changing the password renews the session.
+```erb
+<div class="mb-3 col-sm-6">
+  <%= f.label :gift_note, caption: admin_field_caption(f, :order, :gift_note), class: 'form-label' %>
+  <%= f.text_field :gift_note, admin_field_options(f, :gift_note, class: 'form-control') %>
+  <%= admin_field_error(f, :gift_note) %>
+</div>
+```
+
+`admin_field_select(f, :status)` makes the menu for an enum, a yes/no column or a link
+to another record. A link to a table with more than 200 records is a box for the id
+instead, with the record's name under it.
+
+In a controller of your own, save with `admin_save(@record, params[:order])` and set
+what doesn't come from the form before it:
+
+```ruby
+post :create do
+  @record = Order.new
+  @record.account = current_account
+  if admin_save(@record, params[:order])
+    flash[:success] = admin_saved(@record)
+    redirect url(:orders, :index)
+  else
+    render 'orders/new'
+  end
+end
+```
+
+--------------------------------------------------------------------------------
+
+## Deleting Records
+
+Before anything is deleted, the admin asks, names the records, and says what happens to
+those that belong to them. That follows your model:
+
+Active Record | Sequel | The page says
+------------- | ------ | -------------
+`dependent: :destroy` | `add_association_dependencies orders: :destroy` | Deleted too
+`dependent: :nullify` | `add_association_dependencies orders: :nullify` | Kept, no longer linked
+`dependent: :restrict_with_error` | | Must be deleted first
+nothing | nothing | Kept, but they'll point to a deleted record
+
+People can't delete the account they are signed in with.
+
+--------------------------------------------------------------------------------
+
+## Accounts and Passwords
+
+People change their own name, email and password under **Your account**, in the menu
+under their name. A new email or password takes the current password, and a new password
+signs out their other browsers.
 
 --------------------------------------------------------------------------------
 
@@ -2528,8 +2793,6 @@ pick up the new `csrf_token` from the response or reload the page. With
 `enable :store_location`, `redirect_back_or_default` only redirects back to a
 local path on this site (`request.fullpath`), ignoring absolute URLs or
 protocol-relative paths.
-
-<img src="/guides/admin-account-edit.png" alt="Padrino Admin edit account page" width="640" height="349">
 
 --------------------------------------------------------------------------------
 
@@ -2682,29 +2945,94 @@ end
 
 --------------------------------------------------------------------------------
 
-## Customizing Generated Pages
+## Customizing the Admin
 
-Admins generated with `padrino g admin` use Bootstrap 5.3 with no jQuery
-(`public/admin/stylesheets/bootstrap.min.css` and
-`public/admin/javascripts/bootstrap.bundle.min.js`). The generated views live
-directly in your project under `admin/views/`, so you can edit them like any
-other ERB template and add custom CSS or JavaScript in
-`public/admin/stylesheets/application.css` and
-`public/admin/javascripts/application.js`.
+The generated files are yours: the pages are ERB in `admin/views`, the menu and page
+frame are in `admin/views/layouts/application.erb`, and the look is Bootstrap 5.3 with
+a small style sheet of the admin's own. Nothing needs jQuery.
 
-Bootstrap 5 interactive components use `data-bs-*` attributes:
+### Colors
 
-```html
-<button class="btn btn-outline-secondary" type="button"
-        data-bs-toggle="collapse" data-bs-target="#filters">
-  Filters
-</button>
-<div id="filters" class="collapse">...</div>
+Set your own in `public/admin/stylesheets/application.css`, for light and dark:
+
+```css
+:root {
+  --admin-accent: light-dark(#0f766e, #5eead4);
+}
 ```
 
-Light and dark themes follow Bootstrap 5.3's `data-bs-theme` attribute on
-`<html>`. To wire a delete or destructive action into the built-in confirmation
-dialog, add `data-confirm` (and optionally `data-confirm-title`) to its form.
+People choose light, dark or their device's theme in the menu under their name.
+
+The values of an enum are colored badges. `paid`, `pending` or `failed` have a color
+from the start; give your own words one of `success`, `warning`, `danger` or
+`secondary` in `admin/app.rb`:
+
+```ruby
+set :admin_badges, 'on_hold' => 'warning'
+```
+
+### Words
+
+Names of models, columns and enum values come from your locale files, and so do the
+admin's own texts, under `padrino.admin`:
+
+```yaml
+# app/locale/admin.yml
+en:
+  models:
+    order:
+      name:
+        one: Purchase
+        other: Purchases
+      attributes:
+        customer_id: Buyer
+      values:
+        status:
+          on_hold: Waiting
+  padrino:
+    admin:
+      save: Save changes
+```
+
+### A Page of Your Own
+
+A page needs a controller and a view:
+
+```ruby
+# admin/controllers/reports.rb
+Shop::Admin.controllers :reports do
+  get :index do
+    @page_title = 'Reports'
+    @total = Order.where(paid: true).sum(:total) || 0
+    render 'reports/index'
+  end
+end
+```
+
+```erb
+<%# admin/views/reports/index.erb %>
+<div class="admin-head"><h1><%= h(@page_title) %></h1></div>
+<div class="card card-body">Paid so far: <%= number_to_currency(@total) %></div>
+```
+
+A line in `admin/app.rb` puts it in the menu, for that role only:
+
+```ruby
+access_control.roles_for :admin do |role|
+  role.project_module :reports, '/reports'
+  # ...
+end
+```
+
+### Content Security Policy
+
+The generated pages have no inline scripts or styles, so they work under a strict
+policy:
+
+```ruby
+# admin/app.rb
+before { headers 'Content-Security-Policy' => "default-src 'self'" }
+```
 
 --------------------------------------------------------------------------------
 
@@ -3687,40 +4015,55 @@ For more information about the logger, check out our
 
 ## Development Reloader
 
-Padrino applications also have the enabled ability to automatically reload all
-changing application files without the need to restart the server. Through the
-use of a customized Rack middleware, all files on the 'load path' are monitored
-and reloaded whenever changes are applied.
+In development you don't restart the server after an edit: the next request uses the
+new code. Padrino looks for changes at the start of a request, at most once a
+second.
 
-This makes rapid development much easier and provides a better alternative to
-'shotgun' or 'rerun' which require the application server to be restarted which
-makes requests take much longer to complete.
+If any code changed, Padrino loads all of the project again: `models`, `lib`,
+`config/apps.rb` and the applications. An edited locale file is only read again. If
+the new code raises an error, the page shows it until you fix it.
 
-An application can explicitly enable / disable reloading through the use of
-options:
+The rest of the `config` folder runs only once, when the server starts, so restart
+after an edit there. After a migration, save any code file (not a view) to use a new
+column.
+
+That makes `config/initializers` the place for code that must run once, such as an
+event subscriber or a connection: in `lib` it would be added again on each edit. To
+change a method of a gem's class, use `prepend`, not an `alias_method` chain, which
+calls itself after an edit.
+
+All your classes are new after an edit, without what was set on them from outside.
+What is outside `models`, `lib` and the applications keeps the old ones. So give
+both what they need in a block that runs at the start and after each reload:
 
 ```ruby
-# app.rb
-module Demo
-  class App < Padrino::Application
-    disable :reload # never reload
-    # or
-    enable :reload # reload the app's Ruby files in every environment
-  end
+# config/initializers/reload.rb
+require 'mail' # for the interceptor below
+
+Padrino.after_load do
+  # a value on a class of lib
+  Pay.key = ENV['PAY_KEY']
+
+  # a gem that keeps one of your classes (rake ar:migrate doesn't load the models)
+  SomeGem.user_class = Account if defined?(Account)
+
+  # a gem that keeps a list of them
+  Mail.unregister_interceptor(@tagger) if @tagger
+  Mail.register_interceptor(@tagger = SubjectTagger)
 end
 ```
 
-Files in `models` and `lib` are only tracked for reloading in development. To
-reload them in another environment, also set `Padrino::Reloader.enabled = true` in `config/boot.rb`
-before `Padrino.load!`.
-
-On multi-threaded servers such as Puma, reloads wait for in-flight requests to
-finish (up to `Padrino::Reloader.max_wait` seconds, `3` by default; set to
-`nil` to wait indefinitely) while incoming requests wait for the reload to
-complete. Avoid making synchronous requests to the app's own server inside a
-`Padrino.after_load` hook, as they will deadlock while waiting for the reload
-gate. `Padrino.reload!` returns `true` when files were reloaded and `nil` when
-nothing changed.
+- Settings for one application go in its `app.rb` or in `config/apps.rb`.
+- An object made from one of your classes goes in `lib`, not in an initializer:
+  `CLIENT = ApiClient.new(ENV['API_KEY'])`.
+- Middleware that keeps something in memory, such as `Rack::Session::Pool`, goes in
+  `config.ru`. `Padrino.use` builds it again after each edit.
+- If another autoloader such as Zeitwerk loads a folder of the project, take that
+  folder out in `config/boot.rb`, ahead of `Padrino.load!`:
+  `Padrino::Reloader.exclude << Padrino.root('services')`. An edit there then needs
+  a restart.
+- To leave an application as it is while you edit, put `disable :reload` in its
+  `app.rb`. An edit to its files then needs a restart.
 
 --------------------------------------------------------------------------------
 
@@ -4203,24 +4546,32 @@ Application: SampleBlogUpdated::Admin
     (:accounts, :index)             GET    /admin/accounts
     (:accounts, :new)               GET    /admin/accounts/new
     (:accounts, :create)           POST    /admin/accounts/create
+    (:accounts, :create)            GET    /admin/accounts/create
+    (:accounts, :update)            GET    /admin/accounts/update/:id
     (:accounts, :show)              GET    /admin/accounts/show/:id
     (:accounts, :edit)              GET    /admin/accounts/edit/:id
     (:accounts, :update)            PUT    /admin/accounts/update/:id
+    (:accounts, :delete)            GET    /admin/accounts/delete(/:id)?
     (:accounts, :destroy)         DELETE   /admin/accounts/destroy/:id
     (:accounts, :destroy_many)    DELETE   /admin/accounts/destroy_many
     (:base, :index)                 GET    /admin/
+    (:base, :theme)                POST    /admin/theme
     (:posts, :index)                GET    /admin/posts
     (:posts, :new)                  GET    /admin/posts/new
     (:posts, :create)              POST    /admin/posts/create
+    (:posts, :create)               GET    /admin/posts/create
+    (:posts, :update)               GET    /admin/posts/update/:id
     (:posts, :show)                 GET    /admin/posts/show/:id
     (:posts, :edit)                 GET    /admin/posts/edit/:id
     (:posts, :update)               PUT    /admin/posts/update/:id
+    (:posts, :delete)               GET    /admin/posts/delete(/:id)?
     (:posts, :destroy)            DELETE   /admin/posts/destroy/:id
     (:posts, :destroy_many)       DELETE   /admin/posts/destroy_many
     (:profile, :edit)               GET    /admin/profile
     (:profile, :update)             PUT    /admin/profile
     (:sessions, :new)               GET    /admin/sessions/new
     (:sessions, :create)           POST    /admin/sessions/create
+    (:sessions, :create)            GET    /admin/sessions/create
     (:sessions, :destroy)         DELETE   /admin/sessions/destroy
 
 Application: SampleBlogUpdated::App

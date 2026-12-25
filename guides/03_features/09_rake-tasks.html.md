@@ -59,24 +59,32 @@ Application: SampleBlogUpdated::Admin
     (:accounts, :index)             GET    /admin/accounts
     (:accounts, :new)               GET    /admin/accounts/new
     (:accounts, :create)           POST    /admin/accounts/create
+    (:accounts, :create)            GET    /admin/accounts/create
+    (:accounts, :update)            GET    /admin/accounts/update/:id
     (:accounts, :show)              GET    /admin/accounts/show/:id
     (:accounts, :edit)              GET    /admin/accounts/edit/:id
     (:accounts, :update)            PUT    /admin/accounts/update/:id
+    (:accounts, :delete)            GET    /admin/accounts/delete(/:id)?
     (:accounts, :destroy)         DELETE   /admin/accounts/destroy/:id
     (:accounts, :destroy_many)    DELETE   /admin/accounts/destroy_many
     (:base, :index)                 GET    /admin/
+    (:base, :theme)                POST    /admin/theme
     (:posts, :index)                GET    /admin/posts
     (:posts, :new)                  GET    /admin/posts/new
     (:posts, :create)              POST    /admin/posts/create
+    (:posts, :create)               GET    /admin/posts/create
+    (:posts, :update)               GET    /admin/posts/update/:id
     (:posts, :show)                 GET    /admin/posts/show/:id
     (:posts, :edit)                 GET    /admin/posts/edit/:id
     (:posts, :update)               PUT    /admin/posts/update/:id
+    (:posts, :delete)               GET    /admin/posts/delete(/:id)?
     (:posts, :destroy)            DELETE   /admin/posts/destroy/:id
     (:posts, :destroy_many)       DELETE   /admin/posts/destroy_many
     (:profile, :edit)               GET    /admin/profile
     (:profile, :update)             PUT    /admin/profile
     (:sessions, :new)               GET    /admin/sessions/new
     (:sessions, :create)           POST    /admin/sessions/create
+    (:sessions, :create)            GET    /admin/sessions/create
     (:sessions, :destroy)         DELETE   /admin/sessions/destroy
 
 Application: SampleBlogUpdated::App

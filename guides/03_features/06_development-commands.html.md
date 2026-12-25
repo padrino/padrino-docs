@@ -74,40 +74,55 @@ For more information about the logger, check out our
 
 ## Development Reloader
 
-Padrino applications also have the enabled ability to automatically reload all
-changing application files without the need to restart the server. Through the
-use of a customized Rack middleware, all files on the 'load path' are monitored
-and reloaded whenever changes are applied.
+In development you don't restart the server after an edit: the next request uses the
+new code. Padrino looks for changes at the start of a request, at most once a
+second.
 
-This makes rapid development much easier and provides a better alternative to
-'shotgun' or 'rerun' which require the application server to be restarted which
-makes requests take much longer to complete.
+If any code changed, Padrino loads all of the project again: `models`, `lib`,
+`config/apps.rb` and the applications. An edited locale file is only read again. If
+the new code raises an error, the page shows it until you fix it.
 
-An application can explicitly enable / disable reloading through the use of
-options:
+The rest of the `config` folder runs only once, when the server starts, so restart
+after an edit there. After a migration, save any code file (not a view) to use a new
+column.
+
+That makes `config/initializers` the place for code that must run once, such as an
+event subscriber or a connection: in `lib` it would be added again on each edit. To
+change a method of a gem's class, use `prepend`, not an `alias_method` chain, which
+calls itself after an edit.
+
+All your classes are new after an edit, without what was set on them from outside.
+What is outside `models`, `lib` and the applications keeps the old ones. So give
+both what they need in a block that runs at the start and after each reload:
 
 ```ruby
-# app.rb
-module Demo
-  class App < Padrino::Application
-    disable :reload # never reload
-    # or
-    enable :reload # reload the app's Ruby files in every environment
-  end
+# config/initializers/reload.rb
+require 'mail' # for the interceptor below
+
+Padrino.after_load do
+  # a value on a class of lib
+  Pay.key = ENV['PAY_KEY']
+
+  # a gem that keeps one of your classes (rake ar:migrate doesn't load the models)
+  SomeGem.user_class = Account if defined?(Account)
+
+  # a gem that keeps a list of them
+  Mail.unregister_interceptor(@tagger) if @tagger
+  Mail.register_interceptor(@tagger = SubjectTagger)
 end
 ```
 
-Files in `models` and `lib` are only tracked for reloading in development. To
-reload them in another environment, also set `Padrino::Reloader.enabled = true` in `config/boot.rb`
-before `Padrino.load!`.
-
-On multi-threaded servers such as Puma, reloads wait for in-flight requests to
-finish (up to `Padrino::Reloader.max_wait` seconds, `3` by default; set to
-`nil` to wait indefinitely) while incoming requests wait for the reload to
-complete. Avoid making synchronous requests to the app's own server inside a
-`Padrino.after_load` hook, as they will deadlock while waiting for the reload
-gate. `Padrino.reload!` returns `true` when files were reloaded and `nil` when
-nothing changed.
+- Settings for one application go in its `app.rb` or in `config/apps.rb`.
+- An object made from one of your classes goes in `lib`, not in an initializer:
+  `CLIENT = ApiClient.new(ENV['API_KEY'])`.
+- Middleware that keeps something in memory, such as `Rack::Session::Pool`, goes in
+  `config.ru`. `Padrino.use` builds it again after each edit.
+- If another autoloader such as Zeitwerk loads a folder of the project, take that
+  folder out in `config/boot.rb`, ahead of `Padrino.load!`:
+  `Padrino::Reloader.exclude << Padrino.root('services')`. An edit there then needs
+  a restart.
+- To leave an application as it is while you edit, put `disable :reload` in its
+  `app.rb`. An edit to its files then needs a restart.
 
 --------------------------------------------------------------------------------
 

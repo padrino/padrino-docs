@@ -27,6 +27,107 @@ one-time warning for each deprecation that `1.0` removes.
 
 --------------------------------------------------------------------------------
 
+## Changes That Give No Error
+
+Nothing fails or warns when these change, so look for them before you deploy.
+
+### Mail That Reaches Real People
+
+```shell
+$ grep -rnwE "mailer_defaults|defaults|via|delivery_method" app config lib
+```
+
+- **`mailer_defaults to: ...` no longer redirects mail.** In `email do ... end`, the
+  message's own `to`, `cc` and `bcc` now win, as they already did in a mailer. If a
+  staging server sends everything to a test address that way, change every message
+  instead:
+
+```ruby
+# app/app.rb, in the class
+configure :staging do
+  require 'mail'
+
+  Mail.register_interceptor(Class.new do
+    def self.delivering_email(message)
+      message.to  = 'staging@example.com'
+      message.cc  = nil
+      message.bcc = nil
+    end
+  end)
+end
+```
+
+- **`via` in a mailer now counts.** It was ignored, and the app's `delivery_method` was
+  used. Remove each `via` you don't want. An app set to `:test`, `:file` or `:logger`
+  still sends nothing, whatever a message says. One set to another method that only
+  keeps mail, such as `letter_opener`'s, does send a message with `via :smtp`.
+
+More on defaults and content types is in [Mailer Changes](#7-mailer-changes).
+
+### Values Set on Your Classes
+
+```shell
+$ grep -rnE "^ *[A-Z][A-Za-z:]*\.[a-z_]+ *=" config/boot.rb config/initializers
+```
+
+In development, an edit to any code file now makes all your classes new. A value set
+once on a class from `models` or `lib`, such as an API key in `config/initializers`, is
+gone after the first edit. Set it in a block that also runs after each reload:
+
+```ruby
+# Before (config/initializers/pay.rb)
+Pay.key = ENV['PAY_KEY']
+
+# After
+Padrino.after_load { Pay.key = ENV['PAY_KEY'] }
+```
+
+Settings of gems, such as `Stripe.api_key = '...'`, stay as they are. For more,
+see [Reloading in Development](#10-reloading-in-development).
+
+### `layout false`
+
+```shell
+$ grep -rn "layout false" app
+```
+
+`layout false` in an app or a controller was ignored: pages kept the application's
+layout. Now they have none. Remove the line if you want the pages as they are.
+
+### Amounts in French, Italian, and Turkish
+
+The number helpers now write what readers of these languages expect:
+
+Language | Helper                             | 0.19         | 1.0
+-------- | ---------------------------------- | ------------ | ------------
+French   | `number_to_currency(1234.5)`       | `1234.50€`   | `1 234,50€`
+French   | `number_with_delimiter(1234567)`   | `1.234.567`  | `1 234 567`
+Italian  | `number_to_currency(1234.5)`       | `1,234.50 €` | `1.234,50 €`
+Turkish  | `number_to_currency(1234.5)`       | `1,234.50TL` | `1.234,50TL`
+Turkish  | `number_with_delimiter(1234567)`   | `1,234,567`  | `1.234.567`
+
+Check code that reads such text back, such as an export or a script on the page. To
+keep the old form, set `separator` and `delimiter` in a locale file of your app:
+
+```yaml
+# app/locale/numbers.yml
+fr:
+  number:
+    currency:
+      format:
+        separator: "."
+        delimiter: ""
+```
+
+### Two More With Their Own Sections
+
+- Coming from Haml 5, `#{...}` in a filter such as `:javascript` is
+  [no longer escaped](#5-haml-6-and-7-views).
+- With Sequel's `nested_attributes`, saving a form
+  [updates the children](#6-nested-forms-with-sequel) instead of adding them again.
+
+--------------------------------------------------------------------------------
+
 ## 1. Update Your Gemfile and Dependencies
 
 Padrino `1.0` requires Ruby `>= 2.7.8`, Rack `>= 3.1`, Sinatra `~> 4`, and
@@ -38,6 +139,9 @@ Rackup `~> 2.1`. Check these dependency floors before updating:
 - **Haml 5 is removed:** upgrade to `haml >= 6`, or remove `haml` from your
   `Gemfile`. Loading `padrino-helpers` with Haml `< 6` in the bundle raises an
   error at boot, even if your app does not render Haml views.
+- **Hamlit is removed:** replace `hamlit` with `haml` 6 or later, or remove it.
+  Loading `padrino-helpers` with it in the bundle raises an error at boot. If your
+  code names `HamlitHandler`, call it `HamlHandler`.
 - **`padrino-flash` no longer loads:** remove `gem 'padrino-flash'` from your
   `Gemfile`. Flash messages are built into `padrino-core` (see
   [Removed Helpers and Constants](#4-removed-helpers-constants-and-logger) below
@@ -122,6 +226,9 @@ set :session_secret, 'current value'
 set :session_secret, ENV.fetch('SESSION_SECRET') { 'current value' }
 ```
 
+If your apps keep sessions only in a store that needs no secret, such as
+`Rack::Session::Pool`, delete the secret instead.
+
 Do the same for `secret:` and `secrets:` in `set :sessions`. Remove older
 secrets listed in `secrets:`, and `legacy_hmac_secret:`, since sessions made with
 them would still be accepted. An app that keeps its sessions in a cookie also
@@ -154,6 +261,8 @@ require 'active_support/core_ext/string/inflections'
 
 ### Remove `require 'padrino-mailer/ext'`
 
+<!-- mail class: check -->
+
 `padrino-mailer/ext` has been removed and raises `LoadError`. Delete the
 `require`:
 
@@ -165,34 +274,14 @@ require 'padrino-mailer/ext'
 # remove the line; require 'padrino-mailer' is enough
 ```
 
-### Reloading Outside Development
+### Load Files in Order Outside Development
 
-Outside development, apps that do not reload now load their files without
-reloader tracking. Calling `MyApp.reload!` logs a warning and leaves the app
-unchanged.
-
-If you intentionally reload an app outside development, opt in explicitly:
-
-```ruby
-# Option A: on the application class
-class MyApp < Padrino::Application
-  set :reload, true
-end
-
-# Option B: globally in config/boot.rb before Padrino.load!
-Padrino::Reloader.enabled = true
-Padrino.load!
-```
-
-Both options add a per-request lock so requests wait for reloads, and
-`set :reload, true` also checks files for changes (at most once a second).
-
-Also, outside development, when a file fails partway while loading and is
-retried later because of a load-order dependency, only constants defined in that
-file are removed before the retry; files it already `require`d stay loaded and
-constants created elsewhere (such as via `const_set`) remain, which can raise
-`superclass mismatch`. `require` dependencies explicitly in order, or enable
-`set :reload, true` on that app.
+When a file fails because it needs a class that isn't loaded yet, Padrino loads it again
+later. Outside development, it now removes only the classes that file itself defined
+first. Classes made elsewhere in the failed attempt stay, and the second attempt can
+raise `superclass mismatch`. If a boot outside development stops with that error,
+`require` at the top of the file what it needs, or add `set :reload, true` to the app to
+load its files as before.
 
 --------------------------------------------------------------------------------
 
@@ -214,6 +303,20 @@ $ bundle exec padrino rake sq:migrate:to VERSION=2
 # After
 $ bundle exec padrino rake ar:migrate MIGRATION_VERSION=2
 $ bundle exec padrino rake sq:migrate:to MIGRATION_VERSION=2
+```
+
+### Your Own Project Templates and Plugins
+
+A template (`padrino g project -p`) or plugin (`padrino g plugin`) now stops with status
+1 at the first `generate`, `rake` or `git` step that fails. For a step that may fail,
+such as a commit with nothing to commit, use `system`:
+
+```ruby
+# Before
+git :commit, '-m update'
+
+# After
+system('git commit -m update', chdir: destination_root)
 ```
 
 --------------------------------------------------------------------------------
@@ -349,8 +452,8 @@ the primary key of each saved child, so saving the form updates the children. In
 - Take out a `hidden_field :id` that only repeats the key. A key field you wrote
   without the form builder has to go too, or pass `include_id: false`.
 - Pass `include_id: false` if the action deletes the old children and lets the
-  form add them again, or if it saves the children itself:
-  `f.fields_for :comments, include_id: false`.
+  form add them again, if it saves the children itself, or if the form copies the
+  children of another record: `f.fields_for :comments, include_id: false`.
 - The fields of a single child, such as a `one_to_one` association, are no longer
   numbered. If your code takes them out of `'0'`, read them directly.
 
@@ -361,11 +464,32 @@ See
 
 ## 7. Mailer Changes
 
+### Defaults and Content Types
+
+- **Settings in `mailer_defaults` and in a mailer's `defaults` now apply**, also to
+  mail sent with `email`. `via`, `locals`, `views`, `charset`, `add_file` and
+  `perform_deliveries` used to be sent as headers and did nothing. Remove the ones you
+  don't want. A `perform_deliveries: false` there now stops the mail.
+- **A content type can be a name everywhere**: `:html` or `'html'`. In `defaults`,
+  `'html'` was sent as plain text; now the email is HTML and `render 'hello'` uses
+  `hello.html.erb`. Set `content_type :plain` before the body where you want plain text.
+- **`via` with only the name of the app's own method** now uses the app's settings,
+  also for `:sendmail` and `:file`. Give options to use others:
+  `via :file, location: 'mails'`.
+- Defaults are set before an `email` block runs, so a `content_type`, `provides`,
+  `locals` or `views` among them now affects its `render`.
+
+### Mail Classes
+
+<!-- mail class: check -->
+
 Mail built with `mailer`, `email`, and `deliver` keeps working. Padrino's
 methods now live on `Padrino::Mailer::Message` (a subclass of `Mail::Message`)
 and `Padrino::Mailer::Part` (a subclass of `Mail::Part`, used by `text_part`,
 `html_part`, `part`, and `provides`) instead of monkey-patching `Mail::Message`
 and `Mail::Part`.
+
+<!-- mail class: check -->
 
 Check these cases if you customize mailers or build `Mail` objects directly:
 
@@ -488,6 +612,8 @@ projects set it, so most apps don't change. If yours doesn't:
 - Pass `protect_from_csrf: false` to a form helper for a form that posts to
   another site.
 - Don't cache a page that holds a token.
+- In an app mounted with `cascade`, a request without a token gets a `403`, also one the
+  app would have left to the next app.
 - For requests from other servers, such as webhooks, leave their paths out:
   `set :protect_from_csrf, except: %r{\A/webhooks/}`.
 
@@ -549,7 +675,70 @@ instead of `200`.
 
 --------------------------------------------------------------------------------
 
-## 10. Existing Admin Panels
+## 10. Reloading in Development
+
+An edit to a code file now loads all of the project again, as new classes: `models`,
+`lib`, `config/apps.rb` and the applications. The rest of `config` still runs once, at
+the start. This changes nothing in production.
+
+```shell
+$ grep -rnE "alias_method|subscribe|Thread.new|Padrino.use|reload!|Padrino::Reloader" app config lib models
+```
+
+In your project                                             | What to do
+----------------------------------------------------------- | ----------------------------------------------------------
+A value set on one of your classes in `config`              | Set it in `Padrino.after_load { ... }`
+An application's setting in `config/boot.rb`                | Move it to the app's file or `config/apps.rb`
+A gem that keeps one of your classes, such as a user class  | Give it the new one in `Padrino.after_load { ... }`
+An event subscriber, a thread or a connection in `lib`      | Move it to `config/initializers`, which run once
+An `alias_method` chain on a class of Ruby or a gem         | Use `prepend`; the chain now calls itself after an edit
+`Padrino.use` with middleware that keeps data in memory     | Put it in `config.ru` with `use`
+A session secret made up at boot                            | Read it from `SESSION_SECRET`, or each edit logs you out
+A list from `ActiveRecord::Base.descendants` or `Sequel::Model.subclasses` | Name the models; the list can hold old copies
+A folder that Zeitwerk or another autoloader loads          | Add `Padrino::Reloader.exclude << Padrino.root('services')` ahead of `Padrino.load!`
+
+Here is the `alias_method` chain rewritten:
+
+```ruby
+# Before (lib/bang.rb)
+class String
+  alias_method :old_center, :center
+  def center(*args)
+    old_center(*args) + '!'
+  end
+end
+
+# After
+module Bang
+  def center(*args)
+    super + '!'
+  end
+end
+String.prepend Bang
+```
+
+[Development Reloader](/guides/features/development-commands#development-reloader "Development Reloader")
+shows what goes where, with an example of `Padrino.after_load`.
+
+If you call the reloader yourself:
+
+- `MyApp.reload!` loads all the code of the project, not only that application, and
+  `Padrino.reload!` no longer calls each application's `reload!`. If you override
+  `reload!`, move what you added to `Padrino.after_load`.
+- Outside development, `MyApp.reload!` only logs a warning unless the app has
+  `set :reload, true`. That setting makes each request take a lock and check the files
+  for changes, at most once a second.
+- `Padrino::Reloader::Storage` and `Padrino::Reloader.remove_feature` are gone. Use
+  `Padrino.reload!` to load changed files and `Padrino.clear!` to unload the code.
+- What `config/boot.rb` loads before `Padrino.load!` stays, so it needs no
+  `Padrino::Reloader.exclude_constants`.
+- A route, filter or middleware that `config/apps.rb` or `lib` adds to an application
+  that doesn't reload (one from a gem, or with `disable :reload`) is added again on each
+  edit. Add it in the application's own file, or in `config/initializers`.
+
+--------------------------------------------------------------------------------
+
+## 11. Existing Admin Panels
 
 Existing `0.18` and `0.19` admins continue to work on Padrino `1.0`, including
 Haml and Slim admin views as long as their template gem remains in your
@@ -573,6 +762,13 @@ elsif posts.map(&:destroy).all?
 Apply the same change in `admin/controllers/accounts.rb` (`Account.destroy accounts`
 to `accounts.map(&:destroy).all?`).
 
+### Texts of the Admin
+
+The new admin's texts join the old ones under `padrino.admin`. If a page of yours calls
+`pat` with a word that had no text, such as `pat(:add)` or `pat(:saved)`, it can now
+show the new admin's text (`pat(:add)` says "New"). Put yours in a locale file, for
+example under `padrino.admin.add`.
+
 ### New Admin Templates Are ERB-Only
 
 New admins generated with `padrino g admin` always use ERB templates, even in a
@@ -586,9 +782,14 @@ a `1.0` admin under `generators/templates/v2/`, mirroring the gem's
 
 ## Upgrading an Existing Admin
 
-When you are ready to move an existing admin to the `1.0` Bootstrap 5.3 admin
-(dashboard cards, list paging, sorting, and search, show pages, typed form
-fields, and `/admin/profile`), use one of the two paths below on a git branch.
+The new admin has search, filters and paging in its lists, a page for each record, forms
+with the right field for each column, a look at what a deletion affects, light and dark
+themes, and an account page for each person. The
+[Admin Guide](/guides/features/padrino-admin "Admin Guide") shows it.
+
+Your accounts and passwords stay as they are; people sign in once more. The pages are
+generated anew, so what you changed in the old ones has to be moved by hand. Use one of
+the two paths below, on a git branch.
 
 ### Option 1: Upgrade in place
 
@@ -613,15 +814,15 @@ Use this path when your admin has few customizations.
     or `db/seeds.rb`, answer `n` if prompted to overwrite them. New admin views
     are generated as ERB even if the rest of your project uses Haml or Slim.
 
-    The first command may print `Problem loading config/boot.rb` because
-    `config/apps.rb` still mounts the admin you just removed. It then creates
-    the new one and finishes normally. Skip the `db:seed` step it suggests: your
-    accounts are still in the database.
+    The first command starts with `Problem loading` your `config/boot.rb` and a long
+    trace, because `config/apps.rb` still mounts the admin you just removed. It then
+    creates the new one. Skip the `db:seed` step it suggests: your accounts are still in
+    the database.
 
     In `.components`, remove `:admin_renderer:` if it is present.
 
-3. Compare the new files with your old ones, and port any custom roles,
-   filters, or controller logic:
+3. Compare the new files with your old ones, and move over your own roles, fields
+   and pages:
 
     ```shell
     $ git add admin public/admin
@@ -646,23 +847,36 @@ Use this path when your admin has heavy customizations and you want to keep
     As in option 1, answer `n` if prompted to overwrite `models/account.rb` or
     `db/seeds.rb`, and skip the `db:seed` step.
 
-2. Start the app and compare `/admin` and `/admin_v2` side by side while
-   porting your custom roles, views, and controller changes.
+2. Start the app and compare `/admin` and `/admin_v2` side by side while you move
+   over your own roles, fields and pages.
 
-3. When you are ready to switch `/admin` to the new version, replace the old
-   directories:
+3. Commit, then put the new admin in the place of the old one:
 
     ```shell
     $ git rm -r admin public/admin
     $ mv admin_v2 admin
     $ mv public/admin_v2 public/admin
+    $ ruby -pi -e 'gsub("AdminV2", "Admin"); gsub(" -a admin_v2", "")' admin/app.rb admin/controllers/*.rb admin/views/base/index.erb
     ```
 
-4. Rename `AdminV2` to `Admin` in `admin/app.rb` and `admin/controllers/*.rb`,
-   and remove the `AdminV2` mount line from `config/apps.rb`.
+4. In `config/apps.rb`, delete the line that mounts `AdminV2`.
 
-5. In `.components`, rename `admin_v2: 2` under `:admin_ui:` to `admin: 2`
-   (and remove `:admin_renderer:` if present) so future `padrino g admin_page`
-   commands generate `1.0` ERB views.
+5. In `.components`, rename `admin_v2: 2` under `:admin_ui:` to `admin: 2`, and remove
+   `:admin_renderer:` if it is present, so that `padrino g admin_page` makes pages
+   for the new admin.
 
-6. Start the app and verify `/admin`.
+6. Look for what is left of the old name, then start the app and open `/admin`:
+
+    ```shell
+    $ grep -rn "admin_v2\|AdminV2" admin public/admin config .components
+    ```
+
+### Moving Your Own Changes
+
+In the old admin                                   | In the new one
+-------------------------------------------------- | ------------------------------------------------
+`@post` in a controller or view                    | `@record`; the records of a list are in `@list.records`
+`Post.new(params[:post])`, `@post.update(...)`     | `admin_save(@record, params[:post])`
+A field in `_form`                                 | The field, and its name in `fields` at the top of the controller
+A column in the table of `index`                   | A line in `columns` at the top of `index.erb`
+A value the controller sets before saving          | `@record.account = current_account`, ahead of `admin_save`
