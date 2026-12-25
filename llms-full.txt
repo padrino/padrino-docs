@@ -4265,8 +4265,8 @@ Shop::App.controllers :orders do
 end
 ```
 
-For links in the email, use `Shop::App.absolute_url(:orders, :show, id: 1)` and give the
-app its address with `set :base_url, 'https://shop.example.com'`. There is no request to
+For links in the email, use `Shop::App.absolute_url` with a route of yours, such as
+`Shop::App.absolute_url(:orders, :show, id: 1)`, and give the app its address with `set :base_url, 'https://shop.example.com'`. There is no request to
 take the address from.
 
 ## Run it in development
@@ -4277,17 +4277,24 @@ Start the worker in a second terminal, next to `padrino start`:
 $ bundle exec sidekiq -r ./config/worker.rb
 ```
 
+How the email is sent is set in the app, as for any other: see the
+[mailer guide](/guides/features/padrino-mailer/#configuration).
+
 Restart the worker after an edit to a job or to anything it uses, such as a mailer or a
 model. Only the web server picks up edits by itself.
 
 ## Test it
 
 Tests shouldn't need Redis. Add this to the end of your test helper to run each job
-right where it is queued (Sidekiq 8.1 or later):
+right where it is queued:
 
 ```ruby
+Padrino.application # sets up the mailers, as in the worker
 Sidekiq.testing!(:inline)
 ```
+
+Before Sidekiq 8.1, use `require 'sidekiq/testing'` and `Sidekiq::Testing.inline!`
+instead of the second line.
 
 With `set :delivery_method, :test` in the test environment, the email is then in
 `Mail::TestMailer.deliveries`.
