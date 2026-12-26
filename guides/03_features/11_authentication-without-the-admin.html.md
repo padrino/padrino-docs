@@ -211,6 +211,7 @@ raises `Padrino::Auth::Error`):
 require 'padrino-admin/auth'
 
 class ApiApp < Padrino::Application
+  register Padrino::Api
   register Padrino::Auth
 
   access_control.roles_for :any do |role|
@@ -222,11 +223,8 @@ class ApiApp < Padrino::Application
     role.allow '/admin/stats'
   end
 
-  # Return nil when the header is missing so finders are never called with nil.
-  current_account_from do
-    token = env['HTTP_AUTHORIZATION'].to_s[/\ABearer (.+)\z/, 1]
-    Account.find_by_token(token) if token
-  end
+  # Without a token this is nil, so finders are never called with nil.
+  current_account_from { Account.find_by_token(bearer_token) if bearer_token }
 
   get('/up') { 'OK' }
   get('/me') { "#{current_account.email} (#{current_account.role})" }

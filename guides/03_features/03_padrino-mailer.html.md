@@ -14,12 +14,15 @@ routes for a controller.
 
 Messages are `Padrino::Mailer::Message` objects, a subclass of the `mail` gem's
 `Mail::Message`, and the parts of a multipart message are
-`Padrino::Mailer::Part`. To use your own helpers in mailer templates, include
-them in both, for example in `config/boot.rb`:
+`Padrino::Mailer::Part`. `Padrino::Mailer.helpers` gives them helpers of
+your own, as `helpers` does for the pages of an app, for example in
+`config/boot.rb`:
 
 ```ruby
-[Padrino::Mailer::Message, Padrino::Mailer::Part].each do |mail|
-  mail.include Padrino::Helpers::NumberHelpers
+Padrino::Mailer.helpers Padrino::Helpers::NumberHelpers do
+  def signature
+    'The Padrino team'
+  end
 end
 ```
 

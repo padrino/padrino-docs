@@ -34,7 +34,8 @@ Compared with a full Padrino project, `--api` produces a smaller stack:
   `proc { sessions? && Padrino.env != :test }`. While sessions stay off, CSRF
   protection stays off too; if you later enable sessions, CSRF protection turns
   on automatically outside the `test` environment.
-- **Minimal app class:** `app/app.rb` does not register `Padrino::Mailer` or
+- **Minimal app class:** `app/app.rb` registers `Padrino::Api` (see
+  [below](#what-padrino-api-does)) instead of `Padrino::Mailer` and
   `Padrino::Helpers`. It includes the `GET /up` health check route.
 - **Recorded in `.components`:** The generator writes `:api: true` to
   `.components` so later generator commands know the project is in API mode.
@@ -72,41 +73,30 @@ If an API project later needs views, mailers, or an admin panel:
    messages for example. This also turns on CSRF protection:
    `set :sessions, same_site: :lax, secure: Padrino.env == :production`.
 
+## What Padrino::Api Does
+
+`register Padrino::Api` in an app gives it what a JSON API needs. New `--api`
+projects have it; add the line to any other app that answers with JSON:
+
+- **JSON bodies in `params`:** the fields of a JSON object arrive in `params`,
+  so a route's `params:` list filters and converts them as it does for a form. An
+  array or another JSON value is `params[:_json]`. A body that isn't valid JSON
+  gets a `400`.
+- **Errors as JSON:** every 4xx and 5xx answer is JSON. `halt 404` gives
+  `{"error":"Not Found"}`, `halt 422, 'title is required'` gives
+  `{"error":"title is required"}`, and a body that is JSON already stays as it is.
+  In development, an exception still shows its backtrace.
+- **`json(object)`** answers with the object as JSON.
+- **`bearer_token`** is the token of the `Authorization: Bearer` header, or `nil`.
+- **`bearer_token?(expected)`** compares it in constant time, and is false when
+  either of the two is missing.
+
+A plain Sinatra app can use it too, after
+`require 'padrino-core/application/api'`.
+
 ## Minimal JSON API Walkthrough
 
-Start by configuring JSON error handlers in `app/app.rb` so unmatched paths and
-server errors return JSON instead of HTML (in development, Padrino shows the
-backtrace for a server error instead):
-
-```ruby
-# app/app.rb
-require 'json'
-
-module MyApi
-  class App < Padrino::Application
-    set :protect_from_csrf, proc { sessions? && Padrino.env != :test }
-
-    get '/up' do
-      request.session_options[:skip] = true
-      content_type :text
-      'OK'
-    end
-
-    error 404 do
-      content_type :json
-      { error: 'Not found' }.to_json
-    end
-
-    error 500 do
-      content_type :json
-      { error: 'Internal server error' }.to_json
-    end
-  end
-end
-```
-
-Next, add a controller with `provides :json`, route `params:` whitelisting, and
-explicit HTTP status codes:
+Add a controller with `provides: :json` and a list of the params each route takes:
 
 ```ruby
 # app/controllers/notes.rb
@@ -116,32 +106,19 @@ MyApi::App.controllers :notes, provides: :json do
   ]
 
   get :index do
-    { notes: NOTES }.to_json
+    json notes: NOTES
   end
 
   get :show, map: '/notes/:id' do
-    note = NOTES.find { |n| n[:id] == params[:id].to_i }
-    halt 404 unless note
-    note.to_json
+    json NOTES.find { |note| note[:id] == params[:id].to_i } || halt(404)
   end
 
   post :create, map: '/notes', params: [:title, :body] do
-    payload =
-      if request.media_type == 'application/json'
-        JSON.parse(request.body.read)
-      else
-        params
-      end
-    halt 400, { error: 'Invalid JSON' }.to_json unless payload.is_a?(Hash)
-    title = payload['title'].to_s.strip
-    halt 422, { error: 'title is required' }.to_json if title.empty?
+    halt 422, 'title is required' if params[:title].to_s.empty?
 
-    note = { id: NOTES.size + 1, title: title, body: payload['body'].to_s }
-    NOTES << note
+    NOTES << { id: NOTES.size + 1, title: params[:title], body: params[:body].to_s }
     status 201
-    note.to_json
-  rescue JSON::ParserError
-    halt 400, { error: 'Invalid JSON' }.to_json
+    json NOTES.last
   end
 end
 ```
@@ -171,7 +148,7 @@ $ curl -sS -i -H "Accept: application/json" http://127.0.0.1:3000/notes/999
 HTTP/1.1 404 Not Found
 content-type: application/json
 
-{"error":"Not found"}
+{"error":"Not Found"}
 
 $ curl -sS -i -X POST \
   -H "Accept: application/json" \
@@ -194,43 +171,35 @@ content-type: application/json
 {"error":"title is required"}
 ```
 
-When a client sends form-encoded parameters (`-d 'title=Third&body=From+form'`),
-the route's `params: [:title, :body]` option drops any unlisted keys. See
+The same route takes a form (`-d 'title=Third&body=From+form'`), and
+`params: [:title, :body]` drops any other key from either kind of body. See
 [Params Whitelisting](/guides/controllers/params-whitelisting "Params Whitelisting")
 and [Provides Formats](/guides/controllers/provides-formats "Provides Formats")
 for more detail.
 
 ## Bearer-Token Authentication (Core-Only)
 
-For simple token-authenticated endpoints without adding extra gems, check the
-`Authorization` header in a `before` filter with `Rack::Utils.secure_compare`
-and return `401` with a `WWW-Authenticate` header on failure:
+To protect endpoints with one shared token, compare it in a `before` filter:
 
 ```ruby
 # app/controllers/secrets.rb
 MyApi::App.controllers :secrets, provides: :json do
-  before do
-    expected = ENV['API_TOKEN'].to_s
-    auth = request.env['HTTP_AUTHORIZATION'].to_s
-    token = auth[/\ABearer (.+)\z/i, 1].to_s
-
-    if expected.empty? || !Rack::Utils.secure_compare(token, expected)
-      content_type :json
-      headers 'WWW-Authenticate' => 'Bearer realm="API"'
-      halt 401, { error: 'Unauthorized' }.to_json
-    end
-  end
+  before { halt 401 unless bearer_token?(ENV['API_TOKEN']) }
 
   get :index do
-    { message: 'secret data' }.to_json
+    json message: 'secret data'
   end
 end
 ```
 
-Notice the `content_type :json` call before `halt 401`: `before` filters run
-before `provides :json` sets the response content type, so setting it
-explicitly ensures error responses from the filter are served as
-`application/json`.
+With a token per user, look the user up instead:
+
+```ruby
+before do
+  @user = User.first(api_token: bearer_token) if bearer_token
+  halt 401 unless @user
+end
+```
 
 Start the server with `API_TOKEN` set and test with `curl`:
 
@@ -242,7 +211,7 @@ $ API_TOKEN=s3cret-token-123 bundle exec padrino start -h 127.0.0.1 -p 3000
 $ curl -sS -i -H "Accept: application/json" http://127.0.0.1:3000/secrets
 HTTP/1.1 401 Unauthorized
 content-type: application/json
-www-authenticate: Bearer realm="API"
+www-authenticate: Bearer
 
 {"error":"Unauthorized"}
 
@@ -255,6 +224,5 @@ content-type: application/json
 {"message":"secret data"}
 ```
 
-For role-based access rules or session/account-backed authentication without
-the admin UI, see `Padrino::Auth` in the
-[Padrino Admin](/guides/features/padrino-admin "Padrino Admin") guide.
+For accounts and role-based access rules, see
+[Authentication without the Admin](/guides/features/authentication-without-the-admin "Authentication without the Admin").

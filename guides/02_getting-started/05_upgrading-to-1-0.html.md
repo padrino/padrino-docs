@@ -532,9 +532,8 @@ message.is_a?(Mail::Message)
 
 - **Overriding Padrino helpers in mailers:** a method defined on `Mail::Message`
   or `Mail::Part` to override a Padrino helper (such as `asset_path`) no longer
-  takes effect and silently falls back to Padrino's helper. Put the override in
-  a module and include it in both `Padrino::Mailer::Message` and
-  `Padrino::Mailer::Part`. (New helper methods you added to `Mail::Message` that
+  takes effect and silently falls back to Padrino's helper. Define it
+  with `Padrino::Mailer.helpers`. (New helper methods you added to `Mail::Message` that
   do not override a Padrino helper still reach mailer templates.)
 
 ```ruby
@@ -546,14 +545,11 @@ class Mail::Message
 end
 
 # After
-module CustomMailerHelpers
+Padrino::Mailer.helpers do
   def asset_path(kind, source = nil)
     "/cdn/#{kind}/#{source}"
   end
 end
-
-Padrino::Mailer::Message.include(CustomMailerHelpers)
-Padrino::Mailer::Part.include(CustomMailerHelpers)
 ```
 
 - **Constructing messages or parts directly:** replace `Mail::Message.new(app)`
