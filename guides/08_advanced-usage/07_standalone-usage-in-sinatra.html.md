@@ -70,6 +70,7 @@ register this mailer within your Sinatra application:
 ```ruby
 # app.rb
 require 'sinatra/base'
+require 'padrino-helpers' # renders the templates
 require 'padrino-mailer'
 
 class Application < Sinatra::Base
@@ -115,7 +116,7 @@ require 'padrino-core/application/routing'
 #   http://localhost:3000/custom-route
 #
 class MyApp < Sinatra::Application
-  register Padrino::Routing # above your routes: it doesn't see the ones before it. Filters may stand on either side
+  register Padrino::Routing # first: above your routes, your filters and other extensions
 
   get :foo, map: '/' do
     'This is foo mapped as index'
@@ -200,7 +201,7 @@ class Application < Sinatra::Base
 end
 ```
 
-Register both before any route, in either order. `Padrino::Routing` replaces
+Register both before any route, `Padrino::Routing` first. It replaces
 Sinatra's route matching for the app (see [Padrino Routing](#padrino-routing)
 above), so routes defined before it stop answering, and a route defined before
 `Padrino::Cache` is never cached.
