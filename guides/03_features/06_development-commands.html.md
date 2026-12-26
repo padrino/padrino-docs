@@ -80,9 +80,9 @@ In development you don't restart the server after an edit: the next request uses
 new code. Padrino looks for changes at the start of a request, at most once a
 second.
 
-If any code changed, Padrino loads all of the project again: `models`, `lib`,
-`config/apps.rb` and the applications. An edited locale file is only read again. If
-the new code raises an error, the page shows it until you fix it.
+If any code or locale file changed, Padrino loads all of the project again: `models`,
+`lib`, `config/apps.rb` and the applications. If the new code raises an error, the page
+shows it until you fix it.
 
 The rest of the `config` folder runs only once, when the server starts, so restart
 after an edit there. After a migration, save any code file (not a view) to use a new
