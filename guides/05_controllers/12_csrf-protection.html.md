@@ -269,7 +269,7 @@ class DownloadsApp < Padrino::Application
     path = File.expand_path(params[:name], base)
     halt 403, 'Forbidden' unless path.start_with?("#{base}/") && File.file?(path)
 
-    File.read(path)
+    send_file path
   end
 end
 ```

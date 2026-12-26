@@ -356,7 +356,7 @@ BlogTutorial::App.controllers :posts do
   end
 
   get :show, with: :id do
-    @post = Post[params[:id]]
+    @post = Post[params[:id]] || not_found
     render 'posts/show'
   end
 end
