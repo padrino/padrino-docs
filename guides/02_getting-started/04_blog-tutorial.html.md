@@ -107,34 +107,6 @@ For now, the defaults for the database connection settings (`config/database.rb`
 fine for this tutorial.
 
 
-This environment can be configured in `config/apps.rb` as:
-
-
-```ruby
-Padrino.configure_apps do
-  if RACK_ENV == 'production'
-    disable :reload
-    disable :reload_templates
-  else
-    enable :reload
-    enable :reload_templates
-  end
-end
-```
-
-
-or can be configured in `app/app.rb` as
-
-
-```ruby
-if Padrino.env == :production
-  # do production
-else
-  # non production here
-end
-```
-
-
 Let us also setup a few simple routes in our application to demonstrate the
 Padrino routing system. Let's go into the `app/app.rb` file and enter the
 following routes:
@@ -376,8 +348,6 @@ Next, we'll want to create the views for the two controller actions we defined:
 
 ```haml
 -# app/views/posts/index.haml
-- @title = "Welcome"
-
 #posts= partial 'posts/post', collection: @posts
 
 -# app/views/posts/_post.haml
