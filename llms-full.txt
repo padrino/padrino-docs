@@ -9668,6 +9668,19 @@ their own, and links you write by hand. Use a shorter `max_age` if those change
 often. If a web server such as nginx sits in front of the app, you can let it
 serve `public/` directly instead.
 
+An app that doesn't reload its code, as in production, lists the files in
+`public/` at its first request and serves only those. A file added to `public/`
+while the app runs is served after a restart, so deploy new assets together with
+a restart. An app that saves uploads into `public/` should keep checking the disk
+on every request:
+
+```ruby
+set :static_files_at_boot, false
+```
+
+In development, where the app reloads its code, Padrino checks the disk on every
+request and serves new files right away.
+
 ---
 
 # Advanced Usage: API Mode
