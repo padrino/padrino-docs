@@ -115,7 +115,7 @@ require 'padrino-core/application/routing'
 #   http://localhost:3000/custom-route
 #
 class MyApp < Sinatra::Application
-  register Padrino::Routing # above your routes: it doesn't see the ones before it
+  register Padrino::Routing # above your routes: it doesn't see the ones before it. Filters may stand on either side
 
   get :foo, map: '/' do
     'This is foo mapped as index'
