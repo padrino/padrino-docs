@@ -123,7 +123,7 @@ add this to your `boot.rb` (or anywhere else):
 
 ```ruby
 Padrino.before_load do
-  I18n.locale = :it
+  I18n.default_locale = :it
 end
 ```
 

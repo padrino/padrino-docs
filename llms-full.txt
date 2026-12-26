@@ -1194,8 +1194,9 @@ end
 This controller is defining routes that can be accessed via our application. The
 "http method" `get` starts off the declaration followed by a symbol representing
 the "action". Inside a block we store an instance variable fetching the
-necessary objects and then render a view template. This should look familiar to
-those coming from Rails or Sinatra.
+necessary objects and then render a view template. `not_found` answers with a 404
+when there's no post with that id. This should look familiar to those coming from
+Rails or Sinatra.
 
 Next, we'll want to create the views for the two controller actions we defined:
 `index` and `show`.
@@ -3288,7 +3289,7 @@ add this to your `boot.rb` (or anywhere else):
 
 ```ruby
 Padrino.before_load do
-  I18n.locale = :it
+  I18n.default_locale = :it
 end
 ```
 
@@ -6614,7 +6615,7 @@ class DownloadsApp < Padrino::Application
     path = File.expand_path(params[:name], base)
     halt 403, 'Forbidden' unless path.start_with?("#{base}/") && File.file?(path)
 
-    send_file path
+    send_file path, disposition: :attachment
   end
 end
 ```
