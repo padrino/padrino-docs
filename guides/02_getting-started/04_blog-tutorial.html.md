@@ -356,7 +356,7 @@ BlogTutorial::App.controllers :posts do
   end
 
   get :show, with: :id do
-    @post = Post[params[:id]]
+    @post = Post[params[:id]] || not_found
     render 'posts/show'
   end
 end
@@ -366,8 +366,9 @@ end
 This controller is defining routes that can be accessed via our application. The
 "http method" `get` starts off the declaration followed by a symbol representing
 the "action". Inside a block we store an instance variable fetching the
-necessary objects and then render a view template. This should look familiar to
-those coming from Rails or Sinatra.
+necessary objects and then render a view template. `not_found` answers with a 404
+when there's no post with that id. This should look familiar to those coming from
+Rails or Sinatra.
 
 Next, we'll want to create the views for the two controller actions we defined:
 `index` and `show`.

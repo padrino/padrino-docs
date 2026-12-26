@@ -55,7 +55,9 @@ Then add each translated file next to the original, in the same `locale` folder 
 The request's locale can be set in a [route filter](http://padrinorb.com/guides/controllers/route-filters/):
 
 ```ruby
-# Route filter
+# app/app.rb
+use I18n::Middleware
+
 before do
   I18n.locale = :de
 end
@@ -68,6 +70,11 @@ get "/" do
   I18n.locale = :de
 end
 ```
+
+`I18n.locale` belongs to the thread, and a server uses the same thread for many
+requests. `use I18n::Middleware` (part of the i18n gem) returns to the default
+locale after each request. Without it, a visitor can get the language of the
+visitor before, unless a filter sets the locale for every request.
 
 By default Padrino will search for all `.yml` or `.rb` files located in
 `app/locale`; as an example try to add the following to your
@@ -116,7 +123,7 @@ add this to your `boot.rb` (or anywhere else):
 
 ```ruby
 Padrino.before_load do
-  I18n.locale = :it
+  I18n.default_locale = :it
 end
 ```
 

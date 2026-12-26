@@ -11,15 +11,17 @@ an incoming request:
 
 ```ruby
 Demo::App.controllers :projects do
-  def protect(*args)
+  def self.protect(protected)
     condition do
-      unless username == 'foo' && password == 'bar'
-        halt 403, 'Not Authorized'
+      auth = Rack::Auth::Basic::Request.new(request.env)
+      unless auth.provided? && auth.basic? && auth.credentials == %w[foo bar]
+        headers 'WWW-Authenticate' => 'Basic realm="Projects"'
+        halt 401, 'Not authorized'
       end
-    end
+    end if protected
   end
 
-  get '/', protect: true do
+  get :index, protect: true do
     'Only foo can see this'
   end
 end
