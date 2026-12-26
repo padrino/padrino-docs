@@ -10281,6 +10281,7 @@ Add only the gem a part comes from to your `Gemfile`:
 | [Params lists](#params-lists) | `padrino-core` | `padrino-core/application/params_protection` |
 | [Flash messages](#flash-messages) | `padrino-core` | `padrino-core/application/flash` |
 | [CSRF protection](#csrf-protection) | `padrino-core` | `padrino-core/application/authenticity_token` |
+| [JSON APIs](#json-apis) | `padrino-core` | `padrino-core/application/api` |
 
 --------------------------------------------------------------------------------
 
@@ -10524,6 +10525,30 @@ class Application < Sinatra::Base
   get('/') { form_tag('/') { submit_tag 'Send' } }
   post('/') { 'sent' }
   post('/webhook') { 'received' }
+end
+```
+
+--------------------------------------------------------------------------------
+
+## JSON APIs
+
+`Padrino::Api` reads JSON bodies into `params`, answers errors as JSON, and adds
+`json`, `bearer_token` and `bearer_token?` (see
+[API Mode](/guides/advanced-usage/api-mode "API Mode")):
+
+```ruby
+# app.rb
+require 'sinatra/base'
+require 'padrino-core/application/api'
+
+class Application < Sinatra::Base
+  register Padrino::Api
+
+  post '/people' do
+    halt 422, 'name is required' if params[:name].to_s.empty?
+    status 201
+    json name: params[:name]
+  end
 end
 ```
 
