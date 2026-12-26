@@ -53,3 +53,8 @@ a `form_for` or `fields_for`:
   - `submit_block(:username, class: 'big')`
 - `image_submit_block(source, options = {})`
   - `image_submit_block('submit.png', class: 'big')`
+
+The other text-like fields have a block helper of the same kind, such as
+`email_field_block(:email)`, `number_field_block(:age)` and
+`date_field_block(:birthday)`. `hidden_field`, `radio_button` and the check box
+and radio button groups have none.
