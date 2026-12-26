@@ -108,6 +108,63 @@ see requests as HTTPS. Behind a proxy or load balancer that terminates TLS, have
 it send the `X-Forwarded-Proto: https` header; a site served over plain HTTP
 needs `secure: false`. See [Sessions](/guides/controllers/sessions "Sessions").
 
+## Limiting login attempts
+
+Padrino doesn't limit how often someone can try a password. The
+[rack-attack](https://github.com/rack/rack-attack) gem does. Add it to your
+`Gemfile`, with the `redis` gem to keep the counters in Redis, and run
+`bundle install`:
+
+```ruby
+# Gemfile
+gem 'rack-attack'
+gem 'redis'
+```
+
+Put it in front of your apps:
+
+```ruby
+# config/boot.rb
+Padrino.before_load do
+  Padrino.use Rack::Attack
+end
+```
+
+Then write the limits. These are for the login of the admin, which is mounted at
+`/admin`: ten attempts a minute from one address, and five for one email.
+
+```ruby
+# config/initializers/rack_attack.rb
+Rack::Attack.cache.store = Redis.new(url: ENV['REDIS_URL'])
+
+login = lambda do |request|
+  path = Rack::Utils.unescape_path(request.path).squeeze('/')
+  request.post? && path.start_with?('/admin/sessions')
+end
+
+Rack::Attack.throttle('logins by address', limit: 10, period: 60) do |request|
+  request.ip if login.call(request)
+end
+
+Rack::Attack.throttle('logins by email', limit: 5, period: 60) do |request|
+  request.params['email'].to_s.strip.downcase if login.call(request)
+end
+```
+
+An attempt above a limit gets `429 Too Many Requests` until the minute is over, and
+so does the right password. The path is decoded first because the router matches
+decoded paths too: `/admin/sessions/creat%65` is the same page.
+
+If your app runs in a single process, it can keep the counters in memory instead,
+with the `activesupport` gem:
+
+```ruby
+require 'active_support'
+require 'active_support/cache'
+
+Rack::Attack.cache.store = ActiveSupport::Cache::MemoryStore.new
+```
+
 ## Database
 
 The generated `config/database.rb` has a production entry that points at a
