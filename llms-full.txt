@@ -1184,7 +1184,7 @@ BlogTutorial::App.controllers :posts do
   end
 
   get :show, with: :id do
-    @post = Post[params[:id]]
+    @post = Post[params[:id]] || not_found
     render 'posts/show'
   end
 end
@@ -3220,7 +3220,9 @@ Then add each translated file next to the original, in the same `locale` folder 
 The request's locale can be set in a [route filter](http://padrinorb.com/guides/controllers/route-filters/):
 
 ```ruby
-# Route filter
+# app/app.rb
+use I18n::Middleware
+
 before do
   I18n.locale = :de
 end
@@ -3233,6 +3235,11 @@ get "/" do
   I18n.locale = :de
 end
 ```
+
+`I18n.locale` belongs to the thread, and a server uses the same thread for many
+requests. `use I18n::Middleware` (part of the i18n gem) returns to the default
+locale after each request. Without it, a visitor can get the language of the
+visitor before, unless a filter sets the locale for every request.
 
 By default Padrino will search for all `.yml` or `.rb` files located in
 `app/locale`; as an example try to add the following to your
@@ -5987,15 +5994,17 @@ an incoming request:
 
 ```ruby
 Demo::App.controllers :projects do
-  def protect(*args)
+  def self.protect(protected)
     condition do
-      unless username == 'foo' && password == 'bar'
-        halt 403, 'Not Authorized'
+      auth = Rack::Auth::Basic::Request.new(request.env)
+      unless auth.provided? && auth.basic? && auth.credentials == %w[foo bar]
+        headers 'WWW-Authenticate' => 'Basic realm="Projects"'
+        halt 401, 'Not authorized'
       end
-    end
+    end if protected
   end
 
-  get '/', protect: true do
+  get :index, protect: true do
     'Only foo can see this'
   end
 end
@@ -6605,7 +6614,7 @@ class DownloadsApp < Padrino::Application
     path = File.expand_path(params[:name], base)
     halt 403, 'Forbidden' unless path.start_with?("#{base}/") && File.file?(path)
 
-    File.read(path)
+    send_file path
   end
 end
 ```
@@ -7175,6 +7184,11 @@ a `form_for` or `fields_for`:
   - `submit_block(:username, class: 'big')`
 - `image_submit_block(source, options = {})`
   - `image_submit_block('submit.png', class: 'big')`
+
+The other text-like fields have a block helper of the same kind, such as
+`email_field_block(:email)`, `number_field_block(:age)` and
+`date_field_block(:birthday)`. `hidden_field`, `radio_button` and the check box
+and radio button groups have none.
 
 ---
 
