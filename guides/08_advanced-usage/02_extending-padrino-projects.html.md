@@ -26,7 +26,7 @@ gem 'rake'
 # ...more gems...
 
 # Padrino Stable Gem
-gem 'padrino', '0.18.6'
+gem 'padrino', '0.19.0'
 ```
 
 All dependencies and libraries required for your project should be declared in
@@ -67,7 +67,7 @@ libraries to use in your app.
 
 - [Rack Middlewares](https://github.com/rack/rack/wiki/List-of-Middleware "Rack
   Middlewares")
-- [Sinatra Extensions](http://www.sinatrarb.com/extensions-wild.html "Sinatra
+- [Sinatra Extensions](https://sinatra.run/extensions-wild.html "Sinatra
   Extensions")
 
 And, of course, never underestimate searching [GitHub](https://github.com

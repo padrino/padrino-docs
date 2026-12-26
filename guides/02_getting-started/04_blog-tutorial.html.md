@@ -26,37 +26,6 @@ Please note that previous screencast, written for Padrino 0.12.2, is available u
 
 --------------------------------------------------------------------------------
 
-## Study Guide
-
-To skip this tutorial or immediately see the complete blog tutorial project, you
-can checkout the
-[blog tutorial repository](https://github.com/padrino/blog-tutorial "blog tutorial
-repository") using git:
-
-
-```shell
-$ git clone https://github.com/padrino/blog-tutorial.git
-```
-
-
-<!--
-or even execute the
-[blog tutorial project template](https://github.com/padrino/padrino-recipes/blob/master/templates/sampleblog_template.rb "blog tutorial
-project template") which will automatically build the blog project step by step
-using our excellent template runner. You can do this simply by invoking:
-
-
-```shell
-$ padrino g project blog-tutorial --template sampleblog
-```
-
-
-To learn more about our template generator, be sure to check out the
-[generators guide](/guides/generators/overview "generators guide").
--->
-
---------------------------------------------------------------------------------
-
 ## Installation
 
 In order to develop a Padrino application, we have to do a few things.
@@ -136,34 +105,6 @@ The following important directories are also generated:
 
 For now, the defaults for the database connection settings (`config/database.rb`) are
 fine for this tutorial.
-
-
-This environment can be configured in `config/apps.rb` as:
-
-
-```ruby
-Padrino.configure_apps do
-  if RACK_ENV == 'production'
-    disable :reload
-    disable :reload_templates
-  else
-    enable :reload
-    enable :reload_templates
-  end
-end
-```
-
-
-or can be configured in `app/app.rb` as
-
-
-```ruby
-if Padrino.env == :production
-  # do production
-else
-  # non production here
-end
-```
 
 
 Let us also setup a few simple routes in our application to demonstrate the
@@ -333,6 +274,19 @@ $ padrino rake sq:migrate
 ```
 
 
+The tests use a database of their own. Migrate it too, now and after each later
+migration:
+
+
+```shell
+$ RACK_ENV=test padrino rake sq:migrate
+```
+
+
+`bundle exec rake spec` now runs the tests the generators wrote, which are pending until
+you fill them in. The [Testing](/guides/features/testing/ "Testing") guide shows how.
+
+
 Sequel fills in `created_at` only with its `timestamps` plugin, so turn it on in the
 post model now:
 
@@ -374,7 +328,7 @@ BlogTutorial::App.controllers :posts do
   end
 
   get :show, with: :id do
-    @post = Post[params[:id]]
+    @post = Post[params[:id]] || not_found
     render 'posts/show'
   end
 end
@@ -384,8 +338,9 @@ end
 This controller is defining routes that can be accessed via our application. The
 "http method" `get` starts off the declaration followed by a symbol representing
 the "action". Inside a block we store an instance variable fetching the
-necessary objects and then render a view template. This should look familiar to
-those coming from Rails or Sinatra.
+necessary objects and then render a view template. `not_found` answers with a 404
+when there's no post with that id. This should look familiar to those coming from
+Rails or Sinatra.
 
 Next, we'll want to create the views for the two controller actions we defined:
 `index` and `show`.
@@ -393,8 +348,6 @@ Next, we'll want to create the views for the two controller actions we defined:
 
 ```haml
 -# app/views/posts/index.haml
-- @title = "Welcome"
-
 #posts= partial 'posts/post', collection: @posts
 
 -# app/views/posts/_post.haml
@@ -588,7 +541,8 @@ end
 ```
 
 
-And run the migrations again: `$ padrino rake sq:migrate`
+And run the migrations again: `$ padrino rake sq:migrate`, and
+`$ RACK_ENV=test padrino rake sq:migrate` for the tests.
 
 
 We'll need to go

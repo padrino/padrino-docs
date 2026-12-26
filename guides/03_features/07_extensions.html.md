@@ -6,7 +6,7 @@ title: Extensions
 # Extensions
 
 Extensions provide helper or class methods for Sinatra and Padrino applications.
-See [the Sinatra extensions page](http://www.sinatrarb.com/extensions-wild.html)
+See [the Sinatra extensions page](https://sinatra.run/extensions-wild.html)
 for more information about this topic.
 
 We also have some 3rd party extensions (ex: for

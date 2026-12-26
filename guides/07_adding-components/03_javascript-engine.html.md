@@ -19,7 +19,7 @@ file and then
 [call its `setup_script` method](https://github.com/padrino/padrino-framework/blob/0.17.0/padrino-gen/lib/padrino-gen/generators/actions.rb#L41-L46).
 
 Here is the integration of jQuery into the generator, in
-[padrino-gen/generators/components/scripts/jquery.rb](https://github.com/padrino/padrino-framework/blob/0.17.0/padrino-gen/lib/padrino-gen/generators/components/scripts/jquery.rb#L1-L10):
+[padrino-gen/generators/components/scripts/jquery.rb](https://github.com/padrino/padrino-framework/blob/0.19.0/padrino-gen/lib/padrino-gen/generators/components/scripts/jquery.rb#L1-L10):
 
 ```ruby
 # padrino-gen/lib/padrino-gen/generators/components/scripts/jquery.rb
@@ -32,7 +32,7 @@ def setup_script
     copy_file('templates/static/js/jquery.js',  destination_root('/public/javascripts/jquery.js'))
     copy_file('templates/static/ujs/jquery.js', destination_root('/public/javascripts/jquery-ujs.js'))
   end
-  create_file(destination_root('/public/javascripts/application.js'), '// Put your application scripts here')
+  create_file(destination_root('/public/javascripts/application.js'), '// Put your application scripts here', skip: true)
 end
 ```
 
@@ -50,9 +50,8 @@ library is a pull request to padrino-static that adds, for example,
 `js/mylib.js`.
 
 `padrino g component` also runs `setup_script` in existing projects, where
-people have edited their files. For a file like `application.js`, pass
-`skip: true` to `create_file` so that a re-run keeps it. The jquery component
-doesn't, so a re-run asks whether to overwrite `application.js`.
+people have edited their files. Notice `skip: true` on `application.js` above so
+that a re-run keeps it.
 
 ## Tests
 
@@ -201,7 +200,7 @@ and check for the adapter in the test, as the jquery test does with
 This completes the full integration of a JavaScript library into Padrino. Once
 all of this has been finished in your GitHub forks, send us pull requests (one
 to padrino-static for the library and adapter, one to padrino-framework for
-the component, its tests, the README, a line in `CHANGES.rdoc` and a bump of the
+the component, its tests, the README, a changelog entry in `changes/<PR>.rdoc` and a bump of the
 `templates/static` submodule to the padrino-static commit that adds the library)
 and,
 assuming you followed these instructions properly and the library actually

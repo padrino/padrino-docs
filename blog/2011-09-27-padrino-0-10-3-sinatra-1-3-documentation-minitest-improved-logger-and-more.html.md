@@ -7,7 +7,7 @@ tags: padrino release
 title: Padrino 0.10.3 - Sinatra 1.3, Documentation, Minitest, Improved Logger, and
 ---
 
-This month and the next is a great time for the Sinatra community at large. [Sinatra 1.3](https://github.com/sinatra/sinatra/tree/v1.3.0) has been [released](http://www.sinatrarb.com/2011/09/30/sinatra-1.3.0) with a lot of exciting changes. Alongside the official release, the [sinatra-contrib](https://github.com/sinatra/sinatra-contrib) project is also slowly maturing and will be semi-officially supported by the Sinatra team. The [sinatra-recipes](https://web.archive.org/web/20110615153925/http://sinatra-book-contrib.com/) resource is a great reference to using components with Sinatra. In addition, Kyle Drake has come along and released [sinatra-synchrony](https://web.archive.org/web/20120423043543/http://kyledrake.net/sinatra-synchrony/) which allows for evented concurrent Sinatra applications with almost no code changes and no callbacks.
+This month and the next is a great time for the Sinatra community at large. [Sinatra 1.3](https://github.com/sinatra/sinatra/tree/v1.3.0) has been [released](https://sinatra.run/2011/09/30/sinatra-1.3.0) with a lot of exciting changes. Alongside the official release, the [sinatra-contrib](https://github.com/sinatra/sinatra-contrib) project is also slowly maturing and will be semi-officially supported by the Sinatra team. The [sinatra-recipes](https://web.archive.org/web/20110615153925/http://sinatra-book-contrib.com/) resource is a great reference to using components with Sinatra. In addition, Kyle Drake has come along and released [sinatra-synchrony](https://web.archive.org/web/20120423043543/http://kyledrake.net/sinatra-synchrony/) which allows for evented concurrent Sinatra applications with almost no code changes and no callbacks.
 
 
 Thankfully, because Padrino is just Sinatra at its core, our framework and our users can benefit from all the great things being introduced recently for Sinatra. Today we have pushed our Padrino 0.10.3 release which contains a lot of major updates. 0.10.3 upgrades our core to Sinatra 1.3, upgrades our entire test suite to minitest, and upgrades our entire source code documentation to YARD. We have also been hard at work fixing bugs, upgrading our logger, and improving compatibility with JRuby and Rubinius wherever possible. There is also a **deprecation** you should be aware of in regards to rack-flash. Details for this release are below.
@@ -15,7 +15,7 @@ Thankfully, because Padrino is just Sinatra at its core, our framework and our u
 
 ## Sinatra 1.3 Upgrade
 
-[Sinatra 1.3](https://github.com/sinatra/sinatra/tree/v1.3.0) has been [released](http://www.sinatrarb.com/2011/09/30/sinatra-1.3.0) with a lot of exciting changes. Be sure to checkout the changes in 1.3.0 in the [Sinatra Changelog](https://github.com/sinatra/sinatra/blob/v1.3.0/CHANGES).
+[Sinatra 1.3](https://github.com/sinatra/sinatra/tree/v1.3.0) has been [released](https://sinatra.run/2011/09/30/sinatra-1.3.0) with a lot of exciting changes. Be sure to checkout the changes in 1.3.0 in the [Sinatra Changelog](https://github.com/sinatra/sinatra/blob/v1.3.0/CHANGES).
 
 In this release, we have happily upgraded our core to Sinatra 1.3.0. Don't worry as there weren't any breaking changes and upgrading your Padrino projects should be painless. Now all of Padrino is Sinatra 1.3 compatible and taking advantage of the updates including the default enabled [rack-protection](https://github.com/sinatra/rack-protection).
 
@@ -34,7 +34,7 @@ One interesting feature of Sinatra 1.3 to note is the new streaming API:
     end
 
 
-As explained by RKH, the cool thing about this is that it abstracts away the differences between all the different Rack servers taking into account their capabilities. Be sure to read the [official announcement](http://www.sinatrarb.com/2011/09/30/sinatra-1.3.0) to see other new features.
+As explained by RKH, the cool thing about this is that it abstracts away the differences between all the different Rack servers taking into account their capabilities. Be sure to read the [official announcement](https://sinatra.run/2011/09/30/sinatra-1.3.0) to see other new features.
 
 
 Related 1.3 integration commits are [here](https://github.com/padrino/padrino-framework/commit/6304d1ed4c3b5308917500c43e888433b0695e6d), [here](https://github.com/padrino/padrino-framework/commit/3acbdb24b0cbbdc331b94baf01bfc3a198645feb), and [here](https://github.com/padrino/padrino-framework/commit/1029a40f943f82aaad4f417aa7e1e1445df930b4).

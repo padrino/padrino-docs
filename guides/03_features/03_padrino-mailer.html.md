@@ -189,6 +189,9 @@ deliver(:sample, :registration_email, 'Bob', 'bob@bobby.com')
 
 And that will then deliver the email according the configured options.
 
+The visitor waits while the email is sent. To send it after the response instead, see
+[Background Jobs](/guides/features/background-jobs/ "Background Jobs").
+
 --------------------------------------------------------------------------------
 
 ## Multipart Emails
@@ -246,7 +249,7 @@ end
 ```
 
 This will deliver your email with the appropriate body and the specified files
-attached.
+attached. Set the `content_type` first, then the body, and add the files last.
 
 --------------------------------------------------------------------------------
 

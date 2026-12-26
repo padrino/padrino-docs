@@ -1,7 +1,6 @@
 # Padrino Framework - Complete Documentation
 
 Generated from https://github.com/padrino/padrino-docs
-Version: 0.18.6
 
 ---
 
@@ -63,15 +62,12 @@ knowledge of different aspects as they become necessary within a system. This
 concept of genuine graduated complexity within a web development stack is
 relatively unique to Sinatra and Padrino in the Ruby web world.
 
-### Fast
+### Lightweight
 
-Sinatra and Padrino are **very fast** relative to other full stack frameworks.
-The Padrino stack is lightweight and slim, as a
-[2011 benchmark](https://github.com/DAddYE/web-frameworks-benchmark/wiki
-"2011 benchmark") (Ruby 1.8.7, Padrino 0.10.2) showed. While all benchmarks
-should be taken with a grain of salt, over the course of developing hundreds of
-applications, we have found that the memory usage, stability and requests per
-second speak for themselves.
+Padrino adds little that you didn't ask for. A new project is about a dozen files,
+with no ORM, JavaScript library or test framework until you choose one. Its gems also
+work on their own, so an existing Sinatra app can use only the view helpers, the
+mailer or the cache.
 
 ### Extensible
 
@@ -79,7 +75,7 @@ The other benefit of Sinatra and Padrino is the rich ecosystem of extensions
 that can be applied at any level of the stack. For Rack, there is a
 [wealth of middlewares](https://github.com/rack/rack/wiki/List-of-Middleware
 "wealth of middlewares") that can help do almost anything. For Sinatra, there is
-also a [large base](http://www.sinatrarb.com/extensions-wild.html "large base")
+also a [large base](https://sinatra.run/extensions-wild.html "large base")
 of extensions to add most any functionality you might need. Best of all, these
 are all 100% compatible with Padrino, and using our
 [Recipe Box](http://github.com/padrino/padrino-recipes "Recipe Box") and our use
@@ -115,9 +111,9 @@ installed correctly. Once you have Ruby and RubyGems installed locally, you
 should become familiar with the Ruby syntax. We recommend a few resources below
 to get yourself familiar with Ruby:
 
-- [TryRuby](https://web.archive.org/web/20180106175501/http://tryruby.org/levels/1/challenges/0 "TryRuby") – This is an
-  interactive tutorial that takes you step by step through learning Ruby. This
-  is highly recommended. Visit the site and type "help" to get started.
+- [TryRuby](https://try.ruby-lang.org/ "TryRuby") – An interactive tutorial that
+  takes you step by step through learning Ruby in your browser. This is highly
+  recommended.
 - [Learn to Program](https://pine.fm/LearnToProgram "Learn to Program") by Chris
   Pines – Excellent first Ruby tutorial, straightforward and excellent overview
   of the language.
@@ -139,14 +135,15 @@ Sinatra, the Ruby DSL for the web.
 ## Learning to Love Sinatra
 
 Padrino is a framework which builds on the existing functionality of the
-[Sinatra](http://sinatrarb.com "Sinatra") Ruby web DSL and provides a variety of
+[Sinatra](https://sinatra.run "Sinatra") Ruby web DSL and provides a variety of
 additional tools and helpers to extend this foundation. To use Padrino, one
 should be familiar with the basic usage of Sinatra itself.
 
-First, let's install Sinatra through RubyGems:
+First, let's install Sinatra through RubyGems, with Rackup and the Puma web server,
+which it needs to answer requests:
 
 ```shell
-$ gem install sinatra
+$ gem install sinatra rackup puma
 ```
 
 Thankfully, Sinatra is probably the easiest to learn tool for making web apps
@@ -163,9 +160,11 @@ end
 and then you can start the application with this in your terminal:
 
 ```shell
-$ ruby -rubygems app.rb
-== Sinatra has taken the stage ...
->> Listening on 0.0.0.0:4567
+$ ruby app.rb
+== Sinatra (v4.2.2) has taken the stage on 4567 for development with backup from Puma
+...
+* Listening on http://127.0.0.1:4567
+Use Ctrl-C to stop
 ```
 
 and then visit <http://localhost:4567/hi> in your web browser. It really is that
@@ -173,7 +172,7 @@ easy, but there's a lot more to learn!
 
 Resources for Sinatra are listed below:
 
-- [Sinatra Introduction](http://www.sinatrarb.com/intro.html "Sinatra
+- [Sinatra Introduction](https://sinatra.run/intro.html "Sinatra
   Introduction")
 - [Sinatra Book](https://github.com/sinatra/sinatra-book "Sinatra Book")
 - [Sinatra Github Repo](https://github.com/sinatra/sinatra "Sinatra Github
@@ -322,7 +321,7 @@ Name                                    | Description             | Author
 [padrino-contrib](https://github.com/padrino/padrino-contrib) | Extra libraries that are useful for use in Padrino. | [Padrino](https://github.com/padrino)
 [padrino-warden](https://github.com/jondot/padrino-warden) | Provides authentication for your Padrino application. | [jondot](https://github.com/jondot)
 [sinatra-simple-navigation](https://github.com/codeplant/sinatra-simple-navigation) | Creates a simple way to do navigation for Padrino and Sinatra. | [codeplant](https://github.com/codeplant)
-[Sinatra Wild Extensions](http://www.sinatrarb.com/extensions-wild.html) | Bunch of Sinatra which can be used alongside with Padrino. | -
+[Sinatra Wild Extensions](https://sinatra.run/extensions-wild.html) | Bunch of Sinatra which can be used alongside with Padrino. | -
 [padrino-pagination](https://github.com/sumskyi/padrino-pagination) | Pagination for Padrino (inactive since 2014). | [sumskyi](https://github.com/sumskyi)
 [rack-recaptcha](https://github.com/achiurizo/rack-recaptcha) | Rack Middleware for CAPTCHA verification via Recaptcha API | [achiurizo](https://github.com/achiurizo)
 [padrino-fields](https://github.com/activestylus/padrino-fields) |  Simple, flexible form helpers for the Padrino Framework (inactive since 2013). | [activestylus](https://github.com/activestylus)
@@ -439,7 +438,7 @@ Next, we should mark the version as dev(elopment) to get a fresh set of gems:
 ```ruby
 # /tmp/padrino-framework/padrino-core/lib/padrino-core/version.rb
 module Padrino
-  VERSION = '0.18.1' unless defined?(Padrino::VERSION) # Change to bump version
+  VERSION = '0.19.0' unless defined?(Padrino::VERSION) # Change to bump version
   #...
 end
 ```
@@ -449,11 +448,11 @@ Finally, run the `fresh` rake command to install the latest version:
 ```shell
 padrino-framework$ rake fresh
   ~/.rvm/rubies/ruby-3.4.7/bin/ruby -S rake install
-  padrino-support 0.18.1 built to pkg/padrino-support-0.18.1.gem.
-  padrino-support (0.18.1) installed.
+  padrino-support 0.19.0 built to pkg/padrino-support-0.19.0.gem.
+  padrino-support (0.19.0) installed.
   ~/.rvm/rubies/ruby-3.4.7/bin/ruby -S rake install
-  padrino-core 0.18.1 built to pkg/padrino-core-0.18.1.gem.
-  padrino-core (0.18.1) installed.
+  padrino-core 0.19.0 built to pkg/padrino-core-0.19.0.gem.
+  padrino-core (0.19.0) installed.
   ...
 ```
 
@@ -463,7 +462,7 @@ project's Gemfile depends on the edge version you installed:
 ```ruby
 # Gemfile
 # Padrino
-gem 'padrino', '0.18.1'
+gem 'padrino', '0.19.0'
 ```
 
 or you can generate a new project easily and you can use padrino commands
@@ -507,7 +506,7 @@ This will point the Padrino gems in your test-project/Gemfile at your checkout:
 
 ```ruby
 # Padrino Stable Gem
-# gem 'padrino', '0.18.1'
+# gem 'padrino', '0.19.0'
 
 # Or Padrino Edge
 # gem 'padrino', github: 'padrino/padrino-framework'
@@ -855,37 +854,6 @@ Please note that previous screencast, written for Padrino 0.12.2, is available u
 
 --------------------------------------------------------------------------------
 
-## Study Guide
-
-To skip this tutorial or immediately see the complete blog tutorial project, you
-can checkout the
-[blog tutorial repository](https://github.com/padrino/blog-tutorial "blog tutorial
-repository") using git:
-
-
-```shell
-$ git clone https://github.com/padrino/blog-tutorial.git
-```
-
-
-<!--
-or even execute the
-[blog tutorial project template](https://github.com/padrino/padrino-recipes/blob/master/templates/sampleblog_template.rb "blog tutorial
-project template") which will automatically build the blog project step by step
-using our excellent template runner. You can do this simply by invoking:
-
-
-```shell
-$ padrino g project blog-tutorial --template sampleblog
-```
-
-
-To learn more about our template generator, be sure to check out the
-[generators guide](/guides/generators/overview "generators guide").
--->
-
---------------------------------------------------------------------------------
-
 ## Installation
 
 In order to develop a Padrino application, we have to do a few things.
@@ -965,34 +933,6 @@ The following important directories are also generated:
 
 For now, the defaults for the database connection settings (`config/database.rb`) are
 fine for this tutorial.
-
-
-This environment can be configured in `config/apps.rb` as:
-
-
-```ruby
-Padrino.configure_apps do
-  if RACK_ENV == 'production'
-    disable :reload
-    disable :reload_templates
-  else
-    enable :reload
-    enable :reload_templates
-  end
-end
-```
-
-
-or can be configured in `app/app.rb` as
-
-
-```ruby
-if Padrino.env == :production
-  # do production
-else
-  # non production here
-end
-```
 
 
 Let us also setup a few simple routes in our application to demonstrate the
@@ -1162,6 +1102,19 @@ $ padrino rake sq:migrate
 ```
 
 
+The tests use a database of their own. Migrate it too, now and after each later
+migration:
+
+
+```shell
+$ RACK_ENV=test padrino rake sq:migrate
+```
+
+
+`bundle exec rake spec` now runs the tests the generators wrote, which are pending until
+you fill them in. The [Testing](/guides/features/testing/ "Testing") guide shows how.
+
+
 Sequel fills in `created_at` only with its `timestamps` plugin, so turn it on in the
 post model now:
 
@@ -1203,7 +1156,7 @@ BlogTutorial::App.controllers :posts do
   end
 
   get :show, with: :id do
-    @post = Post[params[:id]]
+    @post = Post[params[:id]] || not_found
     render 'posts/show'
   end
 end
@@ -1213,8 +1166,9 @@ end
 This controller is defining routes that can be accessed via our application. The
 "http method" `get` starts off the declaration followed by a symbol representing
 the "action". Inside a block we store an instance variable fetching the
-necessary objects and then render a view template. This should look familiar to
-those coming from Rails or Sinatra.
+necessary objects and then render a view template. `not_found` answers with a 404
+when there's no post with that id. This should look familiar to those coming from
+Rails or Sinatra.
 
 Next, we'll want to create the views for the two controller actions we defined:
 `index` and `show`.
@@ -1222,8 +1176,6 @@ Next, we'll want to create the views for the two controller actions we defined:
 
 ```haml
 -# app/views/posts/index.haml
-- @title = "Welcome"
-
 #posts= partial 'posts/post', collection: @posts
 
 -# app/views/posts/_post.haml
@@ -1417,7 +1369,8 @@ end
 ```
 
 
-And run the migrations again: `$ padrino rake sq:migrate`
+And run the migrations again: `$ padrino rake sq:migrate`, and
+`$ RACK_ENV=test padrino rake sq:migrate` for the tests.
 
 
 We'll need to go
@@ -1645,6 +1598,7 @@ This is a guide intended to show you more features of Padrino.
 - [Rake Tasks](/guides/features/rake-tasks/ "Rake Tasks")
 - [Testing](/guides/features/testing/ "Testing")
 - [Authentication Without the Admin](/guides/features/authentication-without-the-admin/ "Authentication Without the Admin")
+- [Background Jobs](/guides/features/background-jobs/ "Background Jobs")
 
 ---
 
@@ -2154,6 +2108,9 @@ deliver(:sample, :registration_email, 'Bob', 'bob@bobby.com')
 
 And that will then deliver the email according the configured options.
 
+The visitor waits while the email is sent. To send it after the response instead, see
+[Background Jobs](/guides/features/background-jobs/ "Background Jobs").
+
 --------------------------------------------------------------------------------
 
 ## Multipart Emails
@@ -2211,7 +2168,7 @@ end
 ```
 
 This will deliver your email with the appropriate body and the specified files
-attached.
+attached. Set the `content_type` first, then the body, and add the files last.
 
 --------------------------------------------------------------------------------
 
@@ -2757,9 +2714,9 @@ applications are mounted to which URI's. An `apps.rb` file has the following
 structure:
 
 ```ruby
-Padrino.mount('blog').to('/blog')
-Padrino.mount('website').to('/website')
-Padrino.mount('app').to('/')
+Padrino.mount('MyProject::Blog', app_file: Padrino.root('blog/app.rb')).to('/blog')
+Padrino.mount('MyProject::Website', app_file: Padrino.root('website/app.rb')).to('/website')
+Padrino.mount('MyProject::App', app_file: Padrino.root('app/app.rb')).to('/')
 ```
 
 This would mount three applications onto the Padrino project, one served from
@@ -2783,14 +2740,17 @@ following in your `config/apps.rb` file:
 
 ```ruby
 # Adds support for matching an app to a host string or pattern
-Padrino.mount('Blog').to('/').host('blog.example.org')
-Padrino.mount('Admin').host('admin.example.org')
-Padrino.mount('WebSite').host(/.*\.?example.org/)
-Padrino.mount('Foo').to('/foo').host('bar.example.org')
+Padrino.mount('MyProject::Blog', app_file: Padrino.root('blog/app.rb')).to('/').host('blog.example.org')
+Padrino.mount('MyProject::Admin', app_file: Padrino.root('admin/app.rb')).to('/').host('admin.example.org')
+Padrino.mount('MyProject::Foo', app_file: Padrino.root('foo/app.rb')).to('/foo').host('bar.example.org')
+Padrino.mount('MyProject::Website', app_file: Padrino.root('website/app.rb')).to('/').host(/example\.org/)
 ```
 
 This will configure each application to match to the given host pattern
-simplifying routing considerably.
+simplifying routing considerably. Applications are tried in this order, so one
+with a broad pattern goes last. A string has to match the whole `Host` header,
+port included. If the address has one, as in `blog.example.org:3000`, use a pattern
+such as `/blog\.example\.org/` instead.
 
 --------------------------------------------------------------------------------
 
@@ -2884,7 +2844,7 @@ method accessible within your app and any controller or views:
 
 ```ruby
 # controllers/example.rb
-SimpleApp.controllers do
+Demo::App.controllers do
   get('/test') { logger.info 'This is a test' }
 end
 ```
@@ -2955,14 +2915,17 @@ options:
 
 ```ruby
 # app.rb
-class SimpleApp < Padrino::Application
-  disable :reload # reload is disabled in all environments
-  enable  :reload # enabled in all environments
+module Demo
+  class App < Padrino::Application
+    disable :reload # never reload
+    # or
+    enable :reload # reload the app's Ruby files in every environment
+  end
 end
 ```
 
-Files are only tracked for reloading in development. To reload in another
-environment, also set `Padrino::Reloader.enabled = true` in `config/boot.rb`
+Files in `models` and `lib` are only tracked for reloading in development. To
+reload them in another environment, also set `Padrino::Reloader.enabled = true` in `config/boot.rb`
 before `Padrino.load!`.
 
 On multi-threaded servers such as Puma, reloads wait for in-flight requests to
@@ -2986,7 +2949,7 @@ our application.
 # Gemfile
 source 'https://rubygems.org'
 gem 'rake'
-gem 'padrino', '0.18.6'
+gem 'padrino', '0.19.0'
 ```
 
 This manifest file uses the standard `bundler` gem syntax of which details can
@@ -3136,7 +3099,7 @@ writes to `project/models` unless you pass `--app`.
 # Extensions
 
 Extensions provide helper or class methods for Sinatra and Padrino applications.
-See [the Sinatra extensions page](http://www.sinatrarb.com/extensions-wild.html)
+See [the Sinatra extensions page](https://sinatra.run/extensions-wild.html)
 for more information about this topic.
 
 We also have some 3rd party extensions (ex: for
@@ -3256,7 +3219,9 @@ Then add each translated file next to the original, in the same `locale` folder 
 The request's locale can be set in a [route filter](http://padrinorb.com/guides/controllers/route-filters/):
 
 ```ruby
-# Route filter
+# app/app.rb
+use I18n::Middleware
+
 before do
   I18n.locale = :de
 end
@@ -3269,6 +3234,11 @@ get "/" do
   I18n.locale = :de
 end
 ```
+
+`I18n.locale` belongs to the thread, and a server uses the same thread for many
+requests. `use I18n::Middleware` (part of the i18n gem) returns to the default
+locale after each request. Without it, a visitor can get the language of the
+visitor before, unless a filter sets the locale for every request.
 
 By default Padrino will search for all `.yml` or `.rb` files located in
 `app/locale`; as an example try to add the following to your
@@ -3317,7 +3287,7 @@ add this to your `boot.rb` (or anywhere else):
 
 ```ruby
 Padrino.before_load do
-  I18n.locale = :it
+  I18n.default_locale = :it
 end
 ```
 
@@ -3374,7 +3344,7 @@ column names of grids, forms, `error_messages` etc ...
 automatically translated:
 
 ```haml
-= form_for :account, url(:accounts_create, :format => :js), :remote => true do |f|
+= form_for :account, url(:accounts, :create, format: :js), remote: true do |f|
   %table
     %tr
       %td=f.label :name
@@ -3384,10 +3354,10 @@ automatically translated:
       %td=f.text_field :surname
     %tr
       %td=f.label :role
-      %td=f.select :role, :options => access_control.roles
+      %td=f.select :role, options: %w[admin editor]
 ```
 
-It looks for translations with a key of `MODEL.attributes.ATTRIBUTE` where `MODEL` is
+It looks for translations with a key of `models.MODEL.attributes.ATTRIBUTE` where `MODEL` is
 the name of the model passed to `form_for` and `ATTRIBUTE` is the given attribute name.
 
 ---
@@ -3772,6 +3742,78 @@ set :protect_from_csrf, Padrino.env != :test
 
 So a test can `post` without an `authenticity_token`. To test the protection
 itself, see [CSRF Protection](/guides/controllers/csrf-protection/#testing).
+
+## The test database
+
+The tests use the `test` database of `config/database.rb`, which starts out empty.
+Migrate it before the first run and after each new migration:
+
+```shell
+$ RACK_ENV=test bundle exec rake db:migrate
+```
+
+Without that, tests fail with an error such as `no such table: posts`. With PostgreSQL
+or MySQL, create the database first with `RACK_ENV=test bundle exec rake db:create`.
+
+What a test saves stays there for the next test and the next run. To start each test
+clean, run it in a transaction that is rolled back. Add this to the end of
+`spec/spec_helper.rb` in a project with Sequel:
+
+```ruby
+RSpec.configure do |conf|
+  conf.around do |example|
+    Sequel::Model.db.transaction(rollback: :always, auto_savepoint: true) { example.run }
+  end
+end
+```
+
+And with Active Record:
+
+```ruby
+RSpec.configure do |conf|
+  conf.around do |example|
+    ActiveRecord::Base.transaction(joinable: false) do
+      example.run
+      raise ActiveRecord::Rollback
+    end
+  end
+end
+```
+
+With minitest, add one of these to the end of `test/test_config.rb`. It covers the tests
+in `describe` blocks. For Sequel:
+
+```ruby
+class Minitest::Spec
+  def run
+    Sequel::Model.db.transaction(rollback: :always, auto_savepoint: true) { super }
+  end
+end
+```
+
+For Active Record:
+
+```ruby
+class Minitest::Spec
+  def run
+    result = nil
+    ActiveRecord::Base.transaction(joinable: false) do
+      result = super
+      raise ActiveRecord::Rollback
+    end
+    result
+  end
+end
+```
+
+Leave [browser tests](#browser-tests-with-capybara) out, since the server reads the records
+in another thread. With RSpec, start the block with
+`next example.run if example.metadata[:type] == :feature`; with minitest, start the method
+with `return super if self.class.include?(Capybara::DSL)`.
+
+Records saved before you added this are still there. To empty the test database, run
+`RACK_ENV=test bundle exec rake sq:drop db:create db:migrate`, or
+`ar:drop db:create db:migrate` with Active Record.
 
 ## Sessions
 
@@ -4206,6 +4248,143 @@ end
 
 ---
 
+# Features: Background Jobs
+
+# Background Jobs
+
+A background job does slow work, such as sending an email, outside the request, so the
+visitor doesn't wait for it. A second process, the worker, runs the jobs. Padrino works
+with any Ruby job library. This guide uses [Sidekiq](https://sidekiq.org), which keeps
+its queue in Redis, and an app with an `Order` model that has an `email`.
+
+## Set up the worker
+
+Add the gem, and have Redis 7 or later running:
+
+```shell
+$ bundle add sidekiq
+```
+
+The worker needs a file that loads your project:
+
+```ruby
+# config/worker.rb
+require_relative 'boot'
+Padrino.application
+```
+
+`Padrino.application` sets up your apps, as the web server does. Without it, a job that
+sends mail stops with `mailer 'order' is not registered`.
+
+Another library needs the same file: give it `config/worker.rb` where it asks what to
+load. A library that starts its worker from a rake task needs no file if the task
+depends on `:environment`, which does the same.
+
+## Write a job
+
+Jobs go in `lib`, which Padrino loads for you. Create the folder if your project doesn't
+have one:
+
+```ruby
+# lib/order_confirmation_job.rb
+class OrderConfirmationJob
+  include Sidekiq::Job
+
+  def perform(order_id)
+    order = Order[order_id] # with Active Record: Order.find(order_id)
+    Shop::App.deliver(:order, :confirmation, order.email)
+  end
+end
+```
+
+A job is no part of a request, so call `deliver` on the app that has the mailer. The
+mailer itself doesn't change:
+
+```ruby
+# app/mailers/order.rb
+Shop::App.mailer :order do
+  email :confirmation do |address|
+    from 'shop@example.com'
+    to address
+    subject 'Your order'
+    body 'Thank you for your order.'
+  end
+end
+```
+
+Queue the job in a route, once the record is saved. Pass the id, not the record, since
+arguments are stored as JSON:
+
+```ruby
+# app/controllers/orders.rb
+Shop::App.controllers :orders do
+  post :create do
+    order = Order.create(email: params[:email])
+    OrderConfirmationJob.perform_async(order.id)
+    'Thank you! A confirmation is on its way.'
+  end
+end
+```
+
+For links in the email, use `Shop::App.absolute_url` with a route of yours, such as
+`Shop::App.absolute_url(:orders, :show, id: 1)`, and give the app its address with `set :base_url, 'https://shop.example.com'`. There is no request to
+take the address from.
+
+## Run it in development
+
+Start the worker in a second terminal, next to `padrino start`:
+
+```shell
+$ bundle exec sidekiq -r ./config/worker.rb
+```
+
+How the email is sent is set in the app, as for any other: see the
+[mailer guide](/guides/features/padrino-mailer/#configuration).
+
+Restart the worker after an edit to a job or to anything it uses, such as a mailer or a
+model. Only the web server picks up edits by itself.
+
+## Test it
+
+Tests shouldn't need Redis. Add this to the end of your test helper to run each job
+right where it is queued:
+
+```ruby
+Padrino.application # sets up the mailers, as in the worker
+Sidekiq.testing!(:inline)
+```
+
+Before Sidekiq 8.1, use `require 'sidekiq/testing'` and `Sidekiq::Testing.inline!`
+instead of the second line.
+
+With `set :delivery_method, :test` in the test environment, the email is then in
+`Mail::TestMailer.deliveries`.
+
+## Run it in production
+
+Run the same command as a second process, next to the web server:
+
+```shell
+$ RACK_ENV=production bundle exec sidekiq -r ./config/worker.rb
+```
+
+On a platform that reads a `Procfile`, that is a second line:
+
+```yaml
+web: bundle exec padrino start -h 0.0.0.0 -p $PORT
+worker: bundle exec sidekiq -r ./config/worker.rb
+```
+
+- Give the worker the same environment variables as the web server, such as
+  `SESSION_SECRET` and `DATABASE_URL`. Set `REDIS_URL` for both, unless Redis runs on the
+  same machine.
+- Restart the worker on each deploy, or it keeps running the old code.
+- Sidekiq runs five jobs at a time. Give the
+  [database pool](/guides/advanced-usage/asynchronous-concurrency-with-padrino#thread-safety)
+  at least as many connections.
+
+---
+
 # Generators: Overview
 
 # Overview
@@ -4343,6 +4522,9 @@ project name, or any models or controllers overlap. Avoid naming your app
 `webrick`); an unknown server name stops with an error before any files are
 written. To use another Rack server, generate the project with a supported
 server and replace the server gem in its `Gemfile` afterwards.
+
+On Ruby 4.1, choose a server other than `thin` for now: `bundle install` can't compile
+the current release (1.2.7) of EventMachine, the gem it runs on.
 
 ## Examples
 
@@ -5111,13 +5293,13 @@ $ padrino g task bar --namespace=sample --description="This\ is\ a\ sample"
 Suppose we wanted to add routes to our Padrino application, and we want to
 organize a set of related routes within a more structured grouping. Padrino has
 the notion of a 'controller' block which can group related routes and make URL
-generation much easier. Simply add a `controllers.rb` file or `app/controllers`
+generation much easier. Simply add an `app/controllers.rb` file or `app/controllers`
 folder and create a file as such:
 
 ```ruby
-# app/controllers/main.rb or controllers.rb
+# app/controllers/main.rb or app/controllers.rb
 
-SimpleApp.controller do
+Demo::App.controllers do
   get '/test' do
     'Text to return'
   end
@@ -5392,11 +5574,13 @@ By default, templates are rendered in `views/layouts/application` if that file
 exists. With Padrino, a custom layout can be specified for the whole app:
 
 ```ruby
-class SimpleApp < Padrino::Application
-  register Padrino::Helpers
+module Demo
+  class App < Padrino::Application
+    register Padrino::Helpers
 
-  # Use the layout located in views/layouts/custom.haml
-  layout :custom
+    # Use the layout located in views/layouts/custom.haml
+    layout :custom
+  end
 end
 ```
 
@@ -5404,18 +5588,18 @@ Note that layouts are *scoped by controller*, so you can apply different layouts
 to different controllers:
 
 ```ruby
-SimpleApp.controllers :posts do
+Demo::App.controllers :posts do
   # Apply a layout for routes in this controller
   # Layout file would be in 'app/views/layouts/posts.haml'
   layout :posts
-  get('/posts') { render :haml, 'Uses posts layout' }
+  get('/') { render :haml, 'Uses posts layout' }
 end
 
-SimpleApp.controllers :accounts do
+Demo::App.controllers :accounts do
   # Padrino allows you to apply a different layout for this controller
   # Layout file would be in 'app/views/layouts/accounts.haml'
   layout :accounts
-  get('/accounts') { render :haml, 'Uses accounts layout' }
+  get('/') { render :haml, 'Uses accounts layout' }
 end
 ```
 
@@ -5426,7 +5610,7 @@ If necessary, you also can overwrite the layout for a given route, or render
 without one:
 
 ```ruby
-SimpleApp.controllers :admin do
+Demo::App.controllers :admin do
   get :index do
     render 'admin/index', layout: :admin
   end
@@ -5683,12 +5867,12 @@ global, in Padrino you can run different filters for each controller:
 ```ruby
 Demo::App.controllers :posts do
   before { @foo = 'bar' }
-  get('/posts') { render :haml, 'Has access to @foo variable' }
+  get('/') { render :haml, 'Has access to @foo variable' }
 end
 
 Demo::App.controllers :accounts do
   before { @bar = 'foo' }
-  get('/accounts') { render :haml, 'Has access to @bar variable' }
+  get('/') { render :haml, 'Has access to @bar variable' }
 end
 ```
 
@@ -5812,15 +5996,17 @@ an incoming request:
 
 ```ruby
 Demo::App.controllers :projects do
-  def protect(*args)
+  def self.protect(protected)
     condition do
-      unless username == 'foo' && password == 'bar'
-        halt 403, 'Not Authorized'
+      auth = Rack::Auth::Basic::Request.new(request.env)
+      unless auth.provided? && auth.basic? && auth.credentials == %w[foo bar]
+        headers 'WWW-Authenticate' => 'Basic realm="Projects"'
+        halt 401, 'Not authorized'
       end
-    end
+    end if protected
   end
 
-  get '/', protect: true do
+  get :index, protect: true do
     'Only foo can see this'
   end
 end
@@ -5838,7 +6024,7 @@ Demo::App.controllers :projects, conditions: { protect: true } do
   end
 
   # This route will only return "secret stuff" if the user goes to
-  # `/private?key=s3cr3t`.
+  # `/projects/private?key=s3cr3t`.
   get('/private') { 'secret stuff' }
 
   # And this one, too!
@@ -5900,8 +6086,8 @@ Now all of your controllers will have the request's body JSON object parse as
 inside `params` and you would be able to do something along the lines of:
 
 ```ruby
-post '/people'
-  order = Person.new(name: params['name'] )
+post '/people' do
+  order = Person.new(name: params['name'])
   # ...
 end
 ```
@@ -6430,7 +6616,7 @@ class DownloadsApp < Padrino::Application
     path = File.expand_path(params[:name], base)
     halt 403, 'Forbidden' unless path.start_with?("#{base}/") && File.file?(path)
 
-    File.read(path)
+    send_file path, disposition: :attachment
   end
 end
 ```
@@ -6482,8 +6668,8 @@ Rails view helpers.
 
 Output helpers are a collection of important methods for managing, capturing and
 displaying output in various ways and is used frequently to support higher-level
-helper functions. There are three output helpers worth mentioning:
-`content_for`, `capture_html`, and `concat_content`
+helper functions. The ones worth mentioning are `content_for`, `capture_html`,
+`concat_content` and `concat_safe_content`.
 
 The `content_for` functionality supports capturing content and then rendering
 this into a different place such as within a layout. One such popular example is
@@ -6502,7 +6688,7 @@ Added to a template, this will capture the includes from the block and allow
 them to be yielded into the layout:
 
 ```erb
-<%# app/views/layout.erb %>
+<%# app/views/layouts/application.erb %>
 <head>
   <title>Example</title>
   <%= stylesheet_link_tag 'style' %>
@@ -6517,7 +6703,7 @@ You can also check if a `content_for` block exists for a given key using
 `content_for?`:
 
 ```erb
-<%# app/views/layout.erb %>
+<%# app/views/layouts/application.erb %>
 <% if content_for?(:assets) %>
   <div><%= yield_content :assets %></div>
 <% end %>
@@ -6533,13 +6719,17 @@ constructing a simplified `form_tag` helper which accepts a block.
 def form_tag(url, options = {}, &block)
   # ... truncated ...
   inner_form_html = capture_html(&block)
-  concat_content '<form>' + inner_form_html + '</form>'
+  concat_safe_content '<form>' + inner_form_html + '</form>'
 end
 ```
 
 This will capture the template body passed into the `form_tag` block and then
-append the content to the template through the use of `concat_content`. Note
-have been built to work for both haml and erb templates using the same syntax.
+append the content to the template through the use of `concat_safe_content`,
+which adds HTML as it is; `concat_content` escapes text that isn't marked as
+safe.
+
+In ERB, call such a helper with `<% %>`: `<% form_tag '/register' do %>`. In Haml
+and Slim it returns the HTML instead, so call it with `=`: `= form_tag '/register' do`.
 
 ## List of Output Helpers
 
@@ -6558,9 +6748,12 @@ have been built to work for both haml and erb templates using the same syntax.
   - Captures the html from a block of template code for erb or haml
   - `capture_html(&block)` => "...html..."
 - `concat_content(text = '')`
-  - Outputs the given text to the templates buffer directly in erb or haml
-  - `concat_content("This will be output to the template buffer in erb or
-    haml")`
+  - Outputs the given text to the template, escaping it unless it's marked as
+    safe
+  - `concat_content("This text will be escaped")`
+- `concat_safe_content(text = '')`
+  - Outputs the given HTML to the template without escaping it
+  - `concat_safe_content("<b>bold</b>")`
 
 ---
 
@@ -6687,9 +6880,8 @@ and `button_to` do the same for the form's action.
 - `link_to(*args, &block)`
   - Creates a link element with given name, url and options
   - `link_to 'click me', '/dashboard', class: 'linky'`
-  - `link_to 'click me', '/dashboard', class: 'linky', if: @foo.present?`
-  - `link_to 'click me', '/dashboard', class: 'linky', unless:
-    @foo.blank?`
+  - `link_to 'click me', '/dashboard', class: 'linky', if: @foo`
+  - `link_to 'click me', '/dashboard', class: 'linky', unless: @foo.nil?`
   - `link_to 'click me', '/dashboard', class: 'linky', unless: :current`
   - `link_to('/dashboard', class: 'blocky') { ...content... }`
 - `mail_to(email, caption = nil, mail_options = {})`
@@ -6995,6 +7187,11 @@ a `form_for` or `fields_for`:
 - `image_submit_block(source, options = {})`
   - `image_submit_block('submit.png', class: 'big')`
 
+The other text-like fields have a block helper of the same kind, such as
+`email_field_block(:email)`, `number_field_block(:age)` and
+`date_field_block(:birthday)`. `hidden_field`, `radio_button` and the check box
+and radio button groups have none.
+
 ---
 
 # Application Helpers: Custom Form Builders
@@ -7187,10 +7384,13 @@ These helpers can be invoked from any route or view within your application.
   - Highlights one or more words everywhere in text by inserting it into a
     `:highlighter` string.
   - `highlight('Lorem ipsum dolor sit amet', 'dolor')`
-- `escape_html` (alias `h` and `h!`)
+- `escape_html` (alias `h`)
   - (from RackUtils) Escape ampersands, brackets and quotes to their HTML/XML
     entities. Prefer `escape_html` (or `h`) over the deprecated `sanitize_html`
     helper, which will be removed in Padrino 1.0.
+- `h!(text, blank_text = '&nbsp;')`
+  - Escapes `text` with `escape_html`, or returns `blank_text` when `text` is
+    `nil` or empty.
 - `strip_tags(html)`
   - Remove all html tags and return only a clean text.
 - `distance_of_time_in_words(from_time, to_time = 0)`
@@ -7332,29 +7532,31 @@ javascript adapter, you can utilize the baked in support with the `link_to` and
 To generate a 'remote' form in a view:
 
 ```haml
-= form_for :user, url(:create, format: :js), remote: true do |f|
+= form_for :user, url(:users, :create, format: :js), remote: true do |f|
   .content=partial '/users/form'
 ```
 
 which will generate the following unobtrusive markup:
 
 ```html
-<form data-remote="true" action="/items/create.js" method="post">
+<form data-remote="true" action="/users/create.js" method="post">
   <div class="content">
-    <input type="text" id="post_title" name="post[title]">
+    <input type="text" id="user_name" name="user[name]">
     <input type="submit" value="Create">
   </div>
 </form>
 ```
 
 ```ruby
-# /app/controllers/users.rb
-post :create, provides: :js do
-  @user = User.new(params[:user])
-  if @user.save
-    "$('form.content').html('#{partial("/users/form")}');"
-  else
-    "alert('User is not valid');"
+# app/controllers/users.rb
+Demo::App.controllers :users do
+  post :create, provides: :js do
+    @user = User.new(params[:user])
+    if @user.save
+      "$('form .content').html('#{js_escape_html(partial('/users/form'))}');"
+    else
+      "alert('User is not valid');"
+    end
   end
 end
 ```
@@ -7391,7 +7593,7 @@ link_to "delete item", url(:items, :destroy, format: :js), confirm: 'Are You Sur
 which will generate the following unobtrusive markup:
 
 ```html
-<a data-confirm="Are You Sure?" href="/posts/destroy/7">[destroy]</a>
+<a href="/items/destroy.js" data-confirm="Are You Sure?">delete item</a>
 ```
 
 A link with confirmation, when clicked by the user, displays an alert box
@@ -7408,7 +7610,7 @@ link_to "logout", url(:session, :destroy, format: :js), method: :delete
 which will generate the following unobtrusive markup:
 
 ```html
-<a data-method="delete" href="/posts/destroy/7" rel="nofollow">[destroy]</a>
+<a href="/session/destroy.js" data-method="delete" rel="nofollow">logout</a>
 ```
 
 A link with a custom method, when clicked by the user, visits the link using the
@@ -7421,7 +7623,7 @@ include the chosen javascript framework and ujs adapter in your views (or
 layout). For instance, if I selected jquery for my project:
 
 ```haml
--# /apps/views/layouts/application.haml
+-# app/views/layouts/application.haml
 = javascript_include_tag 'jquery', 'jquery-ujs', 'application'
 ```
 
@@ -7703,11 +7905,11 @@ also work with Padrino Admin, so that `padrino g admin` and
 ## Padrino Admin Support
 
 First, add `:myorm` to the list returned by `supported_orm` in
-[padrino-admin/generators/actions.rb](https://github.com/padrino/padrino-framework/blob/f64b4c3ffc1e1e2febbb66007ac3016cc617530b/padrino-admin/lib/padrino-admin/generators/actions.rb#L29-L31).
+[padrino-admin/generators/actions.rb](https://github.com/padrino/padrino-framework/blob/0.19.0/padrino-admin/lib/padrino-admin/generators/actions.rb#L29-L31).
 `padrino g admin` refuses to run for an ORM that isn't in this list.
 
 Next, teach the `Orm` class in
-[padrino-admin/generators/orm.rb](https://github.com/padrino/padrino-framework/blob/f64b4c3ffc1e1e2febbb66007ac3016cc617530b/padrino-admin/lib/padrino-admin/generators/orm.rb)
+[padrino-admin/generators/orm.rb](https://github.com/padrino/padrino-framework/blob/0.19.0/padrino-admin/lib/padrino-admin/generators/orm.rb)
 how to talk to your models. The admin controller and view templates call its
 methods to get the Ruby code they write out. Most of them branch on the ORM
 name. These are the Sequel branches:
@@ -7746,14 +7948,15 @@ def update_attributes(params = nil)
 end
 ```
 
-`columns`, `find` and `update_attributes` raise an error for an unknown ORM, so
-`myorm` needs a branch in each. `columns` must return objects that respond to
-`name` and `type`; the `Column` struct defined in the same file works. The
-other methods have a default branch that suits ActiveRecord-like libraries.
-Check each one and add a branch where the default is wrong for `myorm`:
+`columns`, `find`, `update_attributes` and `find_by_ids` raise an error for an
+unknown ORM, so `myorm` needs a branch in each. `columns` must return objects
+that respond to `name` and `type`; the `Column` struct defined in the same file
+works. The other methods have a default branch that suits ActiveRecord-like
+libraries. Check each one and add a branch where the default is wrong for
+`myorm`:
 
 - `save`, `destroy`;
-- `find_by_ids`, `multiple_destroy` (bulk delete on the index page);
+- `multiple_destroy` (bulk delete on the index page);
 - `has_error` (form field errors).
 
 `all` and `build` are the same for every ORM.
@@ -7806,7 +8009,7 @@ Finally, add the ORM to the `Orm Agnostic` line of the
 and to the adapter list in the dashboard's `base/index` templates (one per
 renderer, under `padrino-admin/lib/padrino-admin/generators/templates`).
 
-On master, `orm.rb` also has a `MODEL_BASES` table, which maps each ORM to its
+`orm.rb` also has a `MODEL_BASES` table, which maps each ORM to its
 model base class (`sequel: 'Sequel::Model'`). `padrino g admin_page` uses it to
 check that a model belongs to the project's ORM. Add an entry for `myorm` there
 too.
@@ -7839,7 +8042,7 @@ file and then
 [call its `setup_script` method](https://github.com/padrino/padrino-framework/blob/0.17.0/padrino-gen/lib/padrino-gen/generators/actions.rb#L41-L46).
 
 Here is the integration of jQuery into the generator, in
-[padrino-gen/generators/components/scripts/jquery.rb](https://github.com/padrino/padrino-framework/blob/0.17.0/padrino-gen/lib/padrino-gen/generators/components/scripts/jquery.rb#L1-L10):
+[padrino-gen/generators/components/scripts/jquery.rb](https://github.com/padrino/padrino-framework/blob/0.19.0/padrino-gen/lib/padrino-gen/generators/components/scripts/jquery.rb#L1-L10):
 
 ```ruby
 # padrino-gen/lib/padrino-gen/generators/components/scripts/jquery.rb
@@ -7852,7 +8055,7 @@ def setup_script
     copy_file('templates/static/js/jquery.js',  destination_root('/public/javascripts/jquery.js'))
     copy_file('templates/static/ujs/jquery.js', destination_root('/public/javascripts/jquery-ujs.js'))
   end
-  create_file(destination_root('/public/javascripts/application.js'), '// Put your application scripts here')
+  create_file(destination_root('/public/javascripts/application.js'), '// Put your application scripts here', skip: true)
 end
 ```
 
@@ -7870,9 +8073,8 @@ library is a pull request to padrino-static that adds, for example,
 `js/mylib.js`.
 
 `padrino g component` also runs `setup_script` in existing projects, where
-people have edited their files. For a file like `application.js`, pass
-`skip: true` to `create_file` so that a re-run keeps it. The jquery component
-doesn't, so a re-run asks whether to overwrite `application.js`.
+people have edited their files. Notice `skip: true` on `application.js` above so
+that a re-run keeps it.
 
 ## Tests
 
@@ -8021,7 +8223,7 @@ and check for the adapter in the test, as the jquery test does with
 This completes the full integration of a JavaScript library into Padrino. Once
 all of this has been finished in your GitHub forks, send us pull requests (one
 to padrino-static for the library and adapter, one to padrino-framework for
-the component, its tests, the README, a line in `CHANGES.rdoc` and a bump of the
+the component, its tests, the README, a changelog entry in `changes/<PR>.rdoc` and a bump of the
 `templates/static` submodule to the padrino-static commit that adds the library)
 and,
 assuming you followed these instructions properly and the library actually
@@ -8186,10 +8388,10 @@ Let's also add a test to ensure the new rendering component generates as expecte
 
 ```ruby
 # padrino-gen/test/test_project_generator.rb
-should "properly generate for haml" do
-  buffer = silence_logger { @project.start(['sample_project', '--root=/tmp', '--renderer=haml','--script=none']) }
-  assert_match /Applying.*?haml.*?renderer/, buffer
-  assert_match_in_file(/gem 'haml'/, '/tmp/sample_project/Gemfile')
+it 'should properly generate for haml' do
+  out, = capture_io { generate(:project, 'sample_project', "--root=#{@apptmp}", '--renderer=haml', '--script=none') }
+  assert_match(/applying.*?haml.*?renderer/, out)
+  assert_match_in_file(/gem 'haml'/, "#{@apptmp}/sample_project/Gemfile")
 end
 ```
 
@@ -8199,7 +8401,7 @@ and finally let's update the README for `padrino-gen` to reflect the new compone
 
 ```ruby
 # padrino-gen/README.rdoc
-renderer:: erb (default), haml
+renderer::   none  (default), slim, erb, liquid, haml
 ```
 
 
@@ -8231,14 +8433,24 @@ generator in
 ```ruby
 # padrino-gen/lib/padrino-gen/generators/components/mocks/mocha.rb
 
+def mock_setup_lines(test)
+  {
+    'rspec' => { path: 'spec/spec_helper.rb', after: "RSpec.configure do |conf|\n", text: "  conf.mock_with :mocha\n" },
+    'minitest' => { path: 'test/test_config.rb', after: "require_relative '../config/boot'\n", text: "require 'mocha/minitest'\n" },
+    'testunit' => { path: 'test/test_config.rb', after: "require_relative '../config/boot'\n", text: "require 'mocha/test_unit'\n" }
+  }[test.to_s]
+end
+
 def setup_mock
-  require_dependencies 'mocha', :group => 'test', :require => false
-  case options[:test].to_s
-    when 'rspec'
-      inject_into_file 'spec/spec_helper.rb', "  conf.mock_with :mocha\n", :after => "RSpec.configure do |conf|\n"
-    else
-      inject_into_file 'test/test_config.rb', "require 'mocha/api'\n", :after => "require File.expand_path(File.dirname(__FILE__) + \"/../config/boot\")\n"
-      insert_mocking_include 'Mocha::API'
+  require_dependencies 'mocha', group: 'test', require: false
+
+  test = applied_component_choice(:test)
+  if (setup = mock_setup_lines(test))
+    inject_into_file setup[:path], setup[:text], after: setup[:after]
+    remove_previous_mock_setup(test)
+  else
+    say "Mocha is in the Gemfile but not set up for the '#{test}' test component. To use it, require mocha/api " \
+        'and call mocha_setup, mocha_verify and mocha_teardown around each test: https://github.com/freerange/mocha#readme', :yellow
   end
 end
 ```
@@ -8496,7 +8708,7 @@ gem 'rake'
 # ...more gems...
 
 # Padrino Stable Gem
-gem 'padrino', '0.18.6'
+gem 'padrino', '0.19.0'
 ```
 
 All dependencies and libraries required for your project should be declared in
@@ -8537,7 +8749,7 @@ libraries to use in your app.
 
 - [Rack Middlewares](https://github.com/rack/rack/wiki/List-of-Middleware "Rack
   Middlewares")
-- [Sinatra Extensions](http://www.sinatrarb.com/extensions-wild.html "Sinatra
+- [Sinatra Extensions](https://sinatra.run/extensions-wild.html "Sinatra
   Extensions")
 
 And, of course, never underestimate searching [GitHub](https://github.com
@@ -8574,14 +8786,14 @@ gem 'haml'
 # Test requirements
 
 # Padrino Stable Gem
-gem 'padrino', '0.18.6'
+gem 'padrino', '0.19.0'
 
 # Or Padrino Edge
 # gem 'padrino', github: 'padrino/padrino-framework'
 
 # Or Individual Gems
 # %w(core support gen helpers cache mailer admin).each do |g|
-#   gem 'padrino-' + g, '0.18.6'
+#   gem 'padrino-' + g, '0.19.0'
 # end
 
 gem 'sinatra-contrib'
@@ -8738,6 +8950,8 @@ Create file `api/api.rb` and put your Grape code there:
 ```ruby
 module Grappe
   class API < Grape::API
+    format :json
+
     get :hello do
       { hello: 'grape' }
     end
@@ -8751,25 +8965,20 @@ module Grappe
 end
 ```
 
-Go to file `config/apps.rb` and add to the end of it:
+Go to file `config/apps.rb` and add this above the line that mounts the main app
+(apps are tried in order, and that one answers everything), or at the end in a
+lean project, which has no main app:
 
 ```ruby
 Padrino.mount('API', app_file: Padrino.root('api/api.rb'), app_class: 'Grappe::API').to('/master')
 ```
 
-Now you can run `rackup` from your `gapp` folder and visit
+Now you can run `bundle exec padrino start` (or `bundle exec rackup -p 3000`) from your `grappe` folder and visit
 <http://127.0.0.1:3000/master/hello> or <http://127.0.0.1:3000/master/status>
 
-```html
-<?xml version="1.0" encoding="UTF-8"?>
-<hash>
-  <hello>grape</hello>
-</hash>
-
-<?xml version="1.0" encoding="UTF-8"?>
-<hash>
-  <status-count type="integer">1</status-count>
-</hash>
+```json
+{"hello":"grape"}
+{"status_count":1}
 ```
 
 You can find the code on [Github](https://github.com/padrino/grape-example "Github").
@@ -8780,7 +8989,7 @@ You can find the code on [Github](https://github.com/padrino/grape-example "Gith
 
 # Running Padrino on JRuby
 
-You can run Padrino on JRuby. Padrino 0.18.6 is tested on JRuby 10.1.
+You can run Padrino on JRuby. Padrino 0.19.0 is tested on JRuby 10.1.
 
 --------------------------------------------------------------------------------
 
@@ -8793,7 +9002,7 @@ You can easily install Padrino on jruby when you use
 $ rvm install jruby
 $ rvm use --create jruby@padrino
 $ gem install bundler
-$ gem install padrino -v=0.18.6
+$ gem install padrino -v=0.19.0
 ```
 
 Create Padrino project just as you do when using MRI:
@@ -8846,12 +9055,8 @@ You can access <http://localhost:3000/index> as you run padrino on MRI...
 
 ## Deploying on JRuby
 
-[Warbler](https://github.com/jruby/warbler "Warbler") packages an app as a WAR
-file with [JRuby-Rack](https://github.com/jruby/jruby-rack "JRuby-Rack"),
-which doesn't support Rack 3. Padrino 0.18 needs Rack 3, so a WAR built from a
-Padrino 0.18 project fails to start (`cannot load such file -- rack/chunked`).
-Serve the project with a Rack server that runs on JRuby instead, such as Puma.
-Add it to your `Gemfile`:
+The simplest way is a Rack server that runs on JRuby, such as Puma. Add it to
+your `Gemfile`:
 
 ```ruby
 gem 'puma'
@@ -8862,6 +9067,21 @@ Then run:
 ```shell
 $ bundle install
 $ padrino start -e production -a puma -h 0.0.0.0 -p 3000
+```
+
+To deploy to a Java servlet container such as Tomcat instead, build a WAR file
+with [Warbler](https://github.com/jruby/warbler "Warbler"). Padrino needs its
+[JRuby-Rack](https://github.com/jruby/jruby-rack "JRuby-Rack") gem to be 2.0.1
+or later, or 1.3.1 or later in the 1.3 series for a container like Tomcat 9.
+Older versions don't support Rack 3. Warbler packs folders such as `app`,
+`config` and `lib`, but not `models`, `admin` or your project's other apps, so
+list the ones you have in `config/warble.rb`:
+
+```ruby
+# config/warble.rb
+Warbler::Config.new do |config|
+  config.dirs += %w[models admin]
+end
 ```
 
 ---
@@ -8969,7 +9189,7 @@ require 'padrino-core/application/routing'
 #   http://localhost:3000/custom-route
 #
 class MyApp < Sinatra::Application
-  register Padrino::Routing
+  register Padrino::Routing # first: above your routes, your filters and other extensions
 
   get :foo, map: '/' do
     'This is foo mapped as index'
@@ -9054,7 +9274,7 @@ class Application < Sinatra::Base
 end
 ```
 
-Register both before any route, in either order. `Padrino::Routing` replaces
+Register both before any route, `Padrino::Routing` first. It replaces
 Sinatra's route matching for the app (see [Padrino Routing](#padrino-routing)
 above), so routes defined before it stop answering, and a route defined before
 `Padrino::Cache` is never cached.
@@ -9314,7 +9534,8 @@ $ RACK_ENV=production bundle exec falcon serve --bind http://0.0.0.0:3000
 ```
 
 For threads, workers and processes, see
-[Concurrency](/guides/advanced-usage/asynchronous-concurrency-with-padrino).
+[Concurrency](/guides/advanced-usage/asynchronous-concurrency-with-padrino). For a
+worker process next to the server, see [Background Jobs](/guides/features/background-jobs/).
 
 ## Health check
 
@@ -9370,6 +9591,44 @@ Generated apps mark the session cookie Secure in production, so the app must
 see requests as HTTPS. Behind a proxy or load balancer that terminates TLS, have
 it send the `X-Forwarded-Proto: https` header; a site served over plain HTTP
 needs `secure: false`. See [Sessions](/guides/controllers/sessions "Sessions").
+
+## Limiting login attempts
+
+Padrino doesn't limit how often someone can try a password. In the action that
+checks it, count the attempts of each address in `Padrino.cache` and stop after ten
+in a minute. For the login of the admin:
+
+```ruby
+# admin/controllers/sessions.rb, in the controllers block
+before :create do
+  minute = Time.now.to_i / 60
+  attempts = Padrino.cache.increment("logins/#{request.ip}/#{minute}", 1, expires: 60)
+  halt 429, 'Too many attempts. Try again in a minute.' if attempts > 10
+end
+```
+
+This slows down guessing from one address. Someone with many addresses gets ten
+attempts from each, so long passwords still matter.
+
+Behind a proxy, `request.ip` comes from headers that a visitor can write too. Have the
+proxy that visitors reach first replace them. In nginx:
+
+```nginx
+proxy_set_header X-Forwarded-For $remote_addr;
+proxy_set_header Forwarded "";
+```
+
+`Padrino.cache` is in the memory of each process. If you run several, count in Redis,
+with `gem 'moneta'` and `gem 'redis'` in your `Gemfile`:
+
+```ruby
+# config/boot.rb
+Padrino.before_load do
+  Padrino.cache = Padrino::Cache.new(:Redis, url: ENV['REDIS_URL'])
+end
+```
+
+The login then needs Redis: while it can't be reached, signing in answers with an error.
 
 ## Database
 
