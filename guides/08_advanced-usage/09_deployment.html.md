@@ -138,8 +138,8 @@ add your own login pages:
 # config/initializers/rack_attack.rb
 Rack::Attack.cache.store = Redis.new(url: ENV['REDIS_URL'])
 
-# The address comes from the X-Forwarded-For header that your proxy sets, never from
-# a Forwarded header, which visitors could write themselves.
+# Take the address, host and scheme from the X-Forwarded headers that your proxy sets,
+# never from a Forwarded header, which visitors could write themselves.
 Rack::Request.forwarded_priority = [:x_forwarded]
 
 Rack::Attack.throttle('logins', limit: 10, period: 60) do |request|
@@ -147,6 +147,14 @@ Rack::Attack.throttle('logins', limit: 10, period: 60) do |request|
   path = Rack::Utils.unescape_path(request.path).scrub.squeeze('/')
   request.ip if request.post? && path.start_with?('/admin/sessions/create')
 end
+```
+
+Behind a proxy, have it add the visitor's address to `X-Forwarded-For`. Without that,
+visitors can make up an address for each attempt, or they all share one limit. In
+nginx:
+
+```nginx
+proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
 ```
 
 Further attempts get `429 Too Many Requests` until the minute is over, even with the
