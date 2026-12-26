@@ -11068,6 +11068,8 @@ projects have it; add the line to any other app that answers with JSON:
   `{"error":"title is required"}`, and a body that is JSON already stays as it is.
   The app's own `error` blocks run first, in development too. An exception that no
   block takes shows its backtrace in development.
+- **A Hash is its JSON** when a route returns it or halts with it:
+  `halt 422, error: 'title is required', field: 'title'`.
 - **`json(object)`** answers with the object as JSON. Options go to its `to_json`,
   such as `json note, include: :comments` with a Sequel or Active Record model.
 - **`bearer_token`** is the token of the `Authorization: Bearer` header, or `nil`.
@@ -11112,7 +11114,7 @@ into answers, so that the routes don't check for them. With Sequel:
 ```ruby
 # app/app.rb, in the class
 error(Sequel::NoMatchingRow) { halt 404 }
-error(Sequel::ValidationFailed) { |failed| halt 422, json(errors: failed.errors) }
+error(Sequel::ValidationFailed) { |failed| halt 422, errors: failed.errors }
 ```
 
 A generated Sequel project returns `nil` or `false` when a save fails. For the
