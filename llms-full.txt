@@ -2202,7 +2202,8 @@ with `email` uses `mailer_defaults` for what its block and attributes don't set.
 
 Defaults can also be settings of the message, such as `locals`, `via` or
 `add_file`. A default `render` or `body` is for the messages that have no body
-of their own.
+of their own, and a default `add_file` is attached to every message next to its
+own files.
 
 --------------------------------------------------------------------------------
 
