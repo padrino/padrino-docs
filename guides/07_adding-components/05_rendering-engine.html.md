@@ -25,10 +25,10 @@ Let's also add a test to ensure the new rendering component generates as expecte
 
 ```ruby
 # padrino-gen/test/test_project_generator.rb
-should "properly generate for haml" do
-  buffer = silence_logger { @project.start(['sample_project', '--root=/tmp', '--renderer=haml','--script=none']) }
-  assert_match /Applying.*?haml.*?renderer/, buffer
-  assert_match_in_file(/gem 'haml'/, '/tmp/sample_project/Gemfile')
+it 'should properly generate for haml' do
+  out, = capture_io { generate(:project, 'sample_project', "--root=#{@apptmp}", '--renderer=haml', '--script=none') }
+  assert_match(/applying.*?haml.*?renderer/, out)
+  assert_match_in_file(/gem 'haml'/, "#{@apptmp}/sample_project/Gemfile")
 end
 ```
 
@@ -38,7 +38,7 @@ and finally let's update the README for `padrino-gen` to reflect the new compone
 
 ```ruby
 # padrino-gen/README.rdoc
-renderer:: erb (default), haml
+renderer::   none  (default), slim, erb, liquid, haml
 ```
 
 

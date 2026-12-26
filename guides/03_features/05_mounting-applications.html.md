@@ -26,9 +26,9 @@ applications are mounted to which URI's. An `apps.rb` file has the following
 structure:
 
 ```ruby
-Padrino.mount('blog').to('/blog')
-Padrino.mount('website').to('/website')
-Padrino.mount('app').to('/')
+Padrino.mount('MyProject::Blog', app_file: Padrino.root('blog/app.rb')).to('/blog')
+Padrino.mount('MyProject::Website', app_file: Padrino.root('website/app.rb')).to('/website')
+Padrino.mount('MyProject::App', app_file: Padrino.root('app/app.rb')).to('/')
 ```
 
 This would mount three applications onto the Padrino project, one served from
@@ -52,14 +52,17 @@ following in your `config/apps.rb` file:
 
 ```ruby
 # Adds support for matching an app to a host string or pattern
-Padrino.mount('Blog').to('/').host('blog.example.org')
-Padrino.mount('Admin').host('admin.example.org')
-Padrino.mount('WebSite').host(/.*\.?example.org/)
-Padrino.mount('Foo').to('/foo').host('bar.example.org')
+Padrino.mount('MyProject::Blog', app_file: Padrino.root('blog/app.rb')).to('/').host('blog.example.org')
+Padrino.mount('MyProject::Admin', app_file: Padrino.root('admin/app.rb')).to('/').host('admin.example.org')
+Padrino.mount('MyProject::Foo', app_file: Padrino.root('foo/app.rb')).to('/foo').host('bar.example.org')
+Padrino.mount('MyProject::Website', app_file: Padrino.root('website/app.rb')).to('/').host(/example\.org/)
 ```
 
 This will configure each application to match to the given host pattern
-simplifying routing considerably.
+simplifying routing considerably. Applications are tried in this order, so one
+with a broad pattern goes last. A string has to match the whole `Host` header,
+port included. If the address has one, as in `blog.example.org:3000`, use a pattern
+such as `/blog\.example\.org/` instead.
 
 --------------------------------------------------------------------------------
 

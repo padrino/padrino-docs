@@ -24,8 +24,8 @@ Now all of your controllers will have the request's body JSON object parse as
 inside `params` and you would be able to do something along the lines of:
 
 ```ruby
-post '/people'
-  order = Person.new(name: params['name'] )
+post '/people' do
+  order = Person.new(name: params['name'])
   # ...
 end
 ```
