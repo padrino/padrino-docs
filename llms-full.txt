@@ -935,34 +935,6 @@ For now, the defaults for the database connection settings (`config/database.rb`
 fine for this tutorial.
 
 
-This environment can be configured in `config/apps.rb` as:
-
-
-```ruby
-Padrino.configure_apps do
-  if RACK_ENV == 'production'
-    disable :reload
-    disable :reload_templates
-  else
-    enable :reload
-    enable :reload_templates
-  end
-end
-```
-
-
-or can be configured in `app/app.rb` as
-
-
-```ruby
-if Padrino.env == :production
-  # do production
-else
-  # non production here
-end
-```
-
-
 Let us also setup a few simple routes in our application to demonstrate the
 Padrino routing system. Let's go into the `app/app.rb` file and enter the
 following routes:
@@ -1204,8 +1176,6 @@ Next, we'll want to create the views for the two controller actions we defined:
 
 ```haml
 -# app/views/posts/index.haml
-- @title = "Welcome"
-
 #posts= partial 'posts/post', collection: @posts
 
 -# app/views/posts/_post.haml
@@ -9188,7 +9158,7 @@ require 'padrino-core/application/routing'
 #   http://localhost:3000/custom-route
 #
 class MyApp < Sinatra::Application
-  register Padrino::Routing
+  register Padrino::Routing # first: above your routes, your filters and other extensions
 
   get :foo, map: '/' do
     'This is foo mapped as index'
@@ -9273,7 +9243,7 @@ class Application < Sinatra::Base
 end
 ```
 
-Register both before any route, in either order. `Padrino::Routing` replaces
+Register both before any route, `Padrino::Routing` first. It replaces
 Sinatra's route matching for the app (see [Padrino Routing](#padrino-routing)
 above), so routes defined before it stop answering, and a route defined before
 `Padrino::Cache` is never cached.
