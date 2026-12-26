@@ -191,8 +191,8 @@ end
 ## Deleting Records
 
 Before anything is deleted, the admin asks, names the records, and lists the records that
-belong to them, with their number. It says **Deleted too** where your model or the database
-does that:
+belong to them, with their number. Which of those are deleted too is up to your model and the
+database:
 
 ```ruby
 # Active Record
