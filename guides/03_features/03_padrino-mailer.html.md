@@ -227,7 +227,7 @@ end
 ```
 
 This will deliver your email with the appropriate body and the specified files
-attached.
+attached. Set the `content_type` first, then the body, and add the files last.
 
 --------------------------------------------------------------------------------
 
@@ -257,7 +257,8 @@ end
 Using defaults makes sending email even easier when certain attributes are
 repeated between messages. In a mailer, what a message sets wins over the
 mailer's `defaults`, and those win over the app's `mailer_defaults`. In an
-`email do ... end` block, `mailer_defaults` win over what the block sets.
+`email do ... end` block, `mailer_defaults` win over what the block sets, except
+for its `content_type`.
 
 --------------------------------------------------------------------------------
 
