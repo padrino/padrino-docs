@@ -134,6 +134,10 @@ error(Sequel::NoMatchingRow) { halt 404 }
 error(Sequel::ValidationFailed) { |failed| halt 422, json(errors: failed.errors) }
 ```
 
+A generated Sequel project returns `nil` or `false` when a save fails. For the
+second block, let it raise instead: set `Sequel::Model.raise_on_save_failure = true`
+in `config/database.rb`.
+
 A type in a `params:` list drops a value it can't convert, such as `null` for a
 `String`. For a model's fields, list plain names and let the model check them, so
 that the client hears what is wrong.
