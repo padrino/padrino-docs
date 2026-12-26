@@ -3079,16 +3079,21 @@ routes for a controller.
 
 Messages are `Padrino::Mailer::Message` objects, a subclass of the `mail` gem's
 `Mail::Message`, and the parts of a multipart message are
-`Padrino::Mailer::Part`. `Padrino::Mailer.helpers` gives them helpers of
-your own, as `helpers` does for the pages of an app, for example in
-`config/boot.rb`:
+`Padrino::Mailer::Part`. They have Padrino's helpers. `Padrino::Mailer.helpers`
+gives them your own too, as `helpers` does for the pages of an app. It takes a
+module, a block or both:
 
 ```ruby
-Padrino::Mailer.helpers Padrino::Helpers::NumberHelpers do
+# lib/mail_helper.rb
+module MailHelper
   def signature
     'The Padrino team'
   end
 end
+
+# app/app.rb, in the class
+register Padrino::Mailer
+Padrino::Mailer.helpers MailHelper
 ```
 
 --------------------------------------------------------------------------------
@@ -11061,8 +11066,10 @@ projects have it; add the line to any other app that answers with JSON:
 - **Errors as JSON:** every 4xx and 5xx answer is JSON. `halt 404` gives
   `{"error":"Not Found"}`, `halt 422, 'title is required'` gives
   `{"error":"title is required"}`, and a body that is JSON already stays as it is.
-  In development, an exception still shows its backtrace.
-- **`json(object)`** answers with the object as JSON.
+  The app's own `error` blocks run first, in development too. An exception that no
+  block takes shows its backtrace in development.
+- **`json(object)`** answers with the object as JSON. Options go to its `to_json`,
+  such as `json note, include: :comments` with a Sequel or Active Record model.
 - **`bearer_token`** is the token of the `Authorization: Bearer` header, or `nil`.
 - **`bearer_token?(expected)`** compares it in constant time, and is false when
   either of the two is missing.
@@ -11098,6 +11105,21 @@ MyApi::App.controllers :notes, provides: :json do
   end
 end
 ```
+
+Two things to know when the data comes from a model:
+
+- An `error` block turns the errors of your ORM into answers, so the routes don't
+  check for them. With Sequel:
+
+  ```ruby
+  # app/app.rb, in the class
+  error(Sequel::NoMatchingRow) { halt 404 }
+  error(Sequel::ValidationFailed) { |failed| halt 422, json(errors: failed.errors) }
+  ```
+
+- A type in a `params:` list drops a value it can't convert, such as `null` for a
+  `String`. For a model's fields, list plain names and let the model check them, so
+  the client hears what is wrong.
 
 Start the server:
 
