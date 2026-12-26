@@ -9591,6 +9591,44 @@ see requests as HTTPS. Behind a proxy or load balancer that terminates TLS, have
 it send the `X-Forwarded-Proto: https` header; a site served over plain HTTP
 needs `secure: false`. See [Sessions](/guides/controllers/sessions "Sessions").
 
+## Limiting login attempts
+
+Padrino doesn't limit how often someone can try a password. In the action that
+checks it, count the attempts of each address in `Padrino.cache` and stop after ten
+in a minute. For the login of the admin:
+
+```ruby
+# admin/controllers/sessions.rb, in the controllers block
+before :create do
+  minute = Time.now.to_i / 60
+  attempts = Padrino.cache.increment("logins/#{request.ip}/#{minute}", 1, expires: 60)
+  halt 429, 'Too many attempts. Try again in a minute.' if attempts > 10
+end
+```
+
+This slows down guessing from one address. Someone with many addresses gets ten
+attempts from each, so long passwords still matter.
+
+Behind a proxy, `request.ip` comes from headers that a visitor can write too. Have the
+proxy that visitors reach first replace them. In nginx:
+
+```nginx
+proxy_set_header X-Forwarded-For $remote_addr;
+proxy_set_header Forwarded "";
+```
+
+`Padrino.cache` is in the memory of each process. If you run several, count in Redis,
+with `gem 'moneta'` and `gem 'redis'` in your `Gemfile`:
+
+```ruby
+# config/boot.rb
+Padrino.before_load do
+  Padrino.cache = Padrino::Cache.new(:Redis, url: ENV['REDIS_URL'])
+end
+```
+
+The login then needs Redis: while it can't be reached, signing in answers with an error.
+
 ## Database
 
 The generated `config/database.rb` has a production entry that points at a
