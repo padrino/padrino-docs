@@ -15,9 +15,17 @@ enhancements and use them in your existing Sinatra application. Fortunately,
 Padrino is committed to allowing you to do exactly that! Each major component
 within Padrino can be used in isolation and applied to an existing Sinatra
 application. This guide will walk you through that process for each component.
-You can also find some examples
-[here](https://github.com/padrino/padrino-integration/tree/master/fixtures/single-apps
-"link to padrino single-apps").
+Add only the gem a part comes from to your `Gemfile`:
+
+| Part | Gem | Require |
+| --- | --- | --- |
+| [Helpers](#padrino-helpers), [Rendering](#padrino-rendering) | `padrino-helpers` | `padrino-helpers` |
+| [Mailer](#padrino-mailer) | `padrino-mailer`, and `padrino-helpers` for templates | `padrino-mailer` |
+| [Cache](#padrino-cache) | `padrino-cache` | `padrino-cache` |
+| [Routing](#padrino-routing) | `padrino-core` | `padrino-core/application/routing` |
+| [Params lists](#params-lists) | `padrino-core` | `padrino-core/application/params_protection` |
+| [Flash messages](#flash-messages) | `padrino-core` | `padrino-core/application/flash` |
+| [CSRF protection](#csrf-protection) | `padrino-core` | `padrino-core/application/authenticity_token` |
 
 --------------------------------------------------------------------------------
 
@@ -42,6 +50,10 @@ class Application < Sinatra::Base
 end
 ```
 
+When the app has sessions on, its forms carry the token that
+`use Rack::Protection::AuthenticityToken` checks (see
+[CSRF protection](#csrf-protection)).
+
 --------------------------------------------------------------------------------
 
 ## Padrino Mailer
@@ -58,7 +70,6 @@ register this mailer within your Sinatra application:
 ```ruby
 # app.rb
 require 'sinatra/base'
-require 'padrino-helpers'
 require 'padrino-mailer'
 
 class Application < Sinatra::Base
@@ -193,3 +204,70 @@ Register both before any route, in either order. `Padrino::Routing` replaces
 Sinatra's route matching for the app (see [Padrino Routing](#padrino-routing)
 above), so routes defined before it stop answering, and a route defined before
 `Padrino::Cache` is never cached.
+
+--------------------------------------------------------------------------------
+
+## Params Lists
+
+A `params:` list on a route drops every param it doesn't name, and converts the
+ones it gives a type:
+
+```ruby
+# app.rb
+require 'sinatra/base'
+require 'padrino-core/application/params_protection'
+
+class Application < Sinatra::Base
+  register Padrino::ParamsProtection
+
+  post '/people', params: [:name, { age: Integer }] do
+    params.inspect # {"name"=>"Ann", "age"=>30} for name=Ann&age=30&admin=1
+  end
+end
+```
+
+Name the params of the path too (`put '/people/:id', params: [:id, :name]`).
+With `Padrino::Routing` registered they are kept without that. See
+[Params Whitelisting](/guides/controllers/params-whitelisting "Params Whitelisting").
+
+--------------------------------------------------------------------------------
+
+## Flash Messages
+
+```ruby
+# app.rb
+require 'sinatra/base'
+require 'padrino-core/application/flash'
+
+class Application < Sinatra::Base
+  enable :sessions
+  register Padrino::Flash
+
+  post('/save') { redirect '/', notice: 'Saved' }
+  get('/') { flash[:notice].to_s }
+end
+```
+
+--------------------------------------------------------------------------------
+
+## CSRF Protection
+
+`Padrino::AuthenticityToken` is `Rack::Protection::AuthenticityToken` with a list
+of paths to leave out, such as a webhook that another service calls:
+
+```ruby
+# app.rb
+require 'sinatra/base'
+require 'padrino-helpers'
+require 'padrino-core/application/authenticity_token'
+
+class Application < Sinatra::Base
+  enable :sessions
+  use Padrino::AuthenticityToken, except: ['/webhook']
+  register Padrino::Helpers
+
+  get('/') { form_tag('/') { submit_tag 'Send' } }
+  post('/') { 'sent' }
+  post('/webhook') { 'received' }
+end
+```
