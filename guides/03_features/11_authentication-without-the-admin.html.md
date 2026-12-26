@@ -21,8 +21,8 @@ For email verification, password reset, "remember me" or two-factor login, use
 [Rodauth with Padrino](/guides/advanced-usage/rodauth-with-padrino "Rodauth with Padrino")
 instead.
 
-> Note: `Padrino::Auth` shares its namespace with the separate `padrino-auth`
-> gem.
+> Note: The separate `padrino-auth` gem defines a `Padrino::Auth` of its own. Use
+> one or the other in a project, not both.
 
 ## What `register Padrino::Auth` Provides
 

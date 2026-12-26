@@ -71,6 +71,7 @@ register this mailer within your Sinatra application:
 ```ruby
 # app.rb
 require 'sinatra/base'
+require 'padrino-helpers' # for the templates
 require 'padrino-mailer'
 
 class Application < Sinatra::Base

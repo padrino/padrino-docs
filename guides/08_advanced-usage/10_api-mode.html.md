@@ -45,8 +45,9 @@ Compared with a full Padrino project, `--api` produces a smaller stack:
 Padrino's generators enforce API mode (later commands read `:api: true` from
 `.components`):
 
-- `padrino g app v2` generates an API sub-application (no `Padrino::Mailer` or
-  `Padrino::Helpers` registration, and `protect_from_csrf` tied to `sessions?`).
+- `padrino g app v2` generates an API sub-application: it registers `Padrino::Api`
+  in place of `Padrino::Mailer` and `Padrino::Helpers`, and `protect_from_csrf` is
+  tied to `sessions?`.
 - `padrino g project my_api --api -e erb` (or any renderer other than `none`)
   stops with an error before writing files.
 - `padrino g component -e haml` stops with an error in an API project. Script
@@ -89,8 +90,11 @@ projects have it; add the line to any other app that answers with JSON:
   block takes shows its backtrace in development.
 - **A Hash is its JSON** when a route returns it or halts with it:
   `halt 422, error: 'title is required', field: 'title'`.
-- **`json(object)`** answers with the object as JSON. Options go to its `to_json`,
-  such as `json note, include: :comments` with a Sequel or Active Record model.
+- **`json(object)`** answers with the object as JSON. Use it for an Array, and in a
+  route with `cache: true`. Options go to the object's `to_json`, such as
+  `json note, include: :comments` for a model. Active Record models give their JSON
+  as they are; Sequel's need `Sequel::Model.plugin :json_serializer`, which a new
+  `--api` project has in `config/database.rb`.
 - **`bearer_token`** is the token of the `Authorization: Bearer` header, or `nil`.
 - **`bearer_token?(expected)`** compares it in constant time, and is false when
   either of the two is missing.
@@ -198,7 +202,7 @@ The same route takes a form (`-d 'title=Third&body=From+form'`), and
 and [Provides Formats](/guides/controllers/provides-formats "Provides Formats")
 for more detail.
 
-## Bearer-Token Authentication (Core-Only)
+## Bearer-Token Authentication
 
 To protect endpoints with one shared token, compare it in a `before` filter:
 
@@ -213,7 +217,8 @@ MyApi::App.controllers :secrets, provides: :json do
 end
 ```
 
-With a token per user, look the user up instead:
+With a token per user, look the user up instead, here with Sequel (with Active
+Record, `User.find_by(api_token: bearer_token)`):
 
 ```ruby
 before do

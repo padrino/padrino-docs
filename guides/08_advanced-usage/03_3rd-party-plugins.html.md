@@ -10,7 +10,11 @@ as Sinatra libraries which complement Padrino quite well.
 
 ## Rendering JSON with sinatra-contrib
 
-First you must reference
+For a JSON API you don't need a plugin: `register Padrino::Api` has a `json`
+helper, JSON request bodies and errors as JSON. See the
+[API Mode](/guides/advanced-usage/api-mode "API Mode") guide.
+
+For `Sinatra::JSON` instead, first reference
 [sinatra-contrib](https://github.com/sinatra/sinatra-contrib) in your Gemfile:
 
 ```ruby

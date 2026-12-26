@@ -254,7 +254,7 @@ and password.
 Without a `:login_page`, visitors who are not logged in receive `401`, while
 logged-in accounts denied by role rules receive `403`. `set_current_account`
 renews the session id and rotates the CSRF token whenever the logged-in account
-changes (login, logout, or switching accounts), so XHR login/logout flows must
+changes (login, logout, or switching accounts), so JavaScript that logs in or out must
 pick up the new `csrf_token` from the response or reload the page. With
 `enable :store_location`, `redirect_back_or_default` only redirects back to a
 local path on this site (`request.fullpath`), ignoring absolute URLs or
@@ -391,8 +391,8 @@ end
   `self.access_control = Padrino::Auth::Rules.new` (or
   `Padrino::Admin::AccessControl::Base.new` in the admin).
 - `Padrino::Admin::AccessControlError` is now an alias for
-  `Padrino::Auth::Error`. `Padrino::Auth` shares its namespace with the
-  separate `padrino-auth` gem.
+  `Padrino::Auth::Error`. The separate `padrino-auth` gem defines a
+  `Padrino::Auth` of its own: use one or the other in a project, not both.
 - A subclass of an app that registers `Padrino::Auth` or
   `Padrino::Admin::AccessControl` inherits its parent's access rules and
   `current_account_from` hook (evaluated on each request, so rules added to the

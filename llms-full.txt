@@ -1948,7 +1948,7 @@ system('git commit -m update', chdir: destination_root)
 
 --------------------------------------------------------------------------------
 
-## 4. Removed Helpers, Constants, and `logger`
+## 4. Removed Helpers, Constants, and logger
 
 Run your test suite (`bundle exec rake test`) to catch removed methods and
 constants.
@@ -2795,7 +2795,7 @@ and password.
 Without a `:login_page`, visitors who are not logged in receive `401`, while
 logged-in accounts denied by role rules receive `403`. `set_current_account`
 renews the session id and rotates the CSRF token whenever the logged-in account
-changes (login, logout, or switching accounts), so XHR login/logout flows must
+changes (login, logout, or switching accounts), so JavaScript that logs in or out must
 pick up the new `csrf_token` from the response or reload the page. With
 `enable :store_location`, `redirect_back_or_default` only redirects back to a
 local path on this site (`request.fullpath`), ignoring absolute URLs or
@@ -2932,8 +2932,8 @@ end
   `self.access_control = Padrino::Auth::Rules.new` (or
   `Padrino::Admin::AccessControl::Base.new` in the admin).
 - `Padrino::Admin::AccessControlError` is now an alias for
-  `Padrino::Auth::Error`. `Padrino::Auth` shares its namespace with the
-  separate `padrino-auth` gem.
+  `Padrino::Auth::Error`. The separate `padrino-auth` gem defines a
+  `Padrino::Auth` of its own: use one or the other in a project, not both.
 - A subclass of an app that registers `Padrino::Auth` or
   `Padrino::Admin::AccessControl` inherits its parent's access rules and
   `current_account_from` hook (evaluated on each request, so rules added to the
@@ -5137,8 +5137,8 @@ For email verification, password reset, "remember me" or two-factor login, use
 [Rodauth with Padrino](/guides/advanced-usage/rodauth-with-padrino "Rodauth with Padrino")
 instead.
 
-> Note: `Padrino::Auth` shares its namespace with the separate `padrino-auth`
-> gem.
+> Note: The separate `padrino-auth` gem defines a `Padrino::Auth` of its own. Use
+> one or the other in a project, not both.
 
 ## What `register Padrino::Auth` Provides
 
@@ -9945,7 +9945,11 @@ as Sinatra libraries which complement Padrino quite well.
 
 ## Rendering JSON with sinatra-contrib
 
-First you must reference
+For a JSON API you don't need a plugin: `register Padrino::Api` has a `json`
+helper, JSON request bodies and errors as JSON. See the
+[API Mode](/guides/advanced-usage/api-mode "API Mode") guide.
+
+For `Sinatra::JSON` instead, first reference
 [sinatra-contrib](https://github.com/sinatra/sinatra-contrib) in your Gemfile:
 
 ```ruby
@@ -10332,6 +10336,7 @@ register this mailer within your Sinatra application:
 ```ruby
 # app.rb
 require 'sinatra/base'
+require 'padrino-helpers' # for the templates
 require 'padrino-mailer'
 
 class Application < Sinatra::Base
@@ -11065,8 +11070,9 @@ Compared with a full Padrino project, `--api` produces a smaller stack:
 Padrino's generators enforce API mode (later commands read `:api: true` from
 `.components`):
 
-- `padrino g app v2` generates an API sub-application (no `Padrino::Mailer` or
-  `Padrino::Helpers` registration, and `protect_from_csrf` tied to `sessions?`).
+- `padrino g app v2` generates an API sub-application: it registers `Padrino::Api`
+  in place of `Padrino::Mailer` and `Padrino::Helpers`, and `protect_from_csrf` is
+  tied to `sessions?`.
 - `padrino g project my_api --api -e erb` (or any renderer other than `none`)
   stops with an error before writing files.
 - `padrino g component -e haml` stops with an error in an API project. Script
@@ -11109,8 +11115,11 @@ projects have it; add the line to any other app that answers with JSON:
   block takes shows its backtrace in development.
 - **A Hash is its JSON** when a route returns it or halts with it:
   `halt 422, error: 'title is required', field: 'title'`.
-- **`json(object)`** answers with the object as JSON. Options go to its `to_json`,
-  such as `json note, include: :comments` with a Sequel or Active Record model.
+- **`json(object)`** answers with the object as JSON. Use it for an Array, and in a
+  route with `cache: true`. Options go to the object's `to_json`, such as
+  `json note, include: :comments` for a model. Active Record models give their JSON
+  as they are; Sequel's need `Sequel::Model.plugin :json_serializer`, which a new
+  `--api` project has in `config/database.rb`.
 - **`bearer_token`** is the token of the `Authorization: Bearer` header, or `nil`.
 - **`bearer_token?(expected)`** compares it in constant time, and is false when
   either of the two is missing.
@@ -11218,7 +11227,7 @@ The same route takes a form (`-d 'title=Third&body=From+form'`), and
 and [Provides Formats](/guides/controllers/provides-formats "Provides Formats")
 for more detail.
 
-## Bearer-Token Authentication (Core-Only)
+## Bearer-Token Authentication
 
 To protect endpoints with one shared token, compare it in a `before` filter:
 
@@ -11233,7 +11242,8 @@ MyApi::App.controllers :secrets, provides: :json do
 end
 ```
 
-With a token per user, look the user up instead:
+With a token per user, look the user up instead, here with Sequel (with Active
+Record, `User.find_by(api_token: bearer_token)`):
 
 ```ruby
 before do

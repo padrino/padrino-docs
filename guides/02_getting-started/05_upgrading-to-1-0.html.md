@@ -331,7 +331,7 @@ system('git commit -m update', chdir: destination_root)
 
 --------------------------------------------------------------------------------
 
-## 4. Removed Helpers, Constants, and `logger`
+## 4. Removed Helpers, Constants, and logger
 
 Run your test suite (`bundle exec rake test`) to catch removed methods and
 constants.
