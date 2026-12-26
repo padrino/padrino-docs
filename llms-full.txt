@@ -2719,15 +2719,25 @@ end
 
 ## Deleting Records
 
-Before anything is deleted, the admin asks, names the records, and says what happens to
-those that belong to them. That follows your model:
+Before anything is deleted, the admin asks, names the records, and lists the records that
+belong to them, with their number. It says **Deleted too** where your model or the database
+does that:
 
-Active Record | Sequel | The page says
-------------- | ------ | -------------
-`dependent: :destroy` | `add_association_dependencies orders: :destroy` | Deleted too
-`dependent: :nullify` | `add_association_dependencies orders: :nullify` | Kept, no longer linked
-`dependent: :restrict_with_error` | | Must be deleted first
-nothing | nothing | Kept, but they'll point to a deleted record
+```ruby
+# Active Record
+has_many :orders, dependent: :destroy
+
+# Sequel
+plugin :association_dependencies
+one_to_many :orders
+add_association_dependencies orders: :destroy
+
+# A migration: the foreign key deletes them
+add_foreign_key :orders, :customers, on_delete: :cascade
+```
+
+A model can also refuse, as with `dependent: :restrict_with_error`. Then nothing is deleted,
+and the message says why.
 
 People can't delete the account they are signed in with.
 
