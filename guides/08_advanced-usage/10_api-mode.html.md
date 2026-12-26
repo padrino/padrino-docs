@@ -125,20 +125,18 @@ MyApi::App.controllers :notes, provides: :json do
 end
 ```
 
-Two things to know when the data comes from a model:
+When the data comes from a model, an `error` block turns the errors of your ORM
+into answers, so that the routes don't check for them. With Sequel:
 
-- An `error` block turns the errors of your ORM into answers, so the routes don't
-  check for them. With Sequel:
+```ruby
+# app/app.rb, in the class
+error(Sequel::NoMatchingRow) { halt 404 }
+error(Sequel::ValidationFailed) { |failed| halt 422, json(errors: failed.errors) }
+```
 
-  ```ruby
-  # app/app.rb, in the class
-  error(Sequel::NoMatchingRow) { halt 404 }
-  error(Sequel::ValidationFailed) { |failed| halt 422, json(errors: failed.errors) }
-  ```
-
-- A type in a `params:` list drops a value it can't convert, such as `null` for a
-  `String`. For a model's fields, list plain names and let the model check them, so
-  the client hears what is wrong.
+A type in a `params:` list drops a value it can't convert, such as `null` for a
+`String`. For a model's fields, list plain names and let the model check them, so
+that the client hears what is wrong.
 
 Start the server:
 
