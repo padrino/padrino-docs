@@ -130,30 +130,29 @@ Padrino.before_load do
 end
 ```
 
-Then write the limits. These are for the login of the admin, which is mounted at
-`/admin`: ten attempts a minute from one address, and five for one email.
+Then write the limit. This one lets an address try ten passwords a minute at the
+login of an admin mounted at `/admin`. Change the path if yours is elsewhere, and
+add your own login pages:
 
 ```ruby
 # config/initializers/rack_attack.rb
 Rack::Attack.cache.store = Redis.new(url: ENV['REDIS_URL'])
 
-login = lambda do |request|
-  path = Rack::Utils.unescape_path(request.path).squeeze('/')
-  request.post? && path.start_with?('/admin/sessions')
-end
+# The address comes from the X-Forwarded-For header that your proxy sets, never from
+# a Forwarded header, which visitors could write themselves.
+Rack::Request.forwarded_priority = [:x_forwarded]
 
-Rack::Attack.throttle('logins by address', limit: 10, period: 60) do |request|
-  request.ip if login.call(request)
-end
-
-Rack::Attack.throttle('logins by email', limit: 5, period: 60) do |request|
-  request.params['email'].to_s.strip.downcase if login.call(request)
+Rack::Attack.throttle('logins', limit: 10, period: 60) do |request|
+  # The router matches decoded paths: /admin/sessions/creat%65 is the login too.
+  path = Rack::Utils.unescape_path(request.path).scrub.squeeze('/')
+  request.ip if request.post? && path.start_with?('/admin/sessions/create')
 end
 ```
 
-An attempt above a limit gets `429 Too Many Requests` until the minute is over, and
-so does the right password. The path is decoded first because the router matches
-decoded paths too: `/admin/sessions/creat%65` is the same page.
+Further attempts get `429 Too Many Requests` until the minute is over, even with the
+right password. While Redis can't be reached, logins aren't limited. The limit slows
+down guessing from one address; someone with many addresses gets ten attempts from
+each, so long passwords still matter.
 
 If your app runs in a single process, it can keep the counters in memory instead,
 with the `activesupport` gem:
