@@ -163,8 +163,8 @@ end
 
 ## Padrino Cache
 
-Padrino-cache provides page and fragment caching via
-[Moneta](http://rubydoc.info/gems/moneta) backends.
+Padrino-cache provides page and fragment caching, in memory or in files, or in
+another store with the [Moneta](http://rubydoc.info/gems/moneta) gem.
 
 ```ruby
 # app.rb

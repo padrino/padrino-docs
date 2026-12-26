@@ -73,6 +73,10 @@ end
   used. Remove each `via` you don't want. An app set to `:test`, `:file` or `:logger`
   still sends nothing, whatever a message says. One set to another method that only
   keeps mail, such as `letter_opener`'s, does send a message with `via :smtp`.
+- **The last `set :delivery_method` in an app now counts**, not the first one that has
+  settings. With `file: { ... }` in `configure :development` and `smtp: { ... }` further
+  down, development now sends real mail. Move the `configure` block below the general
+  setting.
 
 More on defaults and content types is in [Mailer Changes](#7-mailer-changes).
 
@@ -105,6 +109,18 @@ $ grep -rn "layout false" app
 
 `layout false` in an app or a controller was ignored: pages kept the application's
 layout. Now they have none. Remove the line if you want the pages as they are.
+
+### Yes/No Fields in Forms
+
+```shell
+$ grep -rnE "radio_button|, *false\]" app admin
+```
+
+- A choice such as `['No', false]` now submits `false`. It used to submit its caption,
+  `No`. Write `['No', 'No']` if your code stores or compares the caption.
+- On a field that holds `true` or `false`, `radio_button` no longer checks buttons with
+  other values, such as `'yes'` and `'no'`. Use `value: true` and `value: false`, or
+  pass `checked:`.
 
 ### Amounts in French, Italian, and Turkish
 
@@ -178,7 +194,7 @@ gem 'haml', '>= 6'
 ```
 
 ```shell
-$ bundle update padrino haml
+$ bundle update padrino haml   # without haml if your Gemfile doesn't list it
 ```
 
 If your `Gemfile` lists individual `padrino-*` gems instead of `padrino`, update
@@ -508,6 +524,8 @@ See
   `via :file, location: 'mails'`.
 - Defaults are set before an `email` block runs, so a `content_type`, `provides`,
   `locals` or `views` among them now affects its `render`.
+- Values in a `*.plain.erb` template are no longer HTML-escaped. Use such templates for
+  plain text only, never for an email you send as HTML.
 
 ### Mail Classes
 
@@ -775,14 +793,14 @@ In each `admin/controllers/*.rb`, replace `Model.destroy records` with
 
 ```ruby
 # Before (admin/controllers/posts.rb)
-elsif Post.destroy posts
+if Post.destroy posts
 
 # After
-elsif posts.map(&:destroy).all?
+if posts.map(&:destroy).all?
 ```
 
-Apply the same change in `admin/controllers/accounts.rb` (`Account.destroy accounts`
-to `accounts.map(&:destroy).all?`).
+In `admin/controllers/accounts.rb` the line starts with `elsif`: change
+`elsif Account.destroy accounts` to `elsif accounts.map(&:destroy).all?`.
 
 ### Texts of the Admin
 

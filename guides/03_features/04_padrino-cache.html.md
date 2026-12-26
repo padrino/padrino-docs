@@ -7,10 +7,10 @@ title: Padrino Cache
 
 This component enables caching of an application's response contents on both
 page- and fragment-levels. Output cached in this manner is persisted, until it
-expires or is actively expired, in a configurable store of your choosing. Most
-popular key/value stores work out of the box. Take a look at the [Moneta
-documentation](http://rubydoc.info/gems/moneta) for a list of all supported
-stores.
+expires or is actively expired, in a configurable store of your choosing. Stores
+in memory and in files are built in. For Redis, Memcached, MongoDB and others,
+add `gem 'moneta'` to your `Gemfile`; its
+[documentation](http://rubydoc.info/gems/moneta) lists them all.
 
 ## Caching Quickstart
 
@@ -269,9 +269,8 @@ class MyTweets < Padrino::Application
 end
 ```
 
-The `opts` argument is actually passed to the underlying store. The stores
-support the `:expires` option out of the box or are enhanced by Moneta to
-support it.
+The `opts` argument is passed to the underlying store. All of them support the
+`:expires` option.
 
 Finally, to DRY up things a bit, we might do:
 
