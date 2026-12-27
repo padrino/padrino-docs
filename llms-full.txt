@@ -2322,6 +2322,7 @@ An `alias_method` chain on a class of Ruby or a gem         | Use `prepend`; the
 `Padrino.use` with middleware that keeps data in memory     | Put it in `config.ru` with `use`
 A session secret made up at boot                            | Read it from `SESSION_SECRET`, or each edit logs you out
 A list from `ActiveRecord::Base.descendants` or `Sequel::Model.subclasses` | Name the models; the list can hold old copies
+A file that a line in `config` requires only once, when a request first needs it | Add its folder ahead of `Padrino.load!`: `Padrino.dependency_paths << Padrino.root('services/**/*.rb')`
 A folder that Zeitwerk or another autoloader loads          | Add `Padrino::Reloader.exclude << Padrino.root('services')` ahead of `Padrino.load!`
 
 Here is the `alias_method` chain rewritten:
