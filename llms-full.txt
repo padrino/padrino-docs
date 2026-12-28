@@ -3876,9 +3876,10 @@ Padrino.mount('MyProject::Website', app_file: Padrino.root('website/app.rb')).to
 
 This will configure each application to match to the given host pattern
 simplifying routing considerably. Applications are tried in this order, so one
-with a broad pattern goes last. A string has to match the whole `Host` header,
-port included. If the address has one, as in `blog.example.org:3000`, use a pattern
-such as `/blog\.example\.org/` instead.
+with a broad pattern goes last. A string matches the host on any port, so
+`blog.example.org` also answers `blog.example.org:3000` in development. Name the
+port to match only that one, and put such an application first. A pattern is
+matched against the whole `Host` header, port included.
 
 --------------------------------------------------------------------------------
 
