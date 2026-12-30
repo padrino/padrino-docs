@@ -444,7 +444,8 @@ Expire cached pages from a controller with `expire`:
   list on cached routes).
 - `expire(:show, id)` clears a named route (pass `expire(:index, {})` for a
   no-argument named route; a single Symbol `expire(:index)` deletes only an
-  explicit `cache_key :index`).
+  explicit `cache_key :index` and what `cache(:index)` or
+  `cache_object(:index)` stored).
 - `expire('app.example.com/foo')` clears routes with a `host:` option.
 
 Because default page keys are namespaced, direct `MyApp.cache.delete('/foo')`
